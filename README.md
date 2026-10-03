@@ -73,6 +73,7 @@ external references and session history, are in [brain/](brain/README.md).
 | --- | --- |
 | [end-to-end-process.md](brain/docs/end-to-end-process.md) | see the whole journey as a checklist, from PC to live site |
 | [local-development.md](brain/docs/local-development.md) | run and troubleshoot everything on your PC |
+| [command-reference.md](brain/docs/command-reference.md) | every command on one page |
 | [database-migrations.md](brain/docs/database-migrations.md) | change the database, or move it to Neon or Supabase |
 | [vercel-hosting.md](brain/docs/vercel-hosting.md) | put the website online, or add a custom domain |
 | [github-actions-vercel.md](brain/docs/github-actions-vercel.md) | understand the CI checks and the deploy options |

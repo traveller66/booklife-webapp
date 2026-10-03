@@ -1,0 +1,177 @@
+# CI: check every change on a fresh Linux machine.
+#
+# Six jobs run side by side, each on its own runner:
+#   format        prettier --check over the whole repo
+#   frontend      npm ci, typecheck + lint + tests with coverage, production build (what Vercel runs)
+#   backend       a real Postgres 17 beside the job, Flyway applies every migration, then
+#                 build, typecheck + lint + ALL tests including the schema tests on that database
+#   database      the same docker-compose.yml as local, with Flyway's naming validation on,
+#                 so a misnamed V2_add.sql (one underscore) fails here instead of being skipped
+#   dependencies  npm audit at high severity, both apps
+#   security      gitleaks (secrets in any commit) and Semgrep's open-source rules
+#
+# Changes that only touch notes (brain/, *.md) are skipped to save Actions
+# minutes; see brain/references/free-tier-limits.md. Plain-words explanation:
+# brain/docs/github-actions-vercel.md.
+
+name: CI
+
+on:
+  pull_request:
+    paths-ignore: ['brain/**', '**/*.md']
+  push:
+    branches: [main, dev]
+    paths-ignore: ['brain/**', '**/*.md']
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+# A newer push to the same PR or branch cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# The jobs only read the code: they can't push, comment or change settings.
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # the default is 6 hours of billed minutes if it hangs
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc # Node 24, same as local
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install exact versions from package-lock.json
+        run: npm ci
+      - name: Typecheck, lint, tests with coverage
+        run: npm run check
+      - name: Production build
+        run: npm run build
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: booklife
+          POSTGRES_USER: booklife
+          POSTGRES_PASSWORD: booklife_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U booklife -d booklife"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      TEST_DATABASE_URL: postgresql://booklife:booklife_ci@localhost:5432/booklife
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Apply every migration to the job's Postgres
+        run: >-
+          docker run --rm --network host
+          -v "${{ github.workspace }}/backend/db/migration:/flyway/sql:ro"
+          flyway/flyway:11
+          -url=jdbc:postgresql://localhost:5432/booklife
+          -user=booklife -password=booklife_ci
+          -locations=filesystem:/flyway/sql
+          -connectRetries=10 -validateMigrationNaming=true
+          migrate info
+      - name: Install exact versions from package-lock.json
+        run: npm ci
+      # Build before typechecking: next build writes next-env.d.ts and
+      # .next/types, which tsconfig.json includes but git ignores, so a fresh
+      # checkout has neither. Needs no database or secrets (env.ts reads
+      # settings lazily).
+      - name: Production build
+        run: npm run build
+      - name: Typecheck, lint, all tests with coverage (schema tests included)
+        run: npm run check
+
+  database:
+    name: Database migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Same docker-compose.yml as local: starts db, waits until it's healthy,
+      # then Flyway applies backend/db/migration/*. validateMigrationNaming
+      # turns a misnamed file (V2_add.sql, one underscore) into an error
+      # instead of Flyway silently skipping it.
+      - name: Apply every migration to an empty Postgres 17
+        run: docker compose run --rm flyway -connectRetries=10 -validateMigrationNaming=true migrate
+      - name: List applied migrations
+        run: docker compose run --rm flyway info
+
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # npm audit reads the lock files; no install needed.
+      - name: Frontend
+        run: npm audit --audit-level=high
+        working-directory: frontend
+      - name: Backend
+        run: npm audit --audit-level=high
+        working-directory: backend
+      - name: Root tools
+        run: npm audit --audit-level=high
+
+  security:
+    name: Secrets and code scanning
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # gitleaks reads the whole history
+      - name: Gitleaks (leaked keys and passwords, any commit)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Semgrep (open-source rules for TypeScript, React, Node and secrets)
+        run: >-
+          docker run --rm -v "${{ github.workspace }}:/src" semgrep/semgrep
+          semgrep scan --metrics=off --error
+          --config p/typescript --config p/react --config p/nodejs --config p/secrets
+          --exclude node_modules --exclude .next --exclude dist --exclude coverage
+          /src

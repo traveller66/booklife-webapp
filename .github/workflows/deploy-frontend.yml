@@ -1,0 +1,69 @@
+# Deploys the website to Vercel from GitHub Actions, only after the frontend
+# checks pass, and only when the repository variable
+# DEPLOY_FRONTEND_FROM_ACTIONS is "true". Until then the deploy job is
+# skipped, so this workflow never fails for want of the secrets.
+#
+# The default way the website deploys is Vercel's own Git integration, with
+# no tokens involved. When and how to switch: brain/docs/github-actions-vercel.md.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   VERCEL_TOKEN        a token from vercel.com → Account Settings → Tokens
+#   VERCEL_ORG_ID       orgId from frontend/.vercel/project.json after `npx vercel link`
+#   VERCEL_PROJECT_ID   projectId from the same file
+# Variable:
+#   DEPLOY_FRONTEND_FROM_ACTIONS   "true" to turn this on
+
+name: Deploy frontend
+
+on:
+  push:
+    branches: [main]
+    paths: ['frontend/**', '.github/workflows/deploy-frontend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  check:
+    name: Check frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
+  deploy:
+    name: Deploy to Vercel
+    needs: check # only runs if the check job passed
+    if: ${{ vars.DEPLOY_FRONTEND_FROM_ACTIONS == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: npm install --global vercel@latest
+      # vercel pull downloads the project's settings (Root Directory = frontend);
+      # vercel build builds on GitHub's machine; vercel deploy --prebuilt uploads it.
+      - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

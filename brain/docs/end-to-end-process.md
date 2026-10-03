@@ -1,0 +1,145 @@
+# End-to-end process
+
+The whole journey, from "it runs on my PC" to "it's live on the internet and
+the website talks to the backend", as an ordered checklist. Each step links
+to the guide with the details.
+
+**Phase labels:**
+
+- **Phase 1** is now: a polished static website, plus the backend and
+  database running locally.
+- **Phase 2** is next: the writing tools, one at a time.
+- **Phase 3** is later: hosting on a domain, sign-in, more than one writer.
+- **Go-live** steps (hosted database, hosted backend) happen whenever you're
+  ready to put data features online, usually alongside phase 3.
+
+**Status (2026-10-03):** phase 1 is built and checked locally; the code is
+on GitHub; CI runs on every push. The website is not on Vercel yet.
+
+---
+
+## Phase 1: build it and run it locally
+
+- [x] **1. Install the prerequisites:** Node.js 20.19+ (24 LTS recommended),
+      Git, and Docker Desktop. No Java.
+- [x] **2. Install the packages and start everything:** `npm install`,
+      `npm run setup`, create `backend/.env.local`, run `npm run db:up`, then
+      `npm run dev:backend` and `npm run dev:frontend`.
+      → [local-development.md](local-development.md)
+- [x] **3. Check it:**
+  - http://localhost:5174 shows the site.
+  - http://localhost:8457/api/health shows `"status": "ok"` and
+    `"schemaVersion": "1"`.
+  - `npm run check` passes in both apps.
+- [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
+      backend, migration V1), each step verified before its commit.
+
+### Optional: polish the look with Claude Design
+
+> **Optional and token-heavy.** Claude Design uses far more of your Claude
+> usage than normal requests. Use it for one or two big visual passes, not
+> small tweaks. Read
+> [../architecture/claude-design.md](../architecture/claude-design.md) first.
+
+*Not needed so far: the look was built in code and iterated in the browser
+with Rick (butterfly garden → painted forest → photographs). Reconsider
+when the tools' own screens need designing.*
+
+- [ ] **5. Design pass.** In the Claude desktop app, open the **Design** tab
+      and describe BookLife with real content. Paste in the tool names and
+      taglines from `frontend/src/content/site.ts`, and say what you want.
+      Batch your feedback into a few big rounds.
+- [ ] **6. Export the handoff folder** and put it in the repo as
+      `design-handoff/` (at the top level, next to `frontend/`).
+- [ ] **7. Implement it.** In Claude Code, say: *"Implement the design in
+      design-handoff/ across the site. Keep the existing routing
+      (frontend/src/router.tsx) and the content config file
+      (frontend/src/content/site.ts), and only change the look."* Most
+      visual changes should land in `src/styles/tokens.css` and the
+      `*.module.css` files.
+- [ ] **8. Recheck** with `npm run check`, then look at it on a phone-sized
+      window.
+
+### Put it online (the website only)
+
+- [x] **9. Create a GitHub repository** and push. Done 2026-10-03:
+      `traveller66/booklife-webapp`, private, `main` and `dev` pushed.
+- [x] **10. CI on every push.** `.github/workflows/ci.yml`: format,
+      frontend, backend with a real Postgres, migrations, dependency audit,
+      secret and code scanning.
+      → [github-actions-vercel.md](github-actions-vercel.md)
+- [ ] **11. Deploy the website to Vercel.** Import the repo and set Root
+      Directory = `frontend`. From then on every push to `main` redeploys
+      automatically. Merge `dev` into `main` first, so there is something
+      to deploy.
+      → [vercel-hosting.md](vercel-hosting.md)
+
+🎉 End of phase 1: the site is live at `https://<project>.vercel.app`, and
+the backend and database run on your PC.
+
+---
+
+## Phase 2: the writing tools (next)
+
+Each tool follows the same shape: a migration if it needs new tables, a
+feature folder in the backend (schemas, repository, service, route, each
+tested), a page in the frontend that replaces the placeholder at the same
+address, and a build-log section. Suggested order, by how much each
+unlocks:
+
+- [ ] **12. My Stories:** list, create, open, rename, archive. The first
+      real `features/stories` folder and the pattern every other tool
+      copies.
+- [ ] **13. Characters:** profiles under a story. Then the relationship map
+      (a `character_relationships` table, V2).
+- [ ] **14. Worldbuilding:** worlds and entries by kind, nested; maps hang
+      off `art_assets`.
+- [ ] **15. Goals:** word counts need text, so this comes with the first
+      drafting surface (chapters and scenes, a migration).
+- [ ] **16. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
+      bundled, no AI), **Art Grab** (file storage; see the picture note in
+      [backend-hosting-options.md](backend-hosting-options.md)).
+- [ ] **17. Connect the website to the backend** as each tool lands. The
+      Vite dev server already forwards `/api/...` to the backend. The
+      frontend gets its first `fetch`, and the security test that forbids
+      network calls in phase 1 is retired at that moment, on purpose.
+
+## Go-live: hosted database and backend (with phase 3)
+
+- [ ] **18. Create a hosted Postgres** (Neon recommended) and **run Flyway
+      against it**. Optionally copy local data with `pg_dump` /
+      `pg_restore`.
+      → [database-migrations.md](database-migrations.md)
+- [ ] **19. Deploy the backend** (Render free recommended). Set its
+      environment variables.
+      → [backend-hosting-options.md](backend-hosting-options.md)
+- [ ] **20. Connect the website to the hosted backend** with a Vercel
+      rewrite of `/api/*` to the backend address.
+- [ ] **21. Check it end to end.** The live site's `/api/health` returns
+      `"ok"` with the expected `schemaVersion`, and a story saved on the
+      live site is in Neon.
+
+## Phase 3: a home of its own (later)
+
+- [ ] **22. Sign-in:** real accounts beside the seeded local one. Every
+      table already carries `account_id`; this adds sessions and a login
+      route, not columns.
+- [ ] **23. Optional custom domain** (about $10–15 a year): see the end of
+      [vercel-hosting.md](vercel-hosting.md).
+- [ ] **24. Donations, if ever:** a link to a free donation page on a
+      Support page; no money handled by BookLife itself. Vercel Hobby
+      counts donations as non-commercial.
+
+---
+
+### Where everything costs $0 (and where it doesn't)
+
+| Piece | Cost |
+| --- | --- |
+| GitHub repo + Actions | Free (private repos: 2,000 CI minutes a month) |
+| Vercel Hobby (website) | Free; non-commercial, donations allowed |
+| Render free (backend) | Free; sleeps when idle |
+| Neon free (database) | Free; 0.5 GB |
+| Cloudflare R2 (pictures, later) | Free up to 10 GB |
+| Docker Desktop | Free for personal use |
+| **Custom domain** | **~$10–15 a year:** the only paid item, and optional |

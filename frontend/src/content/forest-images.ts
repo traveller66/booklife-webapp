@@ -30,17 +30,17 @@ export const forestPhotos: ForestPhoto[] = [
         {
           width: 1280,
           name: 'desktop-1280.avif',
-          bytes: 69210,
+          bytes: 69977,
         },
         {
           width: 1920,
           name: 'desktop-1920.avif',
-          bytes: 149019,
+          bytes: 150336,
         },
         {
           width: 2560,
           name: 'desktop-2560.avif',
-          bytes: 240432,
+          bytes: 249112,
         },
       ],
       webp: [
@@ -77,17 +77,17 @@ export const forestPhotos: ForestPhoto[] = [
         {
           width: 720,
           name: 'phone-720.avif',
-          bytes: 69681,
+          bytes: 62359,
         },
         {
           width: 1080,
           name: 'phone-1080.avif',
-          bytes: 135844,
+          bytes: 126094,
         },
         {
           width: 1440,
           name: 'phone-1440.avif',
-          bytes: 234100,
+          bytes: 215967,
         },
       ],
       webp: [

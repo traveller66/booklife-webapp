@@ -1,0 +1,102 @@
+# How BookLife is put together
+
+Present tense: this describes the repo as it stands today (2026-10-03). When
+it stops being true, fix it here and log the change in
+[decision-log.md](decision-log.md). The step-by-step story of how it got this
+way, with diagrams, is [build-log.md](build-log.md).
+
+## The pieces
+
+```
+booklife-webapp/            monorepo, no workspace tooling: just npm --prefix
+├─ frontend/    React 19 + TypeScript + Vite 7 + React Router 7    port 5174
+├─ backend/     Next.js 16 route handlers, API only                 port 8457
+├─ docker-compose.yml   Postgres 17 + Flyway (migrations run as a container)   port 5434
+├─ tools/       images/ shrinks the forest photographs for the web
+├─ .github/     CI on every push; the optional Actions deploy to Vercel
+└─ brain/       this folder
+```
+
+Three processes when developing: Docker (database), the backend, the
+frontend. The root `package.json` holds the shortcut scripts, Prettier and
+the image tool; nothing in it ships.
+
+**The ports are offset on purpose.** A Windows PostgreSQL owns 5432 and
+SpaceLife's Docker Postgres owns 5433, so BookLife's is on 5434; the API and
+the website likewise sit one above SpaceLife's (8457, 5174) so both projects
+can run at once.
+
+## How a request flows
+
+```
+browser → /api/health
+        → vite dev proxy (dev only; same origin in production via a rewrite)
+        → backend/src/proxy.ts            rate limit, CORS, security headers, before every /api request
+        → src/app/api/.../route.ts        HTTP only: parse, guards, status codes, no logic
+        → features/<name>/*.service.ts    the actual work (none yet: phase 2)
+        → features/<name>/*.repository.ts SQL, parameterised, one place per feature
+        → db/pool.ts                      one shared pg Pool on globalThis
+```
+
+The layering is the part worth keeping. A route handler reads the request,
+runs the guards, picks a status code and formats the answer; it holds no
+business logic. A service does the work and knows nothing about HTTP. A
+repository is the only place SQL lives. That is why every layer is tested
+on its own: routes with a `Request` and a faked service, services with a
+faked repository, repositories against a real Postgres.
+
+## Rules the code follows
+
+- **Test everything; coverage floor 85%.** Every function, component, route
+  handler, service and repository gets tests when it is written. Vitest runs
+  with coverage inside `npm run check` in both apps and fails below 85% on
+  lines, branches, functions and statements. Pages also get axe-core
+  accessibility checks; the schema gets its own tests against Postgres.
+- **Security is tested, not assumed.** Every API response carries nine
+  security headers and the tests assert them; the website's hosting config
+  carries a strict Content-Security-Policy that a test parses directive by
+  directive; `eslint-plugin-security` runs with warnings fatal; a test fails
+  on any query that is not parameterised; CI audits dependencies, scans for
+  secrets and runs static analysis.
+- **No AI at runtime.** BookLife never calls Claude, Anthropic's API, or any
+  paid or closed-source AI service. If a feature truly needs it, a free
+  open-source option is proposed first.
+- **Nothing leaves the site.** Fonts and photographs ship with the website;
+  the CSP allows the site's own origin only. A reader's words go to
+  BookLife's own API and nowhere else.
+- **Flyway owns the schema.** Migrations live in `backend/db/migration/V*__*.sql`
+  and run via the `flyway/flyway:11` container. Application code never
+  creates or alters a table, and an applied migration is never edited; the
+  next change is a new `V2__…sql`. `GET /api/health` reports the applied
+  version.
+- **Every table carries `account_id`**, and every link between tables
+  carries it too (composite foreign keys), so a row can never point at
+  another account's row whatever the code does. Phase 1 has one seeded
+  account; sign-in later adds accounts, not columns.
+- **Settings are validated once, lazily.** `server/config/env.ts` parses the
+  environment with zod on first use, so `next build` works with no database
+  present, and a missing variable fails with a readable message that never
+  contains a value.
+- **Secrets live in `backend/.env.local` only.** Never in a `VITE_` variable,
+  which is baked into the JavaScript visitors download. `.env.example` stays
+  blank.
+- **Frontend content is data.** All copy, tools and navigation live in
+  `src/content/site.ts`; all colours, fonts and sizes in
+  `src/styles/tokens.css`; the forest photographs are described by the
+  generated `src/content/forest-images.ts`. A redesign should mostly be
+  edits to those files.
+- **Pure logic stays separable.** `lib/` holds functions with no React and no
+  server in them, so they are tested in plain Node.
+
+## Feature folders
+
+`backend/src/server/features/<name>/`: none exist yet. The contract for
+them, and the planned list, is in
+[`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
+
+## The database today
+
+Seven tables from V1: `accounts`, `worlds`, `world_entries` (everything inside
+a world, by kind, nested), `stories`, `characters`, `art_assets`,
+`announcements`. The diagram and every constraint are in
+[build-log.md, step 6](build-log.md#step-6--database-migration-v1).

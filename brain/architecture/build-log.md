@@ -605,3 +605,84 @@ trigger stamps `updated_at`, so no code path can forget it.
 **Not verified:** the migration on a hosted Postgres (Neon); V1 on a
 Postgres older than 15, where `SET NULL (column)` does not exist (the
 compose file pins 17, and the hosted choice will match).
+
+---
+
+## Step 7 · The brain: guides, overview, decisions
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `brain/README.md` | the map of the folder and the habits that keep it honest |
+| `brain/architecture/overview.md` | the pieces, how a request flows, the rules the code follows (present tense) |
+| `brain/architecture/decision-log.md` | fourteen entries for the decisions so far, each with what was rejected |
+| `brain/references/README.md`, `free-tier-limits.md` | the dated external facts: GitHub Actions minutes, code scanning, Vercel, Render, Neon, Unsplash |
+| `brain/chat-history/README.md` | the session-summary template |
+| `brain/docs/local-development.md` | what the three programs are, one-time setup, the everyday loop, the database tests, troubleshooting |
+| `brain/docs/database-migrations.md` | what a schema and a migration are, how Flyway works, the rules, moving to Neon with Flyway and `pg_dump` |
+| `brain/docs/vercel-hosting.md` | what Vercel is, why only the website, step-by-step import, what `vercel.json` does, a custom domain |
+| `brain/docs/github-actions-vercel.md` | what CI/CD and Actions are, the six jobs in plain words, Git integration vs. deploying from Actions, the secrets and the switch |
+| `brain/docs/backend-hosting-options.md` | why the backend needs a different host, the free options, Render outline, what changes on deploy, the go-live checklist |
+| `brain/docs/end-to-end-process.md` | the whole journey as a checklist with phase labels, done items ticked |
+| `brain/docs/command-reference.md` | every command on one page |
+
+Each guide explains what a thing is before how to use it, as the brief
+asked. The Vercel and backend-hosting guides describe setups that do not
+exist yet and say so at the top.
+
+---
+
+## Step 8 · CI: checks, scans and the optional deploy
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `.nvmrc` | Node 24 for every runner |
+| `.github/workflows/ci.yml` | six parallel jobs on every push to `dev` and `main` and every pull request: format, frontend, backend (with a real Postgres and Flyway), database (the compose file), dependency audit, secrets and code scanning |
+| `.github/workflows/deploy-frontend.yml` | checks the frontend, then deploys to Vercel from Actions, but the deploy job runs only when the repository variable `DEPLOY_FRONTEND_FROM_ACTIONS` is `true` |
+| `.github/dependabot.yml` | weekly grouped update PRs for the three npm folders and the actions |
+
+### What runs on a push
+
+```mermaid
+flowchart LR
+  push["push to dev or main<br/>(not brain/ or *.md)"] --> fmt["Format<br/>prettier --check"]
+  push --> fe["Frontend<br/>npm ci · check · build"]
+  push --> be["Backend<br/>Postgres 17 service → Flyway<br/>build · check incl. schema tests"]
+  push --> db["Database<br/>docker compose → Flyway<br/>naming validation"]
+  push --> dep["Dependencies<br/>npm audit --audit-level=high ×3"]
+  push --> sec["Security<br/>gitleaks (all commits)<br/>Semgrep p/typescript p/react p/nodejs p/secrets"]
+  main["push to main<br/>touching frontend/"] --> chk["Check frontend"] --> dep2{"DEPLOY_FRONTEND_FROM_ACTIONS?"}
+  dep2 -- true --> vercel["vercel pull · build · deploy --prod"]
+  dep2 -- otherwise --> skip["skipped<br/>(Vercel Git integration deploys)"]
+```
+
+**Decisions**
+
+- The backend job gets its own Postgres service container and applies the
+  migrations with Flyway before `npm run check`, so the schema tests run in
+  CI on every push, not only on a developer's machine.
+- The deploy job is gated on a repository **variable**, not on the presence
+  of secrets (which a job-level `if` cannot see), so the workflow never
+  fails for want of setup and the switch needs no YAML edit.
+- Semgrep rather than CodeQL: the repo is private.
+- `npm audit` at high severity across all three folders. The first run
+  found one: `sharp` 0.34.5 carried four libvips CVEs. Upgraded to 0.35.5
+  and the twelve photos were regenerated (sizes changed a little; the
+  frontend's image tests re-pinned them).
+
+**Verified locally before the push**
+
+- `npm audit --audit-level=high`: 0 vulnerabilities in frontend, backend
+  and root after the `sharp` upgrade.
+- gitleaks over all seven commits (Docker, `zricethezav/gitleaks`): no
+  leaks found.
+- Semgrep with the four rule packs (Docker, `semgrep/semgrep`): 111 rules
+  over 120 files, 0 findings.
+- `prettier --check .` passes with the new YAML and Markdown; the frontend
+  check passes with the regenerated photos (83 tests).
+
+**Verified on GitHub:** see the note at the end of this section once the
+first run has finished.
