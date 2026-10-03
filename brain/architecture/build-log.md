@@ -459,3 +459,149 @@ sequenceDiagram
 behaviour behind a real reverse proxy (X-Forwarded-For comes from the host);
 the rate limiter across more than one server process (by design it is
 per-process).
+
+---
+
+## Step 6 · Database: migration V1
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V1__init.sql` | seven tables, one trigger function, one seeded row |
+| `backend/src/server/db/schema.integration.test.ts` | 13 tests on the schema itself, against a real Postgres |
+
+Rick's answer to the open question: "settings" means **worldbuilding** for a
+story: world-level scenes, landscapes, locations, religions, cultures, maps.
+
+### The tables
+
+```mermaid
+erDiagram
+  accounts ||--o{ worlds : owns
+  accounts ||--o{ stories : owns
+  accounts ||--o{ characters : owns
+  accounts ||--o{ art_assets : owns
+  accounts ||--o{ world_entries : owns
+  accounts ||--o{ announcements : owns
+  worlds ||--o{ stories : "setting of (optional)"
+  worlds ||--o{ world_entries : contains
+  world_entries ||--o{ world_entries : "parent of (optional)"
+  art_assets ||--o{ world_entries : "pictures (optional)"
+  stories ||--o{ characters : cast
+  stories ||--o{ art_assets : "pictures (optional)"
+
+  accounts {
+    uuid id PK
+    text display_name
+  }
+  worlds {
+    uuid id PK
+    uuid account_id FK
+    text name
+    text description
+    text rules
+  }
+  world_entries {
+    uuid id PK
+    uuid account_id FK
+    uuid world_id FK
+    uuid parent_id FK
+    text kind "location landscape scene culture religion history map"
+    text name
+    text summary
+    text body
+    uuid art_asset_id FK
+  }
+  stories {
+    uuid id PK
+    uuid account_id FK
+    uuid world_id FK
+    text title
+    text kind "novel childrens_book short_story other"
+    text status "idea drafting revising finished"
+    text synopsis
+  }
+  characters {
+    uuid id PK
+    uuid account_id FK
+    uuid story_id FK
+    text name
+    text role "protagonist antagonist supporting minor"
+    text traits
+    text backstory
+    text arc
+    text notes
+  }
+  art_assets {
+    uuid id PK
+    uuid account_id FK
+    uuid story_id FK
+    text kind "cover character page map other"
+    text title
+    text alt_text
+    text mime_type
+    int byte_size
+    text storage_key
+    text sha256
+  }
+  announcements {
+    uuid id PK
+    uuid account_id FK
+    text title
+    text body
+    timestamptz published_at
+  }
+```
+
+Every table also carries `created_at` and `updated_at`; a `BEFORE UPDATE`
+trigger stamps `updated_at`, so no code path can forget it.
+
+**Decisions**
+
+- **Random UUID ids**, made by Postgres. Counting ids let a stranger probe
+  `/stories/8` after seeing `/stories/7`; random ones don't.
+- **Worlds stand apart from stories** so one world can hold a series. A
+  story points at its world, optionally; a world never points at a story.
+- **One `world_entries` table with a `kind`**, nested through `parent_id`,
+  rather than a table per kind. The Worldbuilding Toolkit can add kinds by
+  widening one checked list, and cross-references stay in one place.
+- **Composite foreign keys carry `account_id`**: `(world_id, account_id)`
+  must match `worlds (id, account_id)`, and so on for every link. A story
+  therefore cannot point at another account's world even if the service
+  code has a bug. Postgres enforces the tenancy, not just the app.
+- **`ON DELETE SET NULL (column)`**, the Postgres 15+ form that clears only
+  the link column. The plain form clears every column in the key, including
+  `account_id`, which is `NOT NULL`: the schema test caught exactly that
+  on the first run, and V1 was corrected before it was committed or applied
+  anywhere but the local Docker database (which was rebuilt from scratch).
+- **The local account is seeded by V1** with a fixed id, so phase 1 code has
+  an owner for every row without sign-in or configuration.
+- Length limits on every text column (titles 200, names 120, bodies up to
+  100,000 characters), checked lists for every kind, status and role,
+  images limited to 25 MB with a real `image/*` type and a 64-hex SHA-256,
+  every foreign key indexed, every owner link cascading.
+
+**Verified**
+
+- `npm run db:migrate`: Flyway applied V1 to the Docker Postgres 17
+  (`Successfully applied 1 migration … now at version v1`); `db:info` shows
+  it as Success; `\dt` lists the seven tables and Flyway's history.
+- The 13 schema tests against that database: Flyway at version 1; exactly
+  the seven tables; UUID ids with `gen_random_uuid()`, timestamps and a
+  `BEFORE UPDATE` trigger on every table; a non-null cascading
+  `account_id` on every table but accounts; the seeded account; the
+  trigger overriding a stale `updated_at`; empty and oversized text
+  refused; off-list kinds, statuses, roles, a non-image MIME type and a
+  bad hash refused; a story, character, asset or entry can never point at
+  another account's row; entries nest, a self-parent is refused, deleting
+  a parent lifts its children; deleting a world unplaces its stories and
+  deleting a picture unlinks its entries, with `account_id` intact; deleting
+  an account removes all it owned and nothing else; every foreign key
+  column has an index. Plus the health integration test, now seeing
+  `schemaVersion: "1"`.
+- `npm run check` in `backend/`: unchanged, 82 unit tests, 100% lines.
+
+**Not verified:** the migration on a hosted Postgres (Neon); V1 on a
+Postgres older than 15, where `SET NULL (column)` does not exist (the
+compose file pins 17, and the hosted choice will match).
