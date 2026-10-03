@@ -1,0 +1,78 @@
+/*
+ * Design tokens: every colour, font, size and radius in one place.
+ * A redesign should mostly be edits to this file.
+ *
+ * Theme: "redwood pixie forest". Tall trunks at blue hour, mist and sun
+ * rays, moss and ferns, pixie lights; cards are white paper laid on the
+ * forest floor; blue ink, with honey and petal accents and a little
+ * lavender magic.
+ */
+:root {
+  color-scheme: light;
+
+  /* Sky: backgrounds, lightest to deepest */
+  --sky-50: #f8fafc;
+  --sky-100: #edf3f8;
+  --sky-200: #dbe6f0;
+  --sky-300: #b8cde0;
+  --sky-400: #86aed3;
+
+  /* Blue ink */
+  --blue-500: #3a7dc9;
+  --blue-600: #2c62a6;
+  --blue-700: #234b80;
+  --blue-800: #1b385f;
+
+  /* Forest colours: moss, petals, honey, a little magic */
+  --leaf-300: #b7d3cb;
+  --leaf-500: #7fa89c;
+  --leaf-700: #4f7f71;
+  --petal: #f7a8bd;
+  --petal-deep: #e8768f;
+  --honey: #f4c060;
+  --honey-deep: #b57a0e;
+  --violet-300: #c9bff0;
+  --violet-500: #8c7ad8;
+  --violet-700: #5f4db5;
+
+  /* Text */
+  --ink: #1b2a44;
+  --ink-muted: #4e5f7c;
+  --ink-dim: #7a889f;
+  --on-blue: #ffffff;
+
+  /* Paper, hairlines, shadows */
+  --paper: #ffffff;
+  --paper-tint: rgba(255, 255, 255, 0.78);
+  --line: rgba(35, 75, 128, 0.14);
+  --line-strong: rgba(35, 75, 128, 0.28);
+  --shadow: 0 12px 32px -16px rgba(35, 75, 128, 0.38);
+  --shadow-soft: 0 4px 14px -8px rgba(35, 75, 128, 0.3);
+  --glow-violet: 0 0 28px -8px rgba(140, 122, 216, 0.5);
+
+  /* Type. Both typefaces ship with the app (@fontsource-variable), so no
+     request leaves the device for them. Fraunces carries an optical-size
+     axis: headings get the sharper display cut, small text the sturdier one. */
+  --font-display: 'Fraunces Variable', 'Georgia', 'Times New Roman', serif;
+  --font-body: 'Nunito Variable', 'Segoe UI', system-ui, sans-serif;
+
+  /* Fluid type scale: grows gently from phone to desktop */
+  --step--1: clamp(0.82rem, 0.8rem + 0.1vw, 0.9rem);
+  --step-0: clamp(1rem, 0.97rem + 0.18vw, 1.08rem);
+  --step-1: clamp(1.18rem, 1.1rem + 0.4vw, 1.4rem);
+  --step-2: clamp(1.5rem, 1.3rem + 1vw, 2.05rem);
+  --step-3: clamp(2rem, 1.6rem + 1.9vw, 3rem);
+  --step-4: clamp(2.6rem, 1.9rem + 3.6vw, 4.6rem);
+
+  /* Shape and spacing */
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --gap: clamp(0.9rem, 0.75rem + 0.8vw, 1.5rem);
+  --content-max: 1120px;
+  --gutter: clamp(1rem, 0.6rem + 2vw, 2rem);
+
+  /* Layout */
+  --header-h: 64px;
+}

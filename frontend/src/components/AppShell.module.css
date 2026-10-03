@@ -1,0 +1,307 @@
+/* Header, phone menu sheet, main area and footer. Mobile first: the header
+   shows the brand and a Menu button; from 860px the navigation moves inline. */
+
+.skip:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 50;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0.6em 1em;
+  clip: auto;
+  background: var(--paper);
+  color: var(--blue-700);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow);
+}
+
+/* ------------------------------------------------------------ header */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--paper-tint);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 1px solid var(--line);
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--header-h);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+  color: var(--blue-800);
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.nav {
+  display: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.45em 0.95em;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  color: var(--ink-muted);
+  text-decoration: none;
+  cursor: pointer;
+  list-style: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.navLink::-webkit-details-marker {
+  display: none;
+}
+
+.navLink:hover {
+  color: var(--blue-700);
+  background: var(--sky-100);
+}
+
+.navLinkActive {
+  color: var(--blue-700);
+  background: var(--sky-200);
+}
+
+.dropdown {
+  position: relative;
+}
+
+.dropdown[open] > summary {
+  color: var(--blue-700);
+  background: var(--sky-100);
+}
+
+.dropdown[open] > summary svg {
+  transform: rotate(180deg);
+}
+
+.dropdownList {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 15rem;
+  margin: 0;
+  padding: 0.5rem;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.dropdownList .navLink {
+  width: 100%;
+  border-radius: var(--radius-sm);
+}
+
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5em 1em;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--blue-700);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (min-width: 860px) {
+  .nav {
+    display: flex;
+  }
+
+  .menuButton {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------ phone sheet */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.sheet::backdrop {
+  background: rgba(27, 42, 68, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.sheetInner {
+  position: absolute;
+  inset: auto 0 0 0;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1rem var(--gutter) calc(1.25rem + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  box-shadow: var(--shadow);
+  animation: rise 220ms ease-out;
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.closeButton {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sky-100);
+  color: var(--blue-700);
+  cursor: pointer;
+}
+
+.sheetList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheetList .navLink {
+  width: 100%;
+  font-size: var(--step-1);
+  border-radius: var(--radius-sm);
+}
+
+.sheetLabel {
+  margin: 0.75rem 0 0.25rem;
+  padding: 0 0.95em;
+  font-size: var(--step--1);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+
+/* ------------------------------------------------------------ main + footer */
+
+.main {
+  min-height: calc(100dvh - var(--header-h));
+  padding-block: clamp(1.5rem, 1rem + 3vw, 3.5rem) clamp(3rem, 2rem + 6vw, 7rem);
+}
+
+.footer {
+  padding-block: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  background: var(--paper-tint);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+}
+
+.footerInner {
+  display: grid;
+  gap: var(--gap);
+}
+
+.footerBrand {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.footerTagline {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--blue-700);
+}
+
+.footerNote {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.footerNav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem var(--gap);
+}
+
+.footerNav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.footerNav a {
+  display: inline-block;
+  padding: 0.2em 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.footerSmall {
+  color: var(--ink-dim);
+  font-size: var(--step--1);
+}
+
+@media (min-width: 760px) {
+  .footerInner {
+    grid-template-columns: 1.3fr 1fr;
+    align-items: start;
+  }
+
+  .footerSmall {
+    grid-column: 1 / -1;
+  }
+}

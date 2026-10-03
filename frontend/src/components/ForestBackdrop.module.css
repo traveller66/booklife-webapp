@@ -1,0 +1,423 @@
+/* The forest behind every page: a photograph, a blue wash, and a light SVG
+   layer of mist, pixie lights and butterflies. Fixed, behind the content,
+   never interactive. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* Painted before any image arrives, and under the wash forever. */
+  background: linear-gradient(180deg, #eef3f8 0%, #d9e5f0 60%, #c3d4e4 100%);
+}
+
+/* The photo and its blurred stand-ins all fill the viewport the same way.
+   The focal point sits a little above centre: that's where the light is. */
+.photo,
+.placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+
+.placeholder {
+  /* Scaled up from 24 px wide, so blur hides the blocks. */
+  filter: blur(18px);
+  transform: scale(1.06);
+}
+
+.placeholderPhone {
+  display: none;
+}
+
+@media (orientation: portrait), (max-width: 759px) {
+  .placeholderPhone {
+    display: block;
+  }
+
+  .placeholderDesktop {
+    display: none;
+  }
+}
+
+/* Blue mist over the photo. Lighter at the top, where the header and the
+   first words sit, and again at the bottom under the cards. */
+.wash {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(238, 244, 250, 0.62) 0%,
+      rgba(226, 236, 247, 0.4) 30%,
+      rgba(214, 228, 243, 0.42) 65%,
+      rgba(203, 220, 238, 0.66) 100%
+    ),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(238, 244, 250, 0.35), transparent 70%);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* On a phone the whole tall photo is in view, ferns and all, so the floor
+   mist and the wash step back and let more of it show. */
+@media (orientation: portrait), (max-width: 759px) {
+  .mistLow {
+    opacity: 0.45;
+  }
+
+  .wash {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(238, 244, 250, 0.6) 0%,
+        rgba(226, 236, 247, 0.34) 30%,
+        rgba(214, 228, 243, 0.3) 65%,
+        rgba(203, 220, 238, 0.42) 100%
+      ),
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(238, 244, 250, 0.2), transparent 70%);
+  }
+}
+
+/* Mist moves sideways very slowly. */
+.mistDrift {
+  animation: mist 48s ease-in-out infinite alternate;
+}
+
+@keyframes mist {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(40px);
+  }
+}
+
+/* Pixie lights rise, wander and fade. */
+.orb {
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.driftA {
+  animation-name: floatA;
+  animation-duration: 11s;
+}
+
+.driftB {
+  animation-name: floatB;
+  animation-duration: 14s;
+  animation-delay: -5s;
+}
+
+.driftC {
+  animation-name: floatC;
+  animation-duration: 17s;
+  animation-delay: -9s;
+}
+
+/* The `translate` property composes with the transform attribute that
+   places each light, where animating `transform` would replace it. */
+@keyframes floatA {
+  0% {
+    translate: 0 0;
+    opacity: 0.2;
+  }
+  30% {
+    translate: 14px -40px;
+    opacity: 1;
+  }
+  60% {
+    translate: -10px -80px;
+    opacity: 0.75;
+  }
+  100% {
+    translate: 6px -130px;
+    opacity: 0;
+  }
+}
+
+@keyframes floatB {
+  0% {
+    translate: 0 0;
+    opacity: 0.15;
+  }
+  40% {
+    translate: -22px -50px;
+    opacity: 0.95;
+  }
+  70% {
+    translate: 8px -95px;
+    opacity: 0.6;
+  }
+  100% {
+    translate: -4px -140px;
+    opacity: 0;
+  }
+}
+
+@keyframes floatC {
+  0% {
+    translate: 0 0;
+    opacity: 0.25;
+  }
+  35% {
+    translate: 18px -35px;
+    opacity: 0.9;
+  }
+  65% {
+    translate: 30px -75px;
+    opacity: 0.8;
+  }
+  100% {
+    translate: 12px -120px;
+    opacity: 0;
+  }
+}
+
+/* Butterflies. Three species share one wing shape and differ in colour:
+   the wing gradient comes from <defs> per species; the border, veins and
+   spots are set here. */
+.butterfly {
+  /* Overridden per butterfly by the beat classes below. */
+  --beat: 2.8s;
+}
+
+.forewing,
+.hindwing {
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+.hindwing {
+  opacity: 0.96;
+}
+
+.veins {
+  fill: none;
+  stroke-width: 0.7;
+}
+
+.spots circle {
+  opacity: 0.85;
+}
+
+.morpho .forewing,
+.morpho .hindwing {
+  stroke: #15243a;
+}
+
+.morpho .veins {
+  stroke: #0f2a4a;
+  opacity: 0.3;
+}
+
+.morpho .spots circle {
+  fill: #f3f8ff;
+}
+
+.hazel .forewing,
+.hazel .hindwing {
+  stroke: #2e1c10;
+}
+
+.hazel .veins {
+  stroke: #3a2414;
+  opacity: 0.35;
+}
+
+.hazel .spots circle {
+  fill: #f7e8c8;
+}
+
+.autumn .forewing,
+.autumn .hindwing {
+  stroke: #3a1a0c;
+}
+
+.autumn .veins {
+  stroke: #4a2008;
+  opacity: 0.55;
+  stroke-width: 1;
+}
+
+.autumn .spots circle {
+  fill: #fff1d6;
+}
+
+.body {
+  fill: #1a2638;
+}
+
+.antennae {
+  fill: none;
+  stroke: #1a2638;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+/* The wing beat: a burst of three flaps, then a glide with the wings open.
+   Each wing folds toward the body (a scaleX about the body line), with a
+   quick fold and a slower opening. One cycle is --beat long; the beat
+   classes give each butterfly its own tempo, and scatterAnimationPhases()
+   starts each one at a random point in the cycle on every page load. */
+.wingLeft,
+.wingRight {
+  transform-box: fill-box;
+  transform-origin: 0% 50%;
+  animation: flap var(--beat) linear infinite;
+}
+
+@keyframes flap {
+  0% {
+    transform: scaleX(1) skewY(0deg);
+  }
+  6% {
+    transform: scaleX(0.18) skewY(-4deg);
+  }
+  14% {
+    transform: scaleX(1) skewY(0deg);
+  }
+  20% {
+    transform: scaleX(0.18) skewY(-4deg);
+  }
+  28% {
+    transform: scaleX(1) skewY(0deg);
+  }
+  34% {
+    transform: scaleX(0.18) skewY(-4deg);
+  }
+  43% {
+    transform: scaleX(1) skewY(0deg);
+  }
+  /* glide */
+  70% {
+    transform: scaleX(0.92) skewY(-1deg);
+  }
+  100% {
+    transform: scaleX(1) skewY(0deg);
+  }
+}
+
+.beat1 {
+  --beat: 2.6s;
+}
+
+.beat2 {
+  --beat: 3.3s;
+}
+
+.beat3 {
+  --beat: 2.2s;
+}
+
+.beat4 {
+  --beat: 3.8s;
+}
+
+.beat5 {
+  --beat: 2.9s;
+}
+
+.beat6 {
+  --beat: 3.5s;
+}
+
+/* Flight: a wandering path with a tilt into each turn. Each path is used
+   by more than one butterfly, with different durations and starts. */
+.flightA {
+  animation: driftA 38s ease-in-out infinite;
+}
+
+.flightB {
+  animation: driftB 44s ease-in-out infinite;
+}
+
+.flightC {
+  animation: driftC 50s ease-in-out infinite;
+}
+
+.flightD {
+  animation: driftA 46s ease-in-out infinite reverse;
+}
+
+@keyframes driftA {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate(50px, -60px) rotate(-8deg);
+  }
+  45% {
+    transform: translate(130px, -30px) rotate(6deg);
+  }
+  65% {
+    transform: translate(110px, 40px) rotate(10deg);
+  }
+  85% {
+    transform: translate(40px, 20px) rotate(-5deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+@keyframes driftB {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-70px, -80px) rotate(7deg);
+  }
+  50% {
+    transform: translate(-30px, -150px) rotate(-6deg);
+  }
+  75% {
+    transform: translate(60px, -70px) rotate(-10deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+@keyframes driftC {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate(90px, -110px) rotate(-9deg);
+  }
+  55% {
+    transform: translate(40px, -190px) rotate(5deg);
+  }
+  80% {
+    transform: translate(-50px, -90px) rotate(9deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+
+.maple .forewing,
+.maple .hindwing {
+  stroke: #2a0a0c;
+}
+
+.maple .veins {
+  stroke: #3a0d10;
+  opacity: 0.5;
+  stroke-width: 0.9;
+}
+
+.maple .spots circle {
+  fill: #ffe9d6;
+}

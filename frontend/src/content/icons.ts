@@ -1,0 +1,31 @@
+/**
+ * The site's small line icons, drawn on a 24-unit grid for a 1.75 stroke.
+ * Add an icon by adding a key here; site.ts refers to icons by these names
+ * and the Icon component draws them.
+ */
+export const ICON_PATHS = {
+  book: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5Zm0 0v15M8 7h8M8 10.5h6',
+  people:
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-6 9a6 6 0 0 1 12 0M16 4.3a3.5 3.5 0 0 1 0 6.4M17 14a5 5 0 0 1 4 5',
+  palette:
+    'M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-2 0-1.2-.6-1.6-.6-2.5 0-1 .8-1.5 1.8-1.5h1.3A4.5 4.5 0 0 0 21 10.5C21 6.4 17 3 12 3ZM7.5 12a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm2.5-4a1 1 0 1 0 0-2 1 1 0 0 0 0 2Zm5 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z',
+  music:
+    'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Zm10-2a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-4.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9ZM12 12h.01',
+  notebook: 'M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm3 0v18M12 8h4m-4 4h4',
+  sparkle:
+    'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8ZM5 18l.7 1.8L7.5 20.5l-1.8.7L5 23l-.7-1.8-1.8-.7 1.8-.7Z',
+  seed: 'M12 21v-6m0 0c-4 0-7-3-7-7 4 0 7 3 7 7Zm0 0c4 0 7-3 7-7-4 0-7 3-7 7Z',
+  leaf: 'M5 19C5 10 11 5 20 5c0 9-5 15-14 15m0 0 8-8',
+  flower:
+    'M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0-10v4m0 6v8m-6-11 3.5 2M18 10l-3.5 2M6 16l3.5-2M18 16l-3.5-2M8 20c1.5-1 3-1 4 0 1-1 2.5-1 4 0',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  close: 'M6 6l12 12M18 6 6 18',
+  arrowRight: 'M5 12h14m-6-6 6 6-6 6',
+  arrowLeft: 'M19 12H5m6 6-6-6 6-6',
+  chevronDown: 'm6 9 6 6 6-6',
+} as const;
+
+export type IconName = keyof typeof ICON_PATHS;
+
+export const iconNames = Object.keys(ICON_PATHS) as IconName[];

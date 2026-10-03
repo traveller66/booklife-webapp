@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { findTool, roadmap, tools } from './site';
+
+describe('site content', () => {
+  it('gives every tool a unique, URL-safe slug', () => {
+    const slugs = tools.map((tool) => tool.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    for (const slug of slugs) expect(slug).toMatch(/^[a-z][a-z0-9-]*$/);
+  });
+
+  it('never lets a tool slug collide with a top-level page', () => {
+    for (const tool of tools) expect(['about']).not.toContain(tool.slug);
+  });
+
+  it('links every roadmap item with a slug to a real tool', () => {
+    for (const stage of roadmap) {
+      for (const item of stage.items) {
+        if (item.slug) expect(findTool(item.slug), `${item.name} → ${item.slug}`).toBeDefined();
+      }
+    }
+  });
+
+  it('lists every tool somewhere on the roadmap', () => {
+    const onRoadmap = new Set(roadmap.flatMap((stage) => stage.items.map((item) => item.slug)));
+    for (const tool of tools) expect(onRoadmap, tool.name).toContain(tool.slug);
+  });
+
+  it('describes twenty-three tools in all', () => {
+    expect(roadmap.flatMap((stage) => stage.items)).toHaveLength(23);
+  });
+});

@@ -1,0 +1,363 @@
+# BookLife build log
+
+What was created at each step, why, and how the pieces connect. One section
+per step, newest at the bottom. Diagrams are Mermaid: GitHub, VS Code and most
+Markdown viewers draw them. Anything marked *future* is planned, not built.
+
+If you are new to the project, read the **System map** first, then skim the
+steps. If you are continuing the build, add a section for your step before you
+finish, and correct any diagram your work made untrue.
+
+---
+
+## System map
+
+BookLife is a monorepo with two apps and a database. In phase 1 everything runs
+on Rick's PC; the website alone can be published to Vercel. Later the API moves
+to a free Node host and the database to a free Postgres host, without changing
+the code's shape.
+
+```mermaid
+flowchart LR
+  subgraph browser["Browser (phone first)"]
+    ui["React app<br/>frontend/"]
+  end
+
+  subgraph pc["Rick's PC (phase 1)"]
+    vite["Vite dev server<br/>:5174"]
+    api["Next.js API<br/>backend/ :8457"]
+    pg[("Postgres 17<br/>Docker :5434")]
+    fw["Flyway<br/>Docker, runs once"]
+  end
+
+  subgraph hosted["Free hosting"]
+    vercel["Vercel<br/>static site"]
+    nodehost["Node host<br/>(future)"]
+    pghost[("Hosted Postgres<br/>(future)")]
+  end
+
+  ui -- "GET /…" --> vite
+  ui -. "GET /api/… (phase 2)" .-> vite
+  vite -. "proxy /api → :8457" .-> api
+  api -- "SQL" --> pg
+  fw -- "V1, V2, … .sql" --> pg
+
+  vercel -- "serves build of frontend/" --> browser
+  nodehost -. "same backend/ code" .-> pghost
+  fw -. "same .sql files" .-> pghost
+```
+
+**Rules the diagram encodes**
+
+- The website never talks to Postgres. Only the API does.
+- Flyway is the only thing that creates or changes tables. The API only reads
+  and writes rows.
+- The same `.sql` files build the local database and, later, the hosted one.
+- Phase 1 makes no API calls at all. The proxy and CORS are wired so phase 2
+  can start without setup work.
+
+### Repository layout
+
+```mermaid
+flowchart TB
+  root["booklife-webapp/"]
+  root --> fe["frontend/ — React + Vite + TypeScript"]
+  root --> be["backend/ — Next.js route handlers"]
+  root --> brain["brain/ — everything written down"]
+  root --> gh[".github/workflows/ — CI and deploy (step 8)"]
+  root --> compose["docker-compose.yml — Postgres + Flyway"]
+  root --> pkg["package.json — shortcut scripts only"]
+
+  fe --> fesrc["src/content/site.ts — all words and navigation<br/>src/styles/tokens.css — all colours and sizes<br/>src/components, src/pages, src/router.tsx"]
+  be --> bedb["db/migration/ — V1__init.sql, V2__…"]
+  be --> besrc["src/app/api/ — HTTP only<br/>src/server/features/ — services and repositories"]
+  brain --> arch["architecture/ — overview, this log, decisions, claude-design"]
+  brain --> refs["references/ — dated external facts"]
+  brain --> docs["docs/ — how-to guides (step 7)"]
+  brain --> hist["chat-history/ — one summary per session"]
+```
+
+---
+
+## Step 1 · Session moved into the project, brain folder tidied
+
+**Created / changed**
+
+| Path | What |
+| --- | --- |
+| `brain/chat-history/` | renamed from `chat_history` |
+| `brain/references/` | renamed from `reference docs` |
+
+**Why.** The two folders now read the same as SpaceLife's, so habits and
+guides transfer between the projects. `claude-design.md` was left exactly as
+it was, as the brief asked.
+
+---
+
+## Step 2 · Git repository and branches
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `.git/` | the repository; Rick ran `git init`, Claude pointed HEAD at `main` |
+| `.gitignore` | Node, Next.js, Java, database dumps, IDE and OS files; every `.env*` except `.env.example` |
+| branch `main` | one commit: the brain folder and `.gitignore` |
+| branch `dev` | where day-to-day work happens |
+
+**How the branches flow.** Work lands on `dev`. When a set of changes is stable
+it is merged into `main`, and `main` is what Vercel publishes (step 8).
+
+```mermaid
+gitGraph
+  commit id: "initial"
+  branch dev
+  checkout dev
+  commit id: "root files"
+  commit id: "frontend"
+  commit id: "backend"
+  checkout main
+  merge dev id: "release 0.1"
+  checkout dev
+  commit id: "next feature"
+```
+
+**Decision.** Rick's Git defaults to a branch called `master`. HEAD was
+repointed to `main` before the first commit, so no `master` ever existed.
+
+---
+
+## Step 3 · Root files
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `.gitattributes` | text files stored and checked out as LF; `.bat`/`.cmd`/`.ps1` stay CRLF; images are binary. Also `core.autocrlf=false` in this repo only. |
+| `package.json` | shortcut scripts (`npm run dev:frontend`, `db:up`, `check`, …). No dependencies of its own. |
+| `docker-compose.yml` | Postgres 17 and Flyway. Project name `booklife`, data in volume `booklife-pgdata`. |
+| `README.md` | what the repo is, folder layout, quick start, guide table |
+| `CLAUDE.md` | working agreements for Claude: build side by side with Rick, no AI at runtime, free tier only, Flyway owns the schema, ports |
+
+**Ports.** A Windows PostgreSQL owns 5432 and SpaceLife's Docker Postgres owns
+5433, so BookLife takes 5434. The API takes 8457 and the website 5174, one
+above SpaceLife's, so both projects can run at the same time.
+
+**What `npm run db:up` does**
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Compose as docker compose
+  participant PG as Postgres container
+  participant FW as Flyway container
+  You->>Compose: npm run db:up
+  Compose->>PG: start postgres:17-alpine (port 5434 → 5432)
+  loop every 5 s, up to 12 times
+    Compose->>PG: pg_isready?
+  end
+  PG-->>Compose: healthy
+  Compose->>FW: start flyway/flyway:11 with backend/db/migration mounted
+  FW->>PG: read flyway_schema_history
+  FW->>PG: apply each V*.sql not yet recorded
+  FW-->>Compose: exit 0 (container stops; the database keeps running)
+```
+
+**Why Flyway in Docker.** The image carries its own Java, so no JDK is
+installed on the PC. The brief listed Java 21 as a prerequisite; it isn't one.
+
+**Line endings.** Git for Windows is set to convert LF to CRLF on checkout
+system-wide. `.gitattributes` overrides that per repository so every machine,
+including Linux CI runners and Docker, sees byte-identical files.
+
+---
+
+## Step 4 · Frontend: the phase 1 website
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `frontend/package.json` | React 19, react-router 7, Vite 7, TypeScript 5.9, ESLint 9 (+ jsx-a11y), Vitest 5 with Testing Library, v8 coverage and axe-core, two `@fontsource-variable` typefaces. Scripts: `dev`, `build`, `typecheck`, `lint`, `test` (with coverage), `test:watch`, `check` (all three). |
+| `frontend/vite.config.ts` | dev server on 5174 (strict), `/api` proxied to `:8457`, Vitest in jsdom with `src/test/setup.ts`, coverage thresholds at 85% |
+| `frontend/tsconfig*.json` | strict TypeScript, bundler resolution, `verbatimModuleSyntax`, no unused locals |
+| `frontend/eslint.config.js` | flat config: JS recommended, typescript-eslint, react-hooks, react-refresh, jsx-a11y |
+| `frontend/vercel.json` | every path serves `index.html` (client-side routing) plus seven security headers, including a Content-Security-Policy that allows only the site itself |
+| `frontend/index.html` | viewport, theme colour, description, favicon, the root div. No external requests. |
+| `frontend/public/favicon.svg` | a blue butterfly |
+| `frontend/src/main.tsx` | imports the fonts, tokens and global styles; mounts the router |
+| `frontend/src/router.tsx` | the route table (exported for tests) and the browser router |
+| `frontend/src/content/site.ts` | **every word on the site**: name, tagline and promise, navigation, the six tools, the 23-item roadmap by stage, home and about copy |
+| `frontend/src/content/icons.ts` | the icon paths as data, so the Icon component and its test iterate the same list |
+| `frontend/src/styles/tokens.css` | the forest palette (misty sky blues, blue ink, moss, petal, honey, violet), two typefaces, fluid type scale, radii, spacing |
+| `frontend/src/styles/global.css` | resets, headings, links, focus rings, reduced-motion, and utilities: `.container`, `.card`, `.btn`, `.pill`, `.eyebrow`, `.mist` (a soft pocket of light behind text that sits straight on the forest) |
+| `frontend/src/components/AppShell` | the frame: sticky header, desktop nav with a native `<details>` drop-down for the tools, phone `<dialog>` menu sheet, footer, skip link; closes the sheet and scrolls to top on every navigation |
+| `frontend/src/components/ForestBackdrop` | the scene behind every page: a **photograph** of redwoods in mist (tall one for phones, wide one for desktops, both by Zetong Li, served from `/forest/` as AVIF and WebP at three widths each, with an inlined blurred placeholder), a blue wash for tone and contrast, and an SVG layer on top: two drifting mist bands, 17 pixie lights that rise and fade, six butterflies of four species (morpho blue, hazel, autumn amber, maple crimson) with their own headings, sizes and wing-beat tempos. Fixed, bottom-anchored, decorative only. |
+| `frontend/src/content/forest-images.ts` | **generated** by `npm run images`: every photo file with its width and byte size, the placeholders, the photographer credits |
+| `frontend/public/forest/` | the twelve photo files, 68–305 kB each |
+| `frontend/src/lib/animation.ts` | `scatterAnimationPhases()`: starts every animation in the scene at a random point on each page load, a butterfly's two wings sharing one, through the Web Animations API (inline styles are forbidden by the CSP) |
+| `tools/images/optimise.mjs` | shrinks the originals in git-ignored `tools/images/originals/` into `public/forest/` and writes `forest-images.ts`; uses `sharp` (libvips), installed at the root |
+| `brain/references/images.md` | the Unsplash licence, the two photos with credits and links, how they are prepared |
+| `frontend/src/components/Icon` | 15 line icons on a 24-unit grid, referenced by name from `site.ts` |
+| `frontend/src/components/BrandMark` | the butterfly logo |
+| `frontend/src/components/ToolCard` | one tool on the home grid: icon, name, tagline, status pill |
+| `frontend/src/pages/HomePage` | hero, the six tool cards, the Plant · Tend · Bloom journey, a quote and the promise |
+| `frontend/src/pages/AboutPage` | why BookLife, then the roadmap: five stages, 23 tools, linked when a page exists |
+| `frontend/src/pages/ToolPage` | one component for `/stories`, `/characters`, `/art`, `/rhymes`, `/goals`, `/notebook`: stage, name, tagline, "Coming in phase 2", summary, features |
+| `frontend/src/pages/NotFoundPage` | "This page has fluttered off." |
+| `frontend/src/**/*.test.ts(x)` | 15 test files, 82 tests: see **Testing and security** below |
+| `frontend/src/test/` | `setup.ts` (jest-dom matchers, `<dialog>` and `scrollTo` shims for jsdom), `render.tsx` (renders the whole site at an address), `a11y.test.tsx`, `security.test.ts` |
+| `.prettierrc`, `.prettierignore` | one formatter for the whole repo; `npm run format` and `format:check` at the root |
+| `.claude/launch.json` | lets Claude's browser pane start the frontend for visual checks |
+
+**Three choices made deliberately better than SpaceLife**
+
+1. **Fonts ship with the app.** `@fontsource-variable/fraunces` (with the
+   optical-size axis) and `@fontsource-variable/nunito` are bundled by Vite.
+   No request to Google Fonts, so the site works offline and leaks no
+   visitor IP. SpaceLife loads its fonts from Google.
+2. **Tests from day one.** Vitest with Testing Library runs in `npm run check`.
+   SpaceLife never got tests and carried that as debt.
+3. **Prettier at the root.** Every file is formatted the same way whoever
+   edits it.
+
+**Design decisions**
+
+- **The backdrop went through three versions in one day**, each at Rick's
+  direction: a flat butterfly garden (round tree blobs, five-petal flowers),
+  then "less cartoony, more redwood pixie forest" as a painted SVG scene
+  (trunks fading into light, mist, rays), then "actual images". The final
+  version is a photograph with the atmosphere layered on top. Two photos,
+  because a phone screen is tall and a desktop screen is wide and one crop
+  can't serve both; the same photographer and light so they read as one
+  place. The wide photo has a hiker in the middle distance; on desktop the
+  hero copy and the wash sit over him.
+- The photos ship with the site and are served from the same origin, so the
+  strict Content-Security-Policy holds and nothing is fetched from Unsplash
+  at run time. `<picture>` chooses by orientation and format; `index.html`
+  preloads the right AVIF before the script runs; a 24-pixel blurred copy
+  is inlined so something paints at once. Portrait screens get a lighter
+  wash and less floor mist, because the whole tall photo is in view there.
+- Text blocks that sit straight on the photo get a `.mist` pocket so a dark
+  trunk behind them never costs contrast.
+- **Butterflies.** Rick: "the butterfly wing beat wrong they all go in the
+  same direction", then "make them more real", "a couple diff colors like
+  hazel or fall colors", "flap pattern start at random intervals". The wings
+  are drawn after a blue morpho (forewing with scalloped edge, lobed
+  hindwing, dark margin with pale spots, veins), coloured per species by a
+  radial gradient. The fold is a scaleX about the body line, measured in
+  the browser to be symmetric; the beat is a burst of three flaps then a
+  glide; each butterfly has its own tempo (2.2–3.8 s), heading and size;
+  and on every page load `scatterAnimationPhases()` starts every animation
+  at a random point, so nothing beats in lockstep and no two loads match.
+- Motion is small and slow (38–50 s butterfly loops, 11–17 s light drifts,
+  48 s mist) and stops entirely under `prefers-reduced-motion`.
+- The phone menu is a native `<dialog>`: focus trapping, Escape to close and
+  the dimmed backdrop come from the browser, not from code.
+- Every tool page is one component reading `site.ts`. Phase 2 replaces a
+  placeholder with the real tool without changing its address.
+
+**Testing and security** (Rick: "testing for everything, and as much
+security testing as possible"; coverage floor 85%)
+
+| What | Where | Tests |
+| --- | --- | --- |
+| Content integrity | `content/site.test.ts` | slugs unique and URL-safe, no slug shadows a page, roadmap links resolve, every tool is on the roadmap, 23 in all |
+| Routes | `router.test.ts` | one root layout, pages in order, catch-all last, no tool can shadow a named page |
+| Icon, BrandMark | `components/*.test.tsx` | every icon draws, decorative vs. named (`role=img` + title), sizes, attributes pass through |
+| ToolCard | `components/ToolCard.test.tsx` | link and text, all three status labels and colours, content can never inject markup |
+| ForestBackdrop | `components/ForestBackdrop.test.tsx` | hidden from assistive tech, empty alt text, nothing focusable; tall photo to phones and wide to the rest, AVIF before WebP; every srcset entry and the fallback is a real file; priority fetch and async decode; one inline placeholder per photo; 17 lights, six butterflies of four species with distinct headings and tempos, each wing using its species' gradient; lights inside the phone band; random phases shared per butterfly; every filter and gradient declared |
+| Forest images | `content/forest-images.test.ts` | one tall and one wide photo, AVIF and WebP at ascending widths, every file on disk at the recorded size and under 320 kB, no stray files, credits present, srcset format |
+| Animation phases | `lib/animation.test.ts` | no-op without the Web Animations API, random point per animation scaled to its duration, unknown durations become 0 not NaN, both wings of one butterfly share an offset |
+| AppShell | `components/AppShell.test.tsx` | skip link, brand link, header nav complete, current page marked, footer links, sheet opens/closes by button, by backdrop tap (not inside tap), and on navigation with scroll-to-top |
+| Pages | `pages/*.test.tsx` | home: headline, CTAs, a card per tool, journey in order, quote; about: paragraphs, stages numbered in order, links vs. Planned pills, every blurb; tool: every tool's full content, placeholder notice, back link, Not Found for bad slugs incl. `__proto__`, `constructor`, case and encoding tricks; not found: copy, way home, never echoes the bad address |
+| Accessibility | `test/a11y.test.tsx` | axe-core (WCAG rules) on `/`, `/about`, two tool pages and a 404: zero violations. Colour contrast is excluded (jsdom has no layout) and covered by browser checks. Plus the jsx-a11y lint rules. |
+| Hosting headers | `test/security.test.ts` | CSP parsed and asserted directive by directive (self only, no inline, no remote, no framing), HSTS two years with subdomains, nosniff, DENY framing, referrer policy, COOP, permissions policy switches off camera/mic/geolocation/payment/usb; the SPA rewrite |
+| The page | `test/security.test.ts` | `index.html` loads nothing from another origin and has no inline script; declares language and viewport; preloads only images that exist, from the site itself |
+| The source | `test/security.test.ts` | no `dangerouslySetInnerHTML`, no `eval`/`new Function`/`document.write`, external links carry `noopener`, no network calls in phase 1 |
+
+```mermaid
+flowchart LR
+  check["npm run check"] --> tsc["tsc -b<br/>types"]
+  check --> eslint["eslint<br/>+ react-hooks + jsx-a11y"]
+  check --> vitest["vitest run --coverage"]
+  vitest --> unit["unit + component tests"]
+  vitest --> a11y["axe-core on every page"]
+  vitest --> sec["security tests:<br/>headers · page · source"]
+  vitest --> cov{"coverage ≥ 85%<br/>lines · branches · functions · statements"}
+  cov -- below --> fail["check fails"]
+  cov -- at or above --> ok["commit"]
+  tsc --> ok
+  eslint --> ok
+```
+
+**Verified**
+
+- `npm run check` in `frontend/`: typecheck, lint and 82 tests in 15 files
+  pass; coverage 100% lines, 100% functions, 98.9% statements, 89.1% branches
+  (the uncovered branches are fallbacks no current content reaches).
+  `npx vite build` succeeds (fonts as separate subsets; photos copied as-is).
+  `npx prettier --check .` passes at the root.
+- In the browser, measured rather than eyeballed: the fold leaves each wing
+  ending at the body (left wing's right edge = body = right wing's left
+  edge); after a load every butterfly's two wing beats share a phase and the
+  six phases differ; the phone receives `phone-1080.avif` and the desktop
+  `desktop-1280.avif`, both complete.
+- In Claude's browser pane (Chromium) against the dev server, at 375 px and
+  at desktop width: home, about, a tool page and the menu sheet; the sheet
+  closes on navigation; no console errors. Repeated after the forest rebuild.
+
+**Not verified:** a real phone, Safari and Firefox (AVIF and the CSS
+`translate` property are supported in current versions of both, not checked here), the
+desktop Workshop drop-down (a native `<details>`, not exercised by hand), the
+`/#tools` anchor from a tool page's back link, the preload links on a real
+network.
+
+### How a page gets on screen
+
+```mermaid
+flowchart TB
+  html["index.html<br/>loads fonts, mounts #root"] --> main["src/main.tsx<br/>imports tokens.css + global.css<br/>renders RouterProvider"]
+  main --> router["src/router.tsx<br/>createBrowserRouter"]
+  router --> shell["AppShell<br/>header · menu · footer · forest backdrop<br/>&lt;Outlet/&gt; for the page"]
+  shell --> home["HomePage  /"]
+  shell --> aboutp["AboutPage  /about"]
+  shell --> tool["ToolPage  /:slug<br/>one component, six routes"]
+  shell --> nf["NotFoundPage  *"]
+
+  content["content/site.ts<br/>words · nav · tools · roadmap"] -.-> router
+  content -.-> shell
+  content -.-> home
+  content -.-> aboutp
+  content -.-> tool
+```
+
+The dotted lines are the point of the design: components *read* `site.ts`
+and never hard-code text. A redesign, including a Claude Design hand-off,
+changes components and CSS; the words stay put.
+
+### Styling layers
+
+```mermaid
+flowchart LR
+  tokens["tokens.css<br/>--sky-100, --blue-600, --font-display …"] --> global["global.css<br/>resets + utilities use the tokens"]
+  tokens --> modules["*.module.css<br/>one file per component, scoped class names"]
+  global --> page["rendered page"]
+  modules --> page
+```
+
+Change a colour once in `tokens.css` and every component follows. Component
+styles are CSS Modules, so a class name in `ToolCard.module.css` can never
+collide with one in `AppShell.module.css`.
+
+### Routes
+
+| Path | Component | Content source |
+| --- | --- | --- |
+| `/` | `HomePage` | `home`, `tools` |
+| `/about` | `AboutPage` | `about`, `roadmap` |
+| `/stories` `/characters` `/art` `/rhymes` `/goals` `/notebook` | `ToolPage` | the matching entry in `tools` |
+| anything else | `NotFoundPage` | `site` |
+
+**Phase 1 promise.** No `fetch`, no API calls, no third-party scripts, no
+third-party fonts. Every request goes to the site's own files.

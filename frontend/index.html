@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#eaf4fc" />
+    <meta
+      name="description"
+      content="BookLife: a writer's workshop for aspiring novelists. Your stories, characters, worlds and writing goals in one warm, magical place."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- The forest photo is the largest thing on the page: start fetching it before the
+         script runs. The media queries mirror PHONE_MEDIA in ForestBackdrop.tsx. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      imagesrcset="/forest/phone-720.avif 720w, /forest/phone-1080.avif 1080w, /forest/phone-1440.avif 1440w"
+      imagesizes="100vw"
+      media="(orientation: portrait), (max-width: 759px)"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/avif"
+      imagesrcset="/forest/desktop-1280.avif 1280w, /forest/desktop-1920.avif 1920w, /forest/desktop-2560.avif 2560w"
+      imagesizes="100vw"
+      media="(orientation: landscape) and (min-width: 760px)"
+    />
+    <title>BookLife</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

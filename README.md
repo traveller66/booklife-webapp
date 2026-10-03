@@ -24,7 +24,9 @@ It's a **monorepo**: both apps and the database setup live here together.
 booklife-webapp/
 ├─ frontend/                 the website: React + TypeScript + Vite, deploys to Vercel
 │  ├─ src/content/site.ts    all words, pages and navigation
-│  └─ src/styles/tokens.css  all colours, fonts and sizes
+│  ├─ src/styles/tokens.css  all colours, fonts and sizes
+│  └─ public/forest/         the forest photographs (generated: npm run images)
+├─ tools/images/             shrinks the photo originals for the web
 ├─ backend/                  the API: Next.js route handlers, runs locally in phase 1
 │  ├─ db/migration/          Flyway SQL migrations (V1__init.sql, ...)
 │  └─ src/server/features/   one folder per feature
@@ -51,7 +53,7 @@ npm run dev:backend                              # terminal 1 → http://localho
 npm run dev:frontend                             # terminal 2 → http://localhost:5174
 ```
 
-Before committing: `npm run check`.
+Before committing: `npm run check` (typecheck, lint, tests) and `npm run format`.
 
 | Address | What |
 | --- | --- |

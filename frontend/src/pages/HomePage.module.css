@@ -1,0 +1,147 @@
+.hero {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+  padding-block: clamp(1rem, 0.5rem + 3vw, 3rem) clamp(2rem, 1rem + 4vw, 4rem);
+}
+
+.headline {
+  font-size: var(--step-4);
+  font-weight: 600;
+  font-variation-settings: 'opsz' 144;
+  color: var(--blue-800);
+}
+
+.lede {
+  font-size: var(--step-1);
+  color: var(--ink-muted);
+  max-width: 38rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.section {
+  padding-block: clamp(1.5rem, 1rem + 2.5vw, 3rem);
+}
+
+.sectionHead {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 40rem;
+  margin-bottom: var(--gap);
+}
+
+.sectionHead h2 {
+  font-size: var(--step-3);
+}
+
+.sectionHead p {
+  color: var(--ink-muted);
+  font-size: var(--step-0);
+}
+
+.grid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+.journey {
+  display: grid;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.4rem 1.3rem 1.3rem;
+  counter-increment: step;
+}
+
+.step::before {
+  content: counter(step);
+  position: absolute;
+  top: 1rem;
+  right: 1.1rem;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+  color: var(--sky-300);
+  line-height: 1;
+}
+
+.step h3 {
+  font-size: var(--step-1);
+}
+
+.step p {
+  color: var(--ink-muted);
+}
+
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--violet-300), var(--sky-200));
+  color: var(--violet-700);
+}
+
+@media (min-width: 700px) {
+  .journey {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.quote {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: clamp(1.4rem, 1rem + 2vw, 2.5rem);
+  text-align: center;
+  justify-items: center;
+  background: linear-gradient(160deg, var(--paper), var(--sky-50));
+}
+
+.quoteIcon {
+  color: var(--honey-deep);
+}
+
+.quote blockquote {
+  margin: 0;
+  max-width: 34rem;
+}
+
+.quote blockquote p {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--step-2);
+  font-variation-settings: 'opsz' 72;
+  color: var(--blue-800);
+  line-height: 1.3;
+}
+
+.quote figcaption {
+  color: var(--ink-dim);
+  font-weight: 600;
+}
+
+.promise {
+  margin-top: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  color: var(--violet-700);
+  font-weight: 600;
+  width: 100%;
+}

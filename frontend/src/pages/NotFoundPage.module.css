@@ -1,0 +1,16 @@
+.page {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 36rem;
+  padding-block: clamp(2rem, 1rem + 5vw, 5rem);
+}
+
+.page h1 {
+  font-size: var(--step-3);
+  font-variation-settings: 'opsz' 144;
+}
+
+.page p {
+  color: var(--ink-muted);
+}
