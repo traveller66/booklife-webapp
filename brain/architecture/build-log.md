@@ -361,3 +361,92 @@ collide with one in `AppShell.module.css`.
 
 **Phase 1 promise.** No `fetch`, no API calls, no third-party scripts, no
 third-party fonts. Every request goes to the site's own files.
+
+---
+
+## Step 5 · Backend: the API skeleton
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `backend/package.json` | Next 16, pg, zod, React (Next needs it); TypeScript, ESLint with `eslint-plugin-security`, Vitest with v8 coverage. Scripts: `dev` (port 8457), `build`, `start`, `typecheck`, `lint` (warnings fail), `test` (with coverage), `check`. |
+| `backend/next.config.ts` | standalone output, no `X-Powered-By`, Next's generated agent files switched off, the backend folder pinned as the build root |
+| `backend/tsconfig.json`, `vitest.config.ts`, `eslint.config.mjs` | strict TypeScript with `noUncheckedIndexedAccess`; Vitest in Node with the `@/` alias and 85% thresholds; the security lint rules |
+| `backend/.env.example` | the three settings, all blank: `DATABASE_URL`, `CORS_ALLOWED_ORIGINS`, `RATE_LIMIT_PER_MINUTE`, each explained |
+| `backend/db/migration/` | empty until step 6; Flyway still runs and creates its history table |
+| `src/app/layout.tsx`, `src/app/page.tsx` | the one page: "The backend is running", with a link to the health check; not indexed |
+| `src/app/api/health/route.ts` | `GET /api/health`: 200 `ok` or 503 `degraded`, with the database round-trip time and the latest Flyway version applied |
+| `src/proxy.ts` | runs before every `/api` request: rate limit, CORS, security headers, in that order |
+| `src/server/config/env.ts` | lazy, validated settings via zod; errors name the setting, never the value; CORS and rate-limit readers that cannot fail because another setting is wrong |
+| `src/server/db/pool.ts` | one pg pool on `globalThis`, 5 connections, 5 s connect and 10 s statement timeouts, `closePool()` for tests |
+| `src/server/db/health.ts` | the database check, with the error hidden in production |
+| `src/server/http/cors.ts` | allow-list matching: exact origins, `*` for one hostname label, never a bare `*` |
+| `src/server/http/security-headers.ts` | the nine headers every API response carries |
+| `src/server/http/responses.ts` | `ok()` and `problem()`: the only two response shapes, both carrying the headers; `publicMessage()` hides internals in production |
+| `src/server/http/guards.ts` | ready for the first write route: `fromOwnSite()` (Sec-Fetch-Site, then Origin, then Referer), `isJsonRequest()`, `readJson()` with a 256 kB limit measured in bytes |
+| `src/server/http/rate-limit.ts` | an in-memory token bucket per client address, injectable clock, idle buckets swept |
+| `src/server/features/README.md` | the layering contract (schemas, repository, service, route) and the planned feature folders |
+| `src/test/setup.ts` | every test starts with no cached settings and none leaking from the developer's shell |
+
+### What happens to a request
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (website)
+  participant P as proxy.ts
+  participant R as route.ts
+  participant S as service
+  participant D as Postgres
+  B->>P: GET /api/health  (Origin: website)
+  P->>P: rate limit: spend a token for this address
+  alt bucket empty
+    P-->>B: 429 + Retry-After + CORS + security headers
+  else
+    P->>P: CORS: origin on the allow-list? add the allow headers
+    P->>R: pass through (+ X-RateLimit-Remaining)
+    R->>S: checkDatabase()
+    S->>D: SELECT 1; latest flyway version
+    D-->>S: rows
+    S-->>R: { status, latencyMs, schemaVersion }
+    R-->>B: ok(...) → JSON + the nine security headers, never cached
+  end
+  Note over B,P: OPTIONS preflights are answered by the proxy alone<br/>and never count against the limit
+```
+
+**Security built in from the first file**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| Another website calling the API from a visitor's browser | CORS allow-list; no header at all for strangers; `*` never means everyone | `cors.test.ts`, `proxy.test.ts` |
+| Cross-site request forgery, once there are writes | `fromOwnSite()` checks the browser's own Sec-Fetch-Site verdict first | `guards.test.ts` |
+| Oversized or non-JSON bodies | declared type and length checked, then the real byte count | `guards.test.ts` |
+| Flooding | token bucket per address, 120/min by default, 429 with Retry-After | `rate-limit.test.ts`, `proxy.test.ts`, and live |
+| Leaking internals in errors | `publicMessage()` and `describeError()` say only "unavailable" in production | `responses.test.ts`, `health.test.ts` |
+| Leaking settings in startup errors | zod issues are reported by name, never by value | `env.test.ts` |
+| SQL injection | every query parameterised; `sql-hygiene.test.ts` scans every file that calls `query()` and fails on interpolation, concatenation or hand-escaping | `sql-hygiene.test.ts` |
+| Clickjacking, sniffing, caching, referrer leaks, feature abuse | the nine headers on every response, including refusals | `security-headers.test.ts`, every route test |
+| Runaway queries and connections | 10 s statement timeout, 5 s connect timeout, 5 connections | `pool.test.ts` |
+| Classic Node footguns (eval, unsafe regex, child processes) | `eslint-plugin-security`, warnings fail the lint; the three justified exceptions are commented in place | `npm run lint` |
+
+**Verified**
+
+- `npm run check` in `backend/`: typecheck, lint (zero warnings) and 82
+  tests in 12 files pass, one integration file skipped without a database;
+  coverage 100% lines, 100% functions, 100% statements, 97.3% branches.
+- The integration test against the real Docker Postgres passes with
+  `TEST_DATABASE_URL` set.
+- `npm run db:up`: Postgres 17 healthy on 5434, Flyway created its history
+  table on the empty schema and exited 0.
+- `next build` succeeds: `/`, `/_not-found`, `/api/health`, the proxy.
+- Live, with `next dev` on 8457 and curl: `GET /api/health` → 200,
+  `schemaVersion: null`, all nine security headers, CORS headers for the
+  website; a stranger's preflight gets 204 with only `Vary: Origin`; a
+  stranger's GET gets no allow header. From one Node process: two sequential
+  requests decrement `X-RateLimit-Remaining`; 150 parallel requests → 67
+  allowed, 83 refused with `Retry-After: 1`.
+
+**Not verified:** the standalone output actually started with `next start`;
+behaviour behind a real reverse proxy (X-Forwarded-For comes from the host);
+the rate limiter across more than one server process (by design it is
+per-process).
