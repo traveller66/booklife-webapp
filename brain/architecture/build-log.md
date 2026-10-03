@@ -125,6 +125,13 @@ gitGraph
 **Decision.** Rick's Git defaults to a branch called `master`. HEAD was
 repointed to `main` before the first commit, so no `master` ever existed.
 
+**On GitHub** (2026-10-03, after step 5): Rick created the empty repository
+`traveller66/booklife-webapp` (private) and both branches were pushed over
+HTTPS with his stored Git credentials. `main` is GitHub's default branch and
+still holds only the initial commit; `dev` carries the work. Being private
+means step 8 uses Semgrep's open-source rules rather than CodeQL, which
+GitHub offers free only on public repositories.
+
 ---
 
 ## Step 3 · Root files
