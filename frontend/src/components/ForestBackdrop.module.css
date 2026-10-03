@@ -421,3 +421,40 @@
 .maple .spots circle {
   fill: #ffe9d6;
 }
+
+/* The two other blues. */
+.azure .forewing,
+.azure .hindwing {
+  stroke: #1d3f5e;
+}
+
+.azure .veins {
+  stroke: #1d3f5e;
+  opacity: 0.25;
+}
+
+.azure .spots circle {
+  fill: #ffffff;
+}
+
+.indigo .forewing,
+.indigo .hindwing {
+  stroke: #0e1040;
+}
+
+.indigo .veins {
+  stroke: #0e1040;
+  opacity: 0.35;
+}
+
+.indigo .spots circle {
+  fill: #e4e6ff;
+}
+
+.beat7 {
+  --beat: 2.4s;
+}
+
+.beat8 {
+  --beat: 3.1s;
+}

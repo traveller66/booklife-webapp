@@ -192,7 +192,7 @@ including Linux CI runners and Docker, sees byte-identical files.
 | `frontend/src/styles/tokens.css` | the forest palette (misty sky blues, blue ink, moss, petal, honey, violet), two typefaces, fluid type scale, radii, spacing |
 | `frontend/src/styles/global.css` | resets, headings, links, focus rings, reduced-motion, and utilities: `.container`, `.card`, `.btn`, `.pill`, `.eyebrow`, `.mist` (a soft pocket of light behind text that sits straight on the forest) |
 | `frontend/src/components/AppShell` | the frame: sticky header, desktop nav with a native `<details>` drop-down for the tools, phone `<dialog>` menu sheet, footer, skip link; closes the sheet and scrolls to top on every navigation |
-| `frontend/src/components/ForestBackdrop` | the scene behind every page: a **photograph** of redwoods in mist (tall one for phones, wide one for desktops, both by Zetong Li, served from `/forest/` as AVIF and WebP at three widths each, with an inlined blurred placeholder), a blue wash for tone and contrast, and an SVG layer on top: two drifting mist bands, 17 pixie lights that rise and fade, six butterflies of four species (morpho blue, hazel, autumn amber, maple crimson) with their own headings, sizes and wing-beat tempos. Fixed, bottom-anchored, decorative only. |
+| `frontend/src/components/ForestBackdrop` | the scene behind every page: a **photograph** of redwoods in mist (tall one for phones, wide one for desktops, both by Zetong Li, served from `/forest/` as AVIF and WebP at three widths each, with an inlined blurred placeholder), a blue wash for tone and contrast, and an SVG layer on top: two drifting mist bands, 17 pixie lights that rise and fade, eight butterflies of six species: three blues (morpho, azure, indigo) always inside the band phones can see, plus hazel, autumn amber and maple crimson, each with its own heading, size and wing-beat tempo. Fixed, bottom-anchored, decorative only. |
 | `frontend/src/content/forest-images.ts` | **generated** by `npm run images`: every photo file with its width and byte size, the placeholders, the photographer credits |
 | `frontend/public/forest/` | the twelve photo files, 68–305 kB each |
 | `frontend/src/lib/animation.ts` | `scatterAnimationPhases()`: starts every animation in the scene at a random point on each page load, a butterfly's two wings sharing one, through the Web Animations API (inline styles are forbidden by the CSP) |
@@ -248,6 +248,8 @@ including Linux CI runners and Docker, sees byte-identical files.
   radial gradient. The fold is a scaleX about the body line, measured in
   the browser to be symmetric; the beat is a burst of three flaps then a
   glide; each butterfly has its own tempo (2.2–3.8 s), heading and size;
+  Rick then asked for "at least 3 (different shades) blue butterflies", so
+  three blues (morpho, azure, indigo) sit in the band phones can see;
   and on every page load `scatterAnimationPhases()` starts every animation
   at a random point, so nothing beats in lockstep and no two loads match.
 - Motion is small and slow (38–50 s butterfly loops, 11–17 s light drifts,
@@ -266,7 +268,7 @@ security testing as possible"; coverage floor 85%)
 | Routes | `router.test.ts` | one root layout, pages in order, catch-all last, no tool can shadow a named page |
 | Icon, BrandMark | `components/*.test.tsx` | every icon draws, decorative vs. named (`role=img` + title), sizes, attributes pass through |
 | ToolCard | `components/ToolCard.test.tsx` | link and text, all three status labels and colours, content can never inject markup |
-| ForestBackdrop | `components/ForestBackdrop.test.tsx` | hidden from assistive tech, empty alt text, nothing focusable; tall photo to phones and wide to the rest, AVIF before WebP; every srcset entry and the fallback is a real file; priority fetch and async decode; one inline placeholder per photo; 17 lights, six butterflies of four species with distinct headings and tempos, each wing using its species' gradient; lights inside the phone band; random phases shared per butterfly; every filter and gradient declared |
+| ForestBackdrop | `components/ForestBackdrop.test.tsx` | hidden from assistive tech, empty alt text, nothing focusable; tall photo to phones and wide to the rest, AVIF before WebP; every srcset entry and the fallback is a real file; priority fetch and async decode; one inline placeholder per photo; 17 lights, eight butterflies of six species with distinct headings and tempos, each wing using its species' gradient; at least three blue shades inside the phone band (Rick's rule, pinned by a test); lights inside the phone band; random phases shared per butterfly; every filter and gradient declared |
 | Forest images | `content/forest-images.test.ts` | one tall and one wide photo, AVIF and WebP at ascending widths, every file on disk at the recorded size and under 320 kB, no stray files, credits present, srcset format |
 | Animation phases | `lib/animation.test.ts` | no-op without the Web Animations API, random point per animation scaled to its duration, unknown durations become 0 not NaN, both wings of one butterfly share an offset |
 | AppShell | `components/AppShell.test.tsx` | skip link, brand link, header nav complete, current page marked, footer links, sheet opens/closes by button, by backdrop tap (not inside tap), and on navigation with scroll-to-top |

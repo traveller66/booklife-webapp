@@ -63,15 +63,33 @@ describe('ForestBackdrop', () => {
     expect(svg).toHaveAttribute('viewBox', '0 0 1440 900');
     expect(svg).toHaveAttribute('preserveAspectRatio', 'xMidYMax slice');
     expect(container.querySelectorAll('[class*="orb"]')).toHaveLength(17);
-    expect(container.querySelectorAll('[data-butterfly]')).toHaveLength(6);
+    expect(container.querySelectorAll('[data-butterfly]')).toHaveLength(8);
     expect(container.querySelectorAll('rect[fill^="url("]')).toHaveLength(2);
+  });
+
+  it('always has at least three blue butterflies, in different shades, where phones can see them', () => {
+    // Rick: "make there always be at least 3 (different shades) blue butterflies".
+    const { container } = render(<ForestBackdrop />);
+    const blues = [...container.querySelectorAll<SVGGElement>('[data-butterfly]')].filter((b) =>
+      ['morpho', 'azure', 'indigo'].includes(b.getAttribute('data-butterfly')!),
+    );
+    const inBand = blues.filter((b) => {
+      const x = Number(/translate\((-?[\d.]+)/.exec(b.getAttribute('transform')!)![1]);
+      return x >= 510 && x <= 930;
+    });
+    expect(new Set(inBand.map((b) => b.getAttribute('data-butterfly'))).size).toBeGreaterThanOrEqual(3);
+    // And the three shades really differ: their gradients start from different colours.
+    const innerStops = ['morpho', 'azure', 'indigo'].map((kind) =>
+      container.querySelector(`#bl-wing-${kind} stop`)!.getAttribute('stop-color'),
+    );
+    expect(new Set(innerStops).size).toBe(3);
   });
 
   it('gives the butterflies more than one species, heading and tempo, so none move alike', () => {
     const { container } = render(<ForestBackdrop />);
     const butterflies = [...container.querySelectorAll<SVGGElement>('[data-butterfly]')];
     const kinds = new Set(butterflies.map((b) => b.getAttribute('data-butterfly')));
-    expect(kinds).toEqual(new Set(['morpho', 'hazel', 'autumn', 'maple']));
+    expect(kinds).toEqual(new Set(['morpho', 'azure', 'indigo', 'hazel', 'autumn', 'maple']));
     const headings = butterflies.map((b) => /rotate\((-?[\d.]+)\)/.exec(b.getAttribute('transform')!)![1]);
     expect(new Set(headings).size).toBe(butterflies.length);
     const beats = butterflies.map((b) => b.getAttribute('class'));

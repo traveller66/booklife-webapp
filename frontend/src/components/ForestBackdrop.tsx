@@ -62,7 +62,7 @@ const VEINS =
   'M2-2C10-8 18-14 28-20M2-1c8-4 16-6 26-7M2 0c7 0 15 1 22 4M2 2c6 2 12 6 18 11M2 3c5 4 8 9 10 15';
 
 /** Species on the site. Each has its own wing gradient (in <defs>) and markings. */
-export type ButterflyKind = 'morpho' | 'hazel' | 'autumn' | 'maple';
+export type ButterflyKind = 'morpho' | 'azure' | 'indigo' | 'hazel' | 'autumn' | 'maple';
 
 function Wing({ kind, mirror }: { kind: ButterflyKind; mirror?: boolean }) {
   // The mirror sits on an outer group: the flap animates `transform` on the
@@ -183,7 +183,10 @@ export function ForestBackdrop() {
             <stop offset="1" stopColor="#eef4fa" stopOpacity="0.75" />
           </linearGradient>
           {/* Wing colours, bright by the body and deepening to the margin.
-              Morpho: iridescent blue. Hazel: a wood-brown with a warm heart.
+              Three blues, so there are always blue butterflies in view:
+              Morpho: iridescent mid blue. Azure: pale powder blue, like a
+              holly blue. Indigo: deep blue-violet, like a pipevine
+              swallowtail. Then Hazel: a wood-brown with a warm heart.
               Autumn: amber and rust, like a painted lady. Maple: scarlet to
               crimson, like a red admiral in October. */}
           <radialGradient id="bl-wing-morpho" cx="0" cy="0" r="46" gradientUnits="userSpaceOnUse">
@@ -191,6 +194,18 @@ export function ForestBackdrop() {
             <stop offset="0.3" stopColor="#5fb4f0" />
             <stop offset="0.72" stopColor="#2d78c4" />
             <stop offset="1" stopColor="#1b4d8a" />
+          </radialGradient>
+          <radialGradient id="bl-wing-azure" cx="0" cy="0" r="46" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#f2fbff" />
+            <stop offset="0.3" stopColor="#a9ddff" />
+            <stop offset="0.72" stopColor="#5fb3ea" />
+            <stop offset="1" stopColor="#2f78b4" />
+          </radialGradient>
+          <radialGradient id="bl-wing-indigo" cx="0" cy="0" r="46" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stopColor="#cfd0ff" />
+            <stop offset="0.3" stopColor="#7a7fe6" />
+            <stop offset="0.72" stopColor="#3d44b8" />
+            <stop offset="1" stopColor="#1a1d66" />
           </radialGradient>
           <radialGradient id="bl-wing-hazel" cx="0" cy="0" r="46" gradientUnits="userSpaceOnUse">
             <stop offset="0" stopColor="#e9c9a0" />
@@ -245,7 +260,8 @@ export function ForestBackdrop() {
         <Orb x={1340} y={400} r={3} hue="blue" drift={styles.driftB} />
         <Orb x={740} y={840} r={3.2} hue="gold" drift={styles.driftC} />
 
-        {/* Butterflies: two in the band phones can see, four more out at the
+        {/* Butterflies: four in the band phones can see (three blues, so blue
+            is always in view, plus one fall colour), four more out at the
             sides where only wide screens look. Each has its own species,
             heading, size and wing-beat timing, so no two move alike. */}
         <Butterfly
@@ -261,10 +277,28 @@ export function ForestBackdrop() {
           x={850}
           y={560}
           scale={0.42}
-          kind="autumn"
+          kind="azure"
           heading={34}
           flight={styles.flightB}
           beat={styles.beat2}
+        />
+        <Butterfly
+          x={560}
+          y={450}
+          scale={0.47}
+          kind="indigo"
+          heading={12}
+          flight={styles.flightC}
+          beat={styles.beat7}
+        />
+        <Butterfly
+          x={780}
+          y={760}
+          scale={0.4}
+          kind="autumn"
+          heading={-40}
+          flight={styles.flightD}
+          beat={styles.beat8}
         />
         <Butterfly
           x={160}
