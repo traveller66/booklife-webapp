@@ -1,0 +1,19 @@
+{
+  "name": "booklife-webapp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BookLife: a writer's workshop for aspiring novelists. Monorepo: frontend/ (React + Vite), backend/ (Next.js API), Postgres via Docker.",
+  "scripts": {
+    "setup": "npm --prefix frontend install && npm --prefix backend install",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "check": "npm --prefix frontend run check && npm --prefix backend run check",
+    "build": "npm --prefix frontend run build && npm --prefix backend run build",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "docker compose run --rm flyway migrate",
+    "db:info": "docker compose run --rm flyway info",
+    "db:logs": "docker compose logs flyway",
+    "db:psql": "docker compose exec db psql -U booklife -d booklife"
+  }
+}

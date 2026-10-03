@@ -1,0 +1,51 @@
+# Local database for BookLife development.
+#
+#   docker compose up -d          start Postgres, then apply migrations (Flyway exits when done)
+#   docker compose logs flyway    see what Flyway did
+#   docker compose down           stop everything (your data is kept)
+#   docker compose down -v        stop AND delete the local database (fresh start)
+#
+# The root package.json has shortcuts for these (npm run db:up, db:migrate, ...).
+# Defaults below are for local development only. Override any of them in a
+# root .env file (git-ignored).
+#
+# Port 5434 on purpose: a Windows PostgreSQL owns 5432 and SpaceLife's Docker
+# Postgres owns 5433, so both projects can run at the same time.
+
+name: booklife
+
+services:
+  db:
+    image: postgres:17-alpine # keep the same major version as your future hosted database
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-booklife}
+      POSTGRES_USER: ${POSTGRES_USER:-booklife}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-booklife_local}
+    ports:
+      - "${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - booklife-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Flyway applies every pending backend/db/migration/V*__*.sql file, then exits.
+  # It ships with its own Java runtime inside the image, so no JDK is needed on your PC.
+  flyway:
+    image: flyway/flyway:11
+    command: -connectRetries=10 migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-booklife}
+      FLYWAY_USER: ${POSTGRES_USER:-booklife}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:-booklife_local}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+    volumes:
+      - ./backend/db/migration:/flyway/sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  booklife-pgdata:
