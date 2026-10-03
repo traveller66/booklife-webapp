@@ -1,0 +1,59 @@
+# ---------------------------------------------------------------- secrets
+# Real settings files never go into git. The *.example files do.
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------- Node / JS
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+
+# Vercel CLI link folder
+.vercel/
+
+# ---------------------------------------------------------------- Java / JVM
+# (not used today; Flyway runs from its Docker image. Kept in case Java tooling is ever added.)
+target/
+*.class
+*.jar
+!**/gradle/wrapper/gradle-wrapper.jar
+.gradle/
+hs_err_pid*
+
+# ---------------------------------------------------------------- database
+*.dump
+*.sql.gz
+
+# ---------------------------------------------------------------- IDEs / editors
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*~
+
+# ---------------------------------------------------------------- OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+logs/
+
+# Vite dependency cache
+.vite/
+
+# Claude Design handoff exports are committed on purpose; generated previews are not
+design-handoff/**/node_modules/
