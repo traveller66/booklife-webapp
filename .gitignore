@@ -60,3 +60,8 @@ design-handoff/**/node_modules/
 
 # Photo originals (several MB each; the optimised copies live in frontend/public/forest)
 tools/images/originals/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/

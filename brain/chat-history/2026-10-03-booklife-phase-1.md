@@ -83,14 +83,18 @@ foreign keys; Semgrep not CodeQL because the repo is private.
 
 1. ~~Look at the Actions tab; set the default branch or merge.~~ Done: CI green,
    `dev` fast-forwarded into `main` as the phase 1 release (`78d9f2d`).
-2. **Step 9:** Playwright browser journeys at phone and desktop width,
-   including "no request leaves the origin"; the first real `npm run check`
-   in CI is the gate.
-3. **Vercel:** import the repo with Root Directory `frontend` when Rick
+2. ~~Step 9: Playwright browser journeys.~~ Done: 26 journeys on phone and
+   desktop against the production build, axe with real colour contrast
+   (which found and fixed two low-contrast tokens), a seventh CI job.
+   Not yet seen green on GitHub's runners.
+3. **Dependabot:** its first three PRs are red for reasons now fixed on
+   `dev` (majors ignored; `pull-requests: read` for gitleaks). Close the
+   three PRs on GitHub if Dependabot does not close them itself on Monday.
+4. **Vercel:** import the repo with Root Directory `frontend` when Rick
    wants the site online (`brain/docs/vercel-hosting.md`).
-4. **Phase 2:** My Stories first (`brain/docs/end-to-end-process.md`,
+5. **Phase 2:** My Stories first (`brain/docs/end-to-end-process.md`,
    step 12). The feature-folder contract is in
    `backend/src/server/features/README.md`.
-5. Small things seen and left: `claude-design.md` still says "church
+6. Small things seen and left: `claude-design.md` still says "church
    website" (deliberately untouched); the Vite dev server Rick started is
    still serving 5174; `backend/.env.local` exists with the local URL.

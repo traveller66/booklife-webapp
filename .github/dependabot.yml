@@ -1,6 +1,13 @@
-# Dependabot: pull requests for newer packages and actions, grouped weekly so
-# Monday brings one PR per folder rather than ten. Security updates arrive as
-# soon as an advisory is published. Every PR runs the full CI.
+# Dependabot: pull requests for newer packages and actions.
+#
+# Minor and patch updates arrive grouped, one PR per folder on Mondays, and
+# are usually safe to merge when CI is green. Major versions are NOT raised
+# by Dependabot: its first run bundled TypeScript 7, ESLint 10, Vite 8 and
+# react-router 8 into one PR that could not even install (plugins had not
+# caught up with ESLint 10). Majors are done by hand, one at a time, when
+# the ecosystem around them is ready: `npm outdated` in each folder lists
+# them. Security updates still arrive as soon as an advisory is published.
+# Every PR runs the full CI.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -11,6 +18,10 @@ updates:
     groups:
       frontend:
         patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /backend
     schedule:
@@ -19,6 +30,10 @@ updates:
     groups:
       backend:
         patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -27,6 +42,10 @@ updates:
     groups:
       tools:
         patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:

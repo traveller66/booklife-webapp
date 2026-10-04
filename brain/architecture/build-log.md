@@ -690,4 +690,66 @@ flowchart LR
 screenshot, 2026-10-03): all six jobs green on the first try, 1 m 22 s in
 all. Format 15 s, Frontend 49 s, Backend 1 m 17 s (the Postgres service,
 Flyway and the schema tests included), Database migrations 29 s,
-Dependency audit 8 s, Secrets and code scanning 27 s.
+Dependency audit 8 s, Secrets and code scanning 27 s. Run #2 on `main`
+after the phase 1 merge: green, 1 m 14 s. The Deploy frontend workflow ran
+its check and skipped its deploy, as designed.
+
+**Dependabot's first three PRs went red, and taught two things.**
+
+1. Its grouped npm PRs bundled every major at once (TypeScript 7, ESLint
+   10, Vite 8, react-router 8, …) and could not even `npm ci`: reproduced
+   in throwaway checkouts, `eslint-plugin-jsx-a11y` does not yet accept
+   ESLint 10 and `typescript-eslint` does not yet accept TypeScript 7.
+   `dependabot.yml` now groups minor and patch updates only and ignores
+   majors; majors are done by hand, one at a time, when their ecosystem has
+   caught up.
+2. Its `gitleaks-action` 2 → 3 PR changed nothing else, so the failure was
+   the job itself on a pull request: gitleaks lists a PR's commits through
+   the API, and the workflow's token had `contents: read` only. Every PR
+   run of that job would have failed. `permissions` now adds
+   `pull-requests: read`. (v3 itself has no breaking changes: it moves the
+   action to Node 24, which GitHub requires from September 2026.)
+
+---
+
+## Step 9 · Browser journeys with Playwright
+
+**Created**
+
+| Path | What |
+| --- | --- |
+| `frontend/playwright.config.ts` | two projects, **phone** (Pixel 7) and **desktop** (Chrome, 1360 × 800), against the production build served by `vite preview` on 4174; traces and screenshots kept on failure |
+| `frontend/e2e/helpers.ts` | `watch()` records every request and console error; `expectClean()` asserts nothing left the origin and nothing errored; the forest-photo and no-horizontal-scroll checks |
+| `frontend/e2e/journeys.spec.ts` | home (headline, six cards, the right photo for the screen, no sideways scroll); card → tool page → back link; About through the header on desktop and the menu sheet on a phone; the desktop Workshop drop-down; the sheet closing on Escape and on a tap outside; a deep link surviving a refresh; the not-found page never echoing a hostile address; three blue butterflies in view with wing beats out of step; everything still under `prefers-reduced-motion` |
+| `frontend/e2e/a11y.spec.ts` | axe-core (WCAG 2.1 A and AA) on five page types, both sizes, **colour contrast included** now that there is a layout engine |
+| `frontend/tsconfig.e2e.json` | the journeys typecheck in `tsc -b` with Node and DOM types |
+| `frontend/package.json` | `npm run e2e` (build, then Playwright) and `e2e:ui` |
+| `.github/workflows/ci.yml` | a seventh job, **Browser journeys**: installs Chromium, builds, runs the suite, keeps the Playwright report for seven days when something fails |
+
+**What it caught on its first run.** Ten axe failures, all colour contrast,
+which the jsdom tests could never measure: the dim ink used for the footer
+note and the quote attribution (3.6:1 on white), and the honey text on the
+"Coming soon" pills (3.1:1). Both tokens were darkened by computing the
+WCAG ratio rather than by eye: `--ink-dim` to 4.5:1 on the lightest sky,
+`--honey-deep` to 6:1 on its pill.
+
+**Decisions**
+
+- The journeys run against the **production build**, not the dev server,
+  so what is tested is what Vercel serves.
+- They are a separate `npm run e2e`, not part of `npm run check`: they need
+  a browser installed and take a minute, and the check stays fast enough to
+  run before every commit. CI runs both.
+- Device-specific journeys skip themselves on the other project rather than
+  branching inside, so the report says plainly which ran where.
+
+**Verified**
+
+- Locally: 26 passed, 2 skipped by design (the drop-down on phone, the
+  sheet on desktop), 22 s after the build; typecheck, lint and format clean
+  with the new files; the frontend unit check unchanged at 83 tests.
+
+**Not verified:** the Browser journeys job on GitHub's runners (pushed with
+this step; `npx playwright install --with-deps chromium` is the step most
+likely to need a tweak), and the two Dependabot fixes, which show on
+Dependabot's next PRs.

@@ -30,7 +30,7 @@
   --petal: #f7a8bd;
   --petal-deep: #e8768f;
   --honey: #f4c060;
-  --honey-deep: #b57a0e;
+  --honey-deep: #7a4f06; /* 6:1 on the honey pill */
   --violet-300: #c9bff0;
   --violet-500: #8c7ad8;
   --violet-700: #5f4db5;
@@ -38,7 +38,7 @@
   /* Text */
   --ink: #1b2a44;
   --ink-muted: #4e5f7c;
-  --ink-dim: #7a889f;
+  --ink-dim: #52607a; /* 4.5:1 on the lightest sky; axe checks it in e2e */
   --on-blue: #ffffff;
 
   /* Paper, hairlines, shadows */
