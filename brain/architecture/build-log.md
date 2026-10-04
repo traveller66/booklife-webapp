@@ -127,8 +127,10 @@ repointed to `main` before the first commit, so no `master` ever existed.
 
 **On GitHub** (2026-10-03, after step 5): Rick created the empty repository
 `traveller66/booklife-webapp` (private) and both branches were pushed over
-HTTPS with his stored Git credentials. `main` is GitHub's default branch and
-still holds only the initial commit; `dev` carries the work. Being private
+HTTPS with his stored Git credentials. `main` is GitHub's default branch.
+It held only the initial commit until steps 1–8 were green in CI, when
+`dev` was fast-forwarded into it as the phase 1 release (`78d9f2d`,
+2026-10-03); `dev` carries the work from here on. Being private
 means step 8 uses Semgrep's open-source rules rather than CodeQL, which
 GitHub offers free only on public repositories.
 

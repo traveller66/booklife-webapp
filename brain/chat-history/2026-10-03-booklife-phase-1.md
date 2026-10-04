@@ -81,9 +81,8 @@ foreign keys; Semgrep not CodeQL because the repo is private.
 
 ## Open / next
 
-1. ~~Look at the Actions tab~~ Done: green. Set `dev` as GitHub's default
-   branch, or merge
-   `dev` into `main` as the phase 1 release.
+1. ~~Look at the Actions tab; set the default branch or merge.~~ Done: CI green,
+   `dev` fast-forwarded into `main` as the phase 1 release (`78d9f2d`).
 2. **Step 9:** Playwright browser journeys at phone and desktop width,
    including "no request leaves the origin"; the first real `npm run check`
    in CI is the gate.
