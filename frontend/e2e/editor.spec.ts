@@ -74,6 +74,15 @@ async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScene
   const story = { ...STORY };
   let chapters = [...initialChapters];
   let scenes = [...initialScenes];
+  let beats: Array<{
+    id: string;
+    storyId: string;
+    beat: string;
+    note: string;
+    sceneId: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }> = [];
   let n = 100;
   const stamp = () => new Date().toISOString();
   const nextId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
@@ -125,6 +134,34 @@ async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScene
     if (/\/characters$/.test(path)) return route.fulfill(json({ characters: [] }));
     if (/\/relationships$/.test(path)) return route.fulfill(json({ relationships: [] }));
     if (/\/manuscript$/.test(path)) return route.fulfill(json({ chapters: tree() }));
+    if ((m = /^\/api\/stories\/([^/]+)\/beats$/.exec(path))) return route.fulfill(json({ beats }));
+    if ((m = /^\/api\/stories\/([^/]+)\/beats\/([^/]+)$/.exec(path))) {
+      const key = m[2]!;
+      const existing = beats.find((b) => b.beat === key);
+      if (method === 'DELETE') {
+        if (!existing) return route.fulfill(json({ error: 'No such beat.' }, 404));
+        beats = beats.filter((b) => b !== existing);
+        return route.fulfill({ status: 204 });
+      }
+      if (body.sceneId && !scenes.some((s) => s.id === body.sceneId))
+        return route.fulfill(refuse(400, 'That scene is not in this story.', 'sceneId'));
+      if (existing) {
+        if (body.note !== undefined) existing.note = String(body.note);
+        if (body.sceneId !== undefined) existing.sceneId = body.sceneId as string | null;
+        return route.fulfill(json({ beat: existing }));
+      }
+      const row = {
+        id: nextId(),
+        storyId: story.id,
+        beat: key,
+        note: String(body.note ?? ''),
+        sceneId: (body.sceneId as string | null | undefined) ?? null,
+        createdAt: stamp(),
+        updatedAt: stamp(),
+      };
+      beats.push(row);
+      return route.fulfill(json({ beat: row }));
+    }
     if ((m = /^\/api\/stories\/([^/]+)\/chapters\/order$/.exec(path))) {
       if (!sameSet(body.order, chapters))
         return route.fulfill(
@@ -212,6 +249,7 @@ async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScene
   return {
     chapters: () => chapters,
     scenes: () => scenes,
+    beats: () => beats,
   };
 }
 
@@ -308,10 +346,93 @@ test.describe('the book editor', () => {
     expectClean(w, baseURL!);
   });
 
-  test('the manuscript, the writing page and the outline have no accessibility violations, colour contrast included', async ({
+  test('the beat sheet explains each beat on hover, keeps a note and a scene for it, and says where the scene falls', async ({
+    page,
+    baseURL,
+  }) => {
+    const w = watch(page);
+    const chapter: Chapter = {
+      id: '00000000-0000-4000-8000-000000000010',
+      storyId: STORY.id,
+      position: 1,
+      title: 'First Light',
+      summary: '',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-10-01T10:00:00.000Z',
+    };
+    const words = (n: number) => Array(n).fill('word').join(' ');
+    const scenes: Scene[] = [1, 2].map((position) => ({
+      id: `00000000-0000-4000-8000-00000000001${position}`,
+      storyId: STORY.id,
+      chapterId: chapter.id,
+      position,
+      title: position === 1 ? 'The lane' : '',
+      summary: '',
+      goal: '',
+      location: '',
+      povCharacterId: null,
+      tension: null,
+      wordCount: position === 1 ? 100 : 400,
+      body: words(position === 1 ? 100 : 400),
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-10-01T10:00:00.000Z',
+    }));
+    const store = await fakeApi(page, [chapter], scenes);
+    await page.goto(`/stories/${STORY.id}/beats`);
+    await expect(page.getByRole('heading', { level: 2, name: 'The beat sheet' })).toBeVisible();
+    await expect(page.getByText('0 of 15 beats written about')).toBeVisible();
+    const rail = page.getByRole('navigation', { name: 'Parts of the book' });
+    await expect(rail.getByRole('link', { name: 'Beat sheet' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { level: 4 })).toHaveCount(15);
+
+    // The explanation and the example appear on hover, and on a press.
+    const catalyst = page.getByRole('heading', { level: 4, name: 'Catalyst' }).locator('..').locator('..');
+    const tip = catalyst.getByRole('tooltip');
+    await expect(tip).toBeHidden();
+    await catalyst.getByRole('button', { name: 'What this beat is: Catalyst' }).hover();
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText('The Wonderful Wizard of Oz');
+    await page.mouse.move(0, 0);
+    await catalyst.getByRole('button', { name: 'What this beat is: Catalyst' }).click();
+    await expect(tip).toBeVisible();
+    await catalyst.getByRole('button', { name: 'What this beat is: Catalyst' }).click();
+    // Closed by the press, but still shown while the button keeps keyboard focus (by design); move on.
+    await catalyst.getByLabel('In this story').focus();
+    await page.mouse.move(0, 0);
+    await expect(tip).toBeHidden();
+
+    // A note and a scene, saved; the placement check against the 1,000-word target.
+    await catalyst.getByLabel('In this story').fill('The cyclone lifts the house.');
+    await catalyst
+      .getByLabel('The scene it happens in')
+      .selectOption({ label: 'Chapter 1 · Scene 1 · The lane' });
+    await catalyst.getByRole('button', { name: 'Save' }).click();
+    await expect(catalyst.getByRole('status')).toHaveText('Saved.');
+    // Scene 1's middle is at 50 of 1,000 words: 5%, early for a 10–12% beat.
+    await expect(catalyst.getByText('Early by 5 points', { exact: false })).toBeVisible();
+    await expect(page.getByText('1 of 15 beats written about')).toBeVisible();
+    expect(store.beats()).toMatchObject([{ beat: 'catalyst', note: 'The cyclone lifts the house.' }]);
+
+    // Scene 2's middle is at 100 + 200 = 300 of 1,000: 30%, on time for fun and games (30–50%).
+    const fun = page.getByRole('heading', { level: 4, name: 'Fun and games' }).locator('..').locator('..');
+    await fun.getByLabel('The scene it happens in').selectOption({ label: 'Chapter 1 · Scene 2' });
+    await fun.getByRole('button', { name: 'Save' }).click();
+    await expect(fun.getByText('On time', { exact: false })).toBeVisible();
+
+    // Cleared again.
+    await catalyst.getByRole('button', { name: 'Clear this beat: Catalyst' }).click();
+    await expect(catalyst.getByLabel('In this story')).toHaveValue('');
+    await expect(page.getByText('1 of 15 beats written about')).toBeVisible();
+    expect(store.beats()).toHaveLength(1);
+
+    await expectNoHorizontalScroll(page);
+    expectClean(w, baseURL!);
+  });
+
+  test('the manuscript, the writing page, the outline and the beat sheet have no accessibility violations, colour contrast included', async ({
     page,
   }) => {
-    // Three pages through axe on a phone takes longer than the default budget on a busy machine.
+    // Four pages through axe on a phone takes longer than the default budget on a busy machine.
     test.slow();
     const chapter: Chapter = {
       id: '00000000-0000-4000-8000-000000000010',
@@ -343,6 +464,7 @@ test.describe('the book editor', () => {
       `/stories/${STORY.id}/manuscript`,
       `/stories/${STORY.id}/write/${scene.id}`,
       `/stories/${STORY.id}/outline`,
+      `/stories/${STORY.id}/beats`,
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
@@ -353,6 +475,10 @@ test.describe('the book editor', () => {
       }
       if (path.includes('/write/')) {
         await expect(page.getByLabel('The scene')).toHaveValue('She waited.');
+      }
+      if (path.endsWith('/beats')) {
+        await page.getByRole('button', { name: 'What this beat is: Catalyst' }).click();
+        await expect(page.getByRole('tooltip').first()).toBeVisible();
       }
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

@@ -1,4 +1,6 @@
 import { vi } from 'vitest';
+import { BEAT_KEYS } from '../content/beats';
+import type { StoryBeat } from '../lib/beats';
 import type { Character } from '../lib/characters';
 import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
 import type { Relationship } from '../lib/relationships';
@@ -21,6 +23,7 @@ export interface FakeApi {
   relationships: Relationship[];
   chapters: Chapter[];
   scenes: Scene[];
+  beats: StoryBeat[];
   /** Every request made, oldest first. */
   calls: Array<{ method: string; url: string; body?: unknown }>;
   fail(mode: Mode): void;
@@ -135,6 +138,7 @@ export interface FakeData {
   relationships?: Relationship[];
   chapters?: Chapter[];
   scenes?: Scene[];
+  beats?: StoryBeat[];
 }
 
 export function fakeApi(
@@ -151,6 +155,7 @@ export function fakeApi(
     relationships: [...(data.relationships ?? [])],
     chapters: [...(data.chapters ?? [])],
     scenes: [...(data.scenes ?? [])],
+    beats: [...(data.beats ?? [])],
     calls: [],
     fail(mode) {
       failure = mode;
@@ -246,6 +251,7 @@ export function fakeApi(
       state.relationships = state.relationships.filter((r) => r.storyId !== id);
       state.chapters = state.chapters.filter((c) => c.storyId !== id);
       state.scenes = state.scenes.filter((s) => s.storyId !== id);
+      state.beats = state.beats.filter((b) => b.storyId !== id);
       return new Response(null, { status: 204 });
     }
     return problem(405, 'Method not allowed.');
@@ -494,6 +500,61 @@ export function fakeApi(
     }
     if (method === 'DELETE') {
       state.scenes = state.scenes.filter((s) => s.id !== id);
+      for (const beat of state.beats) if (beat.sceneId === id) beat.sceneId = null;
+      return new Response(null, { status: 204 });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  /* ---- the beat sheet (14c) */
+
+  const handleSheet = (method: string, storyId: string) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (method === 'GET')
+      return json({
+        beats: state.beats
+          .filter((b) => b.storyId === storyId)
+          .sort((a, b) => a.beat.localeCompare(b.beat) || a.id.localeCompare(b.id)),
+      });
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleBeat = (method: string, storyId: string, key: string, body: unknown) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (!(BEAT_KEYS as string[]).includes(key)) return problem(404, 'No such beat.');
+    const beat = key as StoryBeat['beat'];
+    const existing = state.beats.find((b) => b.storyId === storyId && b.beat === beat);
+    if (method === 'PUT') {
+      const input = body as { note?: string; sceneId?: string | null };
+      if (Object.keys(input).length === 0)
+        return problem(400, 'That beat cannot be saved as it is.', [
+          { path: '', message: 'Nothing to save.' },
+        ]);
+      if (input.sceneId && !state.scenes.some((s) => s.id === input.sceneId && s.storyId === storyId))
+        return problem(400, 'That scene is not in this story.', [
+          { path: 'sceneId', message: 'That scene is not in this story.' },
+        ]);
+      if (existing) {
+        if (input.note !== undefined) existing.note = input.note;
+        if (input.sceneId !== undefined) existing.sceneId = input.sceneId;
+        existing.updatedAt = later;
+        return json({ beat: existing });
+      }
+      const row: StoryBeat = {
+        id: nextId(),
+        storyId,
+        beat,
+        note: input.note ?? '',
+        sceneId: input.sceneId ?? null,
+        createdAt: stamp,
+        updatedAt: stamp,
+      };
+      state.beats.push(row);
+      return json({ beat: row });
+    }
+    if (method === 'DELETE') {
+      if (!existing) return problem(404, 'No such beat.');
+      state.beats = state.beats.filter((b) => b !== existing);
       return new Response(null, { status: 204 });
     }
     return problem(405, 'Method not allowed.');
@@ -512,6 +573,9 @@ export function fakeApi(
     if ((m = /^\/api\/stories\/([^/]+)\/characters$/.exec(path))) return handleCast(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/relationships$/.exec(path))) return handleTies(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/manuscript$/.exec(path))) return handleManuscript(method, id(m));
+    if ((m = /^\/api\/stories\/([^/]+)\/beats$/.exec(path))) return handleSheet(method, id(m));
+    if ((m = /^\/api\/stories\/([^/]+)\/beats\/([^/]+)$/.exec(path)))
+      return handleBeat(method, id(m), decodeURIComponent(m[2]!), body);
     if ((m = /^\/api\/stories\/([^/]+)\/chapters\/order$/.exec(path)))
       return handleChapterOrder(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/chapters$/.exec(path))) return handleChapters(method, id(m), body);

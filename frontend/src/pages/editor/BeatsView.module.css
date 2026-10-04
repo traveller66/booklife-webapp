@@ -1,0 +1,200 @@
+.view {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.head h2 {
+  font-size: var(--step-2);
+}
+
+.intro {
+  color: var(--ink);
+  max-width: 44rem;
+}
+
+.progress {
+  color: var(--blue-700);
+  font-weight: 700;
+}
+
+.quiet {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.failed {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.act {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.actName {
+  font-size: var(--step-1);
+}
+
+.actIntro {
+  color: var(--ink);
+  max-width: 40rem;
+}
+
+.beats {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.beat {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+}
+
+.beatHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+}
+
+.beatName {
+  font-size: var(--step-1);
+}
+
+/* The "?" and its bubble: open on hover, on keyboard focus, or by a press. */
+.tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.tipButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--blue-700);
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tipButton:hover,
+.tipOpen .tipButton {
+  background: var(--blue-600);
+  border-color: var(--blue-600);
+  color: var(--on-blue);
+}
+
+.bubble {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  width: min(26rem, calc(100vw - 2 * var(--gutter) - 2rem));
+  display: none;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  font-size: var(--step--1);
+  line-height: 1.55;
+}
+
+.tip:hover .bubble,
+.tip:focus-within .bubble,
+.tipOpen .bubble {
+  display: grid;
+}
+
+.bubbleLabel {
+  margin-top: 0.3rem;
+  font-size: var(--step--1);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--blue-600);
+}
+
+.bubbleLabel:first-child {
+  margin-top: 0;
+}
+
+.form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.note {
+  min-height: 5.5rem;
+}
+
+.placement {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--sky-100);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.placement svg {
+  flex: none;
+  margin-top: 0.2em;
+}
+
+.on_time {
+  background: #eef6f2;
+  color: var(--leaf-700);
+}
+
+.early,
+.late {
+  background: #fff6e5;
+  color: var(--honey-deep);
+}
+
+.gone {
+  background: #fff3f6;
+  color: #8a1f3a;
+}
+
+.message {
+  min-height: 1.5em;
+  color: var(--leaf-700);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+@media (min-width: 60rem) {
+  .bubble {
+    left: auto;
+    right: 0;
+  }
+}

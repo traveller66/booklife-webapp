@@ -13,7 +13,7 @@ const grouped = new Intl.NumberFormat('en-GB');
  * On a phone it is a row of tabs across the top; on a desktop a column on
  * the left. The counts come from the manuscript tree when it has loaded and
  * from the story's own counts until then, so they are never blank. Writing a
- * scene counts as being in the manuscript.
+ * scene counts as being in the manuscript. The beat sheet is the fourth part.
  */
 export function EditorNav({
   storyId,
@@ -46,6 +46,7 @@ export function EditorNav({
       active: here === `${base}/manuscript` || here.startsWith(`${base}/write/`),
     },
     { to: `${base}/outline`, label: copy.nav.outline, icon: 'list', active: here === `${base}/outline` },
+    { to: `${base}/beats`, label: copy.nav.beats, icon: 'target', active: here === `${base}/beats` },
   ];
 
   return (

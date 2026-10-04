@@ -377,6 +377,7 @@ export const editor = {
     overview: 'Overview',
     manuscript: 'Manuscript',
     outline: 'Outline',
+    beats: 'Beat sheet',
   },
   counts: {
     ofTarget: 'of',
@@ -457,6 +458,39 @@ export const editor = {
     nowhere: 'No place yet',
     noPov: 'No point of view yet',
     write: 'Write this scene',
+  },
+  /** The beat sheet: three acts, fifteen beats, the writer's notes and the placement check. */
+  beats: {
+    heading: 'The beat sheet',
+    intro:
+      'Fifteen turns a three-act story takes, and where each usually falls in the book. Say what happens at each one in your story and pick the scene it happens in; the sheet then says whether it lands where readers expect it. Hover over, or press, the question mark on any beat for what it is and an example.',
+    loading: 'Opening the beat sheet…',
+    progress: 'beats written about',
+    about: 'What this beat is',
+    explanation: 'What it is for',
+    example: 'For example',
+    question: 'Ask yourself',
+    usualPlace: 'Usually at',
+    noteLabel: 'In this story',
+    noteHint: 'What happens at this beat in your book, in your own words.',
+    sceneLabel: 'The scene it happens in',
+    sceneNone: 'Not chosen yet',
+    noScenes: 'No scenes yet. Add a chapter and a scene in the manuscript, and you can tie beats to them.',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    clear: 'Clear this beat',
+    clearing: 'Clearing…',
+    placement: {
+      onTime: 'On time: the scene falls at {percent}% of the book.',
+      early: 'Early by {offBy} points: the scene falls at {percent}% of the book, before the usual {from}%.',
+      late: 'Late by {offBy} points: the scene falls at {percent}% of the book, after the usual {to}%.',
+      target: 'Measured against your target length.',
+      draft: 'Measured against the draft so far.',
+      nothing: 'Add words, or a target length on the overview, and the sheet can say where this scene falls.',
+      sceneGone: 'The scene chosen for this beat is no longer in the manuscript.',
+    },
   },
   /** The form shared by the outline and the writing page. */
   scene: {

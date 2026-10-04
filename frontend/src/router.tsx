@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell';
 import { AboutPage } from './pages/AboutPage';
 import { CharacterPage } from './pages/CharacterPage';
 import { CharactersPage } from './pages/CharactersPage';
+import { BeatsView } from './pages/editor/BeatsView';
 import { ManuscriptView } from './pages/editor/ManuscriptView';
 import { OutlineView } from './pages/editor/OutlineView';
 import { OverviewView } from './pages/editor/OverviewView';
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
           { path: 'manuscript', Component: ManuscriptView },
           { path: 'write/:sceneId', Component: WriteView },
           { path: 'outline', Component: OutlineView },
+          { path: 'beats', Component: BeatsView },
         ],
       },
       { path: 'stories/:id/characters/:characterId', Component: CharacterPage },

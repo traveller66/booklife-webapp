@@ -35,6 +35,7 @@ function renderNav(path: string, props: Partial<Parameters<typeof EditorNav>[0]>
       { path: '/stories/:id/manuscript', element },
       { path: '/stories/:id/outline', element },
       { path: '/stories/:id/write/:sceneId', element },
+      { path: '/stories/:id/beats', element },
     ],
     { initialEntries: [path] },
   );
@@ -42,11 +43,12 @@ function renderNav(path: string, props: Partial<Parameters<typeof EditorNav>[0]>
 }
 
 describe('EditorNav', () => {
-  it('links to the three parts of the book and marks the current one', () => {
+  it('links to the four parts of the book and marks the current one', () => {
     renderNav(`/stories/${story.id}/outline`);
     const nav = screen.getByRole('navigation', { name: 'Parts of the book' });
     const links = nav.querySelectorAll('a');
-    expect([...links].map((a) => a.textContent)).toEqual(['Overview', 'Manuscript', 'Outline']);
+    expect([...links].map((a) => a.textContent)).toEqual(['Overview', 'Manuscript', 'Outline', 'Beat sheet']);
+    expect(links[3]).toHaveAttribute('href', `/stories/${story.id}/beats`);
     expect(links[0]).toHaveAttribute('href', `/stories/${story.id}`);
     expect(links[1]).toHaveAttribute('href', `/stories/${story.id}/manuscript`);
     expect(links[2]).toHaveAttribute('href', `/stories/${story.id}/outline`);

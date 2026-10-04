@@ -25,6 +25,7 @@ const TABLES = [
   'character_relationships',
   'chapters',
   'scenes',
+  'story_beats',
 ];
 
 describe.skipIf(!url)('the schema', () => {
@@ -70,14 +71,14 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 4', async () => {
+  it('is at Flyway version 5', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('4');
+    expect(rows[0]?.version).toBe('5');
   });
 
-  it('has the ten tables and nothing else', async () => {
+  it('has the eleven tables and nothing else', async () => {
     const { rows } = await db.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1",
     );
@@ -602,6 +603,75 @@ describe.skipIf(!url)('the schema', () => {
       await db.query('DELETE FROM stories WHERE id = $1', [two.storyId]);
       expect((await db.query('SELECT 1 FROM chapters WHERE story_id = $1', [two.storyId])).rowCount).toBe(0);
       expect((await db.query('SELECT 1 FROM scenes WHERE story_id = $1', [two.storyId])).rowCount).toBe(0);
+    });
+  });
+
+  describe('V5: story beats', () => {
+    /** A story of the given account's with one chapter and one scene. */
+    async function book(accountId = LOCAL_ACCOUNT) {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [accountId],
+      );
+      const storyId = story.rows[0]!.id;
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [accountId, storyId],
+      );
+      const scene = await db.query<{ id: string }>(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position) VALUES ($1, $2, $3, 1) RETURNING id',
+        [accountId, storyId, chapter.rows[0]!.id],
+      );
+      return { storyId, sceneId: scene.rows[0]!.id };
+    }
+    const insert =
+      'INSERT INTO story_beats (account_id, story_id, beat, note, scene_id) VALUES ($1, $2, $3, $4, $5) RETURNING id, note, scene_id';
+
+    it('keeps one row per story and beat, with a beat from the list and a bounded note', async () => {
+      const { storyId, sceneId } = await book();
+      const { rows } = await db.query<{ note: string; scene_id: string }>(insert, [
+        LOCAL_ACCOUNT,
+        storyId,
+        'catalyst',
+        'The cyclone.',
+        sceneId,
+      ]);
+      expect(rows[0]).toMatchObject({ note: 'The cyclone.', scene_id: sceneId });
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, 'catalyst', 'Again.', null], /unique|duplicate/i);
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, 'inciting_incident', '', null], /check/i);
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, 'midpoint', 'x'.repeat(5001), null], /check/i);
+      const defaults = await db.query<{ note: string; scene_id: string | null }>(
+        "INSERT INTO story_beats (account_id, story_id, beat) VALUES ($1, $2, 'midpoint') RETURNING note, scene_id",
+        [LOCAL_ACCOUNT, storyId],
+      );
+      expect(defaults.rows[0]).toEqual({ note: '', scene_id: null });
+      // Another story may have the same beat.
+      const other = await book();
+      await db.query(insert, [LOCAL_ACCOUNT, other.storyId, 'catalyst', '', null]);
+    });
+
+    it('keeps the scene in the same story and the same account', async () => {
+      const mine = await book();
+      const elsewhere = await book();
+      await rejects(insert, [LOCAL_ACCOUNT, mine.storyId, 'finale', '', elsewhere.sceneId], /foreign key/i);
+      const theirs = await book(await other());
+      await rejects(insert, [LOCAL_ACCOUNT, theirs.storyId, 'finale', '', theirs.sceneId], /foreign key/i);
+      await rejects(insert, [LOCAL_ACCOUNT, mine.storyId, 'finale', '', theirs.sceneId], /foreign key/i);
+    });
+
+    it('loses only the scene link when the scene goes, and goes with its story', async () => {
+      const one = await book();
+      await db.query(insert, [LOCAL_ACCOUNT, one.storyId, 'catalyst', 'Kept.', one.sceneId]);
+      await db.query('DELETE FROM scenes WHERE id = $1', [one.sceneId]);
+      const afterScene = await db.query<{ note: string; scene_id: string | null }>(
+        'SELECT note, scene_id FROM story_beats WHERE story_id = $1',
+        [one.storyId],
+      );
+      expect(afterScene.rows).toEqual([{ note: 'Kept.', scene_id: null }]);
+      await db.query('DELETE FROM stories WHERE id = $1', [one.storyId]);
+      expect((await db.query('SELECT 1 FROM story_beats WHERE story_id = $1', [one.storyId])).rowCount).toBe(
+        0,
+      );
     });
   });
 

@@ -34,6 +34,7 @@ describe('routes', () => {
       'manuscript',
       'write/:sceneId',
       'outline',
+      'beats',
     ]);
   });
 

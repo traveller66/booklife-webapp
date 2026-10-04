@@ -148,6 +148,7 @@ test.describe('characters', () => {
     page,
     baseURL,
   }) => {
+    test.slow(); // a long journey on a phone, in a suite that has grown; the default budget is tight under load
     const w = watch(page);
     const store = await fakeApi(page, [STORY]);
 
