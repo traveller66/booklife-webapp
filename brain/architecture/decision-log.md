@@ -219,3 +219,15 @@ per push for what the backend's own 178 tests already prove).
 Merging step 12 to `main` would deploy a Stories page that can only show the
 "out of reach" notice. `dev` carries phase 2 until go-live steps 18–20 put
 the backend online; then `main` catches up in one merge.
+
+## 2026-10-04 · The shape of step 13 (Characters), agreed before it is built
+
+Profiles first (13a), the relationship map second (13b) once the profiles
+are verified, so the first nested feature settles routes and pages before
+the first many-to-many table. A relationship is **one row** per pair, read
+from both sides, with a free-text note about the pair; its kind is a CHECK
+list (family, friend, ally, rival, enemy, lover, mentor, colleague, other).
+**Rejected:** two rows per relationship (each side with its own note:
+doubles the writing and lets the two halves drift); a free-text kind
+(cannot be filtered or drawn). Rick: "I will follow your advice on these
+decisions."

@@ -57,8 +57,17 @@ no backend"; journeys fake the API in the browser so CI stays as it is;
 ## Open / next
 
 1. ~~Watch CI for this push.~~ Green: run #16.
-2. **Step 13, Characters:** profiles under a story, then the relationship
-   map (a `character_relationships` table, V3). Copy the stories folder.
+2. **Step 13, Characters.** Agreed with Rick on 2026-10-04 (he said "I will
+   follow your advice on these decisions"): **13a** the profiles first, no
+   migration (the `characters` table exists), a cast section on the story
+   page and a character page at `/stories/:id/characters/:characterId`,
+   routes `GET/POST /api/stories/:id/characters` and
+   `GET/PATCH/DELETE /api/characters/:id`; **13b** the relationship map,
+   migration V3 `character_relationships`, one row per pair read from both
+   sides, kinds as a CHECK list (family, friend, ally, rival, enemy, lover,
+   mentor, colleague, other) plus a free-text note, both characters in the
+   same story and account, no self-relation. Copy the stories folder. Plan
+   each sub-step and get approval before writing code, as always.
 3. Go-live (steps 18–20) whenever Rick wants My Stories usable on the live
    site: Neon + Render + the Vercel `/api/*` rewrite; then merge `dev` into
    `main`.
