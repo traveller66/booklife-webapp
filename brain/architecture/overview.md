@@ -95,9 +95,26 @@ faked repository, repositories against a real Postgres.
 `backend/src/server/features/<name>/`: `stories` (step 12) is the pattern
 the rest copy; `characters` (step 13a) is the first feature nested under
 another, and its parent is checked by the database (the composite foreign
-key), not by a query before every write. Every feature's error extends
+key), not by a query before every write. `chapters` and `scenes` (step 14a)
+hold the manuscript, with one read that returns the whole tree and one
+statement per reorder; `beats` (step 14c) holds the writer's side of the
+beat sheet. Every feature's error extends
 `features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
+
+## The editor
+
+Since step 14, `/stories/:id` is the book editor: `pages/StoryPage.tsx` is a
+shell that loads the story and the manuscript tree once and hands both to
+the view the address names through React Router's outlet context
+(`pages/editor/context.ts`): the overview (the story form and the cast),
+the manuscript (chapters and scenes), a scene to write
+(`/stories/:id/write/:sceneId`), the outline and the beat sheet. The views
+change what they must and hand the result back, so the rail
+(`components/EditorNav.tsx`) always shows the book's true size. The beat
+sheet's fifteen beats, with their explanations and examples, are content in
+`src/content/beats.ts`; the server keeps only the writer's notes and scene
+links.
 
 ## The website talks to the API
 
@@ -112,12 +129,20 @@ this: `fetch` appears in that file only, and every address is `/api/...`.
 
 ## The database today
 
-Eight tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Eleven tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
 without losing its status). V3 added `character_relationships`: one row per
 pair of characters in canonical order, a kind from a checked list and a note,
-both characters referenced together with the story and the account. The diagram and every constraint are in
-[build-log.md, step 6](build-log.md#step-6--database-migration-v1) and
-[step 12](build-log.md#step-12--my-stories-the-first-tool) and
-[step 13b](build-log.md#step-13b--the-relationship-map).
+both characters referenced together with the story and the account. V4
+added the manuscript: `chapters` under a story and `scenes` under a chapter,
+each ordered by a `position` unique per parent (deferred, so one statement
+renumbers), the scene's prose in `body` with `word_count` as a generated
+column Postgres keeps itself, a point-of-view character held to the same
+story by a composite key, and `stories.target_words`. V5 added
+`story_beats`: one row per story and beat (fifteen keys), the writer's note
+and the scene it happens in. The diagram and every constraint are in
+[build-log.md, step 6](build-log.md#step-6--database-migration-v1),
+[step 12](build-log.md#step-12--my-stories-the-first-tool),
+[step 13b](build-log.md#step-13b--the-relationship-map) and
+[step 14](build-log.md#step-14--the-book-editor).

@@ -1309,3 +1309,209 @@ integration test proves the translation.
 - The live site: unchanged on purpose (`main` is still phase 1).
 - How the drawing looks with a large cast (labels will overlap past a dozen
   or so names; the list under it stays readable).
+
+## Step 14 · The book editor
+
+Rick's direction at the start of the session: the My Stories cards should
+open the story in an editor that has everything needed to write a book:
+the story's information, chapters, pages, scenes, an outline, and a
+three-act beat sheet with explanations and examples on hover that helps the
+writer see what happens when and whether it is in the right place. The
+editor is the main part of the app. The plan (14a the migration and the
+API, 14b the editor in the browser, 14c the beat sheet, 14d the notes) was
+presented and Rick said "go". Worldbuilding moved to step 15. Three commits
+on `dev`, one per part; `main` still waits for the hosted backend.
+
+### 14a · Migration V4 and the manuscript API
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V4__manuscript.sql` | `chapters` (story, position, title, summary) and `scenes` (chapter, position, title, summary, goal, location, point-of-view character, tension 1 to 5, `body`, and `word_count` as a generated column: runs of non-whitespace, kept by Postgres); positions unique per parent and `DEFERRABLE INITIALLY DEFERRED`; a scene's chapter and its point-of-view character held to its own story by composite keys (`scenes_chapter_fkey`, `scenes_pov_fkey`); `stories.target_words`; the cascades (a chapter takes its scenes, a story takes both, a character only clears the point of view) |
+| `backend/src/server/db/schema.integration.test.ts` | version 4, ten tables; a V4 block (the target's bounds, positions unique per story but renumberable in one statement, the generated count including the "only whitespace" case, every text bound, the keys, the cascades). The deferred keys are checked with `SET CONSTRAINTS … IMMEDIATE`, since a rolled-back test never reaches the commit that would otherwise check them |
+| `backend/src/server/features/chapters/*` | schemas (a title may be empty), errors (`invalid`, `not_found`), repository (the manuscript read: two queries and a pure `assembleManuscript()`; create appends after the highest position through an `INSERT … SELECT` from the story row, so no row means no such story; reorder is one statement whose `valid` CTE is true only when the list names every chapter exactly once), service (a reorder that renumbered fewer rows than it named is refused, or 404 when the story is gone), README |
+| `backend/src/server/features/scenes/*` | the same shape for scenes: create appends from the chapter row; a patch may carry `chapterId`, which moves the scene to the end of that chapter in the same statement (a `target` CTE, a `LEFT JOIN` so a missing chapter still sets the column and lets the foreign key refuse it); the two keys translated to `chapter_not_found` and `character_not_found` naming the field |
+| `backend/src/app/api/stories/[id]/manuscript/route.ts` | `GET` the tree (no prose) |
+| `backend/src/app/api/stories/[id]/chapters/route.ts`, `…/chapters/order/route.ts` | `POST` a chapter (201, `Location`); `PUT` the order |
+| `backend/src/app/api/chapters/[id]/route.ts`, `…/scenes/route.ts`, `…/scenes/order/route.ts` | one chapter (`GET/PATCH/DELETE`); `POST` a scene; `PUT` the scenes' order |
+| `backend/src/app/api/scenes/[id]/route.ts` | one scene, prose included (`GET/PATCH/DELETE`) |
+| `backend/src/server/features/stories/*` | `Story` carries `targetWords`, `chapterCount` and `wordCount`; every read counts with two scalar subqueries; `targetWords` in the schemas and the update |
+
+### The rows, and who holds their rules
+
+```mermaid
+erDiagram
+  stories ||--o{ chapters : "story_id, account_id"
+  stories ||--o{ scenes : "story_id, account_id"
+  chapters ||--o{ scenes : "chapter_id, story_id, account_id"
+  characters |o--o{ scenes : "pov_character_id, story_id, account_id (SET NULL)"
+  stories ||--o{ story_beats : "story_id, account_id"
+  scenes |o--o{ story_beats : "scene_id, story_id, account_id (SET NULL)"
+  chapters {
+    uuid id PK
+    int position "UNIQUE per story, deferred"
+    text title "<= 200, may be empty"
+    text summary "<= 5000"
+  }
+  scenes {
+    uuid id PK
+    int position "UNIQUE per chapter, deferred"
+    text title "<= 200"
+    text summary "<= 5000"
+    text goal "<= 2000"
+    text location "<= 200"
+    smallint tension "1..5 or NULL"
+    text body "<= 200000"
+    int word_count "GENERATED from body"
+  }
+  story_beats {
+    uuid id PK
+    text beat "one of 15 keys, UNIQUE per story"
+    text note "<= 5000"
+    uuid scene_id FK "nullable"
+  }
+```
+
+As in 13b, the code's share is small: the services sort and validate, the
+repositories translate Postgres's refusals, and the rules (one position per
+parent, a scene in its own story, the count true to the prose, one row per
+beat) are the tables'.
+
+### 14b · The editor in the browser
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/router.tsx` | `/stories/:id` has children: the overview (index), `manuscript`, `write/:sceneId`, `outline`, and from 14c `beats` |
+| `frontend/src/pages/StoryPage.tsx` | the shell: loads the story and, once it has it, the manuscript (`useManuscript`: a reload keeps the tree on screen while the new one comes); the header, the rail, and an `<Outlet>` with the editor context |
+| `frontend/src/pages/editor/context.ts` | `EditorContext`: the story and `setStory`, the manuscript state, `reload`, `setChapters`; `useEditor()` |
+| `frontend/src/components/EditorNav.tsx` | the rail: the parts of the book (writing a scene counts as the manuscript), and the book's size from the tree when it has loaded, from the story's counts until then; a `<progress>` towards the target. A row of tabs on a phone, a column on a desktop |
+| `frontend/src/pages/editor/OverviewView.tsx` | the story form from the old story page, with a target length field (digits or empty; refused locally otherwise), and the cast below |
+| `frontend/src/pages/editor/ManuscriptView.tsx` | chapters as cards with their scenes: arrow buttons to move either (one `PUT …/order` each), a chapter's title and summary edited in place, a scene added and opened at once, chapters and scenes deleted after a `ConfirmDialog`, a form to add a chapter |
+| `frontend/src/pages/editor/WriteView.tsx` | one scene: title, the prose in a wide serif textarea, a live word and page count, the scene's place in the book and the scenes either side; saved `AUTOSAVE_DELAY_MS` after the last keystroke, on Ctrl+S, on the button, and when the page is left with changes pending; the scene's outline form under a `<details>` |
+| `frontend/src/pages/editor/OutlineView.tsx` | every scene as a card (what happens, what it is for, where, whose eyes, tension), one card open for editing at a time |
+| `frontend/src/components/SceneDetailsForm.tsx` | the outline form shared by the outline and the writing page; ids from `useId()` so several can sit on one page |
+| `frontend/src/components/ConfirmDialog.tsx` | "delete for good?" as a native modal, reused by the manuscript |
+| `frontend/src/lib/manuscript.ts`, `lib/words.ts` | the API functions; the pure helpers (`locateScene`, `moveItem`, `withScene`, `diffProse`, `diffSceneDetails`, `countWords`, `pagesOf` at 250 words a page, `percentOfTarget`) |
+| `frontend/src/components/StoryCard.tsx` | "Open in the editor", with chapter and word counts |
+| `frontend/src/content/site.ts` | every word of the editor; the home page's first button opens the shelf; My Stories' own description catches up |
+| `frontend/src/content/icons.ts` | `pen`, `list`, `arrowUp`, `arrowDown` |
+| `frontend/src/test/fake-api.ts` | answers every manuscript route with the same refusals as the server |
+| `frontend/e2e/editor.spec.ts` | the editor journeys (see Verified); the stories, characters and relationships journeys answer the manuscript request and carry the story's new fields |
+
+### How the editor is wired
+
+```mermaid
+flowchart LR
+  shelf["/stories (card: Open in the editor)"] --> shell
+  subgraph shell["/stories/:id · StoryPage (the shell)"]
+    load["getStory once\ngetManuscript once"] --> ctx["EditorContext\n(story, chapters, reload, setChapters)"]
+    ctx --> rail["EditorNav\ncounts from the tree"]
+    ctx --> outlet["Outlet"]
+  end
+  outlet --> ov["Overview\nstory form + cast"]
+  outlet --> ms["Manuscript\nchapters, scenes, order"]
+  outlet --> wr["Write/:sceneId\nprose, autosave"]
+  outlet --> ol["Outline\nscene cards"]
+  outlet --> bt["Beat sheet\n15 beats, placement"]
+  ov -- setStory --> ctx
+  ms -- reload / setChapters --> ctx
+  wr -- "setChapters(withScene)" --> ctx
+  ol -- "setChapters(withScene)" --> ctx
+```
+
+### 14c · The beat sheet
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V5__story_beats.sql` | `story_beats`: one row per story and beat (`UNIQUE (story_id, beat)`, fifteen keys in the check), a note up to 5 000 characters, an optional scene held to the same story by a composite key that is cleared, not cascaded, when the scene goes |
+| `backend/src/server/db/schema.integration.test.ts` | version 5, eleven tables; a V5 block |
+| `backend/src/server/features/beats/*` | schemas (the fifteen keys; a save is a note, a scene, or both), errors (`invalid`, `not_found`, `scene_not_found`), repository (a save is one `INSERT … SELECT … ON CONFLICT DO UPDATE` that makes the row or changes only the fields given), service (a key off the list is "no such beat"), README |
+| `backend/src/app/api/stories/[id]/beats/route.ts`, `…/beats/[beat]/route.ts` | `GET` the sheet; `PUT` and `DELETE` one beat |
+| `frontend/src/content/beats.ts` | the fifteen beats in three acts: name, usual place as a share of the book, what it is for, an example from a public-domain novel, and a question for the writer; written for BookLife |
+| `frontend/src/lib/beats.ts` | the API functions; `placeBeat()`: the chosen scene's middle in words over the target length (or the draft's length once longer), against the beat's usual range, as on time, early or late by so many points |
+| `frontend/src/pages/editor/BeatsView.tsx` | the sheet: acts and beats from content, a "?" per beat whose tooltip (explanation, example, question) opens on hover, on keyboard focus and on a press, the writer's note and scene per beat, the placement sentence with a link to the scene, a progress line, and Clear |
+| `frontend/src/components/EditorNav.tsx` | the fourth part; the counts panel is solid paper now, because its translucent version failed colour contrast over the photograph on a phone |
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A scene put in another story's chapter, or given another story's character; a beat tied to another story's scene | composite foreign keys on (chapter_id, story_id, account_id), (pov_character_id, story_id, account_id) and (scene_id, story_id, account_id); every query has `AND account_id = $n` | the schema test, the three repository integration tests |
+| A reorder that smuggles in another story's row, drops one, or names one twice | the `valid` CTE: no row changes unless the list is exactly the parent's rows; the service refuses the shortfall | `chapters.repository.integration.test.ts`, `scenes.repository.integration.test.ts`, both services |
+| SQL injection through prose, a note or an id | parameter binding only; ids must be UUIDs and beat keys on the list before any query; `sql-hygiene.test.ts` | every repository (seven injection strings), schemas, services |
+| A word count set by hand | the column is generated; Postgres refuses the write | the schema test |
+| Cross-site writes | `guardWrite()` / `refuseStranger()` on every write route, PUT included | all nine new route tests, live curl (403, 415) |
+| Prose or a note rendered as markup | React text nodes only, in a textarea, in cards and in the tooltip | the view tests, the journeys |
+| The website calling anything but its own API | `lib/manuscript.ts` and `lib/beats.ts` build every address as a full `/api/…` path through `lib/api.ts` | `security.test.ts` (it caught the first draft, which built paths from a prefix) |
+| A request body larger than a scene could be | `SCENE_BODY_MAX` 200 000 characters, under the 256 KB body limit | `scenes.schemas.test.ts` |
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: typecheck, lint with
+  zero warnings, 550 tests (57 files), statements 100 %, branches 99.3 %,
+  functions 100 %, lines 100 %. The schema test at version 5 with the V4
+  and V5 blocks; 13 chapters, 15 scenes and 10 beats repository tests
+  against the Docker Postgres 17 (injection strings; reorders that drop,
+  add, duplicate or borrow a row change nothing; a move into another
+  story's chapter, a point of view and a beat's scene from another story
+  refused naming the field; the generated count on create and update; the
+  cascades and the cleared links).
+- V4 and V5 applied with `npm run db:migrate` (`flyway info`: 1 to 5
+  Success). V4 was applied, found wrong (`btrim` trims only spaces, so a
+  body of tabs and newlines counted two words) and re-applied the same
+  minute by dropping the two tables and the Flyway row by hand; it had run
+  nowhere else and was not yet committed, so no migration in anyone's
+  history changed.
+- The API live, with a script against the running `next dev`: every
+  manuscript route (201 with `Location`, the manuscript tree with counts,
+  400s naming `title`, `position`, `tension`, `povCharacterId`,
+  `chapterId`, `order`, `targetWords`; 403 and 415 from the guards; 404s
+  for strangers; the recount on a patch; a move to another chapter; the
+  reorders; the cascades; injection strings stored as text) and every beat
+  route (the upsert making then changing a row, a scene from another story
+  refused, an unknown key 404, the link cleared when the scene is deleted).
+- Frontend `npm run check`: 286 tests (41 files), statements 96.9 %,
+  branches 89.8 %, functions 97.1 %, lines 98.5 %; axe in jsdom on the
+  rail, the scene form, each view with data and on the beat sheet with a
+  tooltip open.
+- In Claude's browser pane against the two dev servers and the real
+  database: a test story started from the shelf and opened in the editor; a
+  target of 1 000 saved (the rail: "0% of 1,000 target"); a chapter added;
+  a scene added and opened; a sentence typed and saved by itself ("Saved.",
+  13 words, the rail following, one PATCH in the network log, the row in
+  Postgres with `word_count` 13); the outline card edited and saved; the
+  beat sheet with all fifteen beats, the tooltip on hover, a note and a
+  scene saved for the Catalyst with "Early by 5 points: the scene falls at
+  5% of the book, before the usual 10%", the row in Postgres; the rail's
+  fourth part. Zero horizontal overflow at 375 px on the manuscript, the
+  writing page and the outline. No console errors. Both test stories were
+  deleted afterwards (the cascades took their rows), and Rick's own story,
+  which he was using while this was built, was not touched.
+- `npm run e2e`: 51 passed, 2 skipped by design, 1 timeout (the phone
+  characters journey, at 30 s under the load of the grown suite); that
+  journey, the long editor journey and the two three-page axe sweeps are
+  marked `test.slow()` and each passed on both devices when rerun
+  (editor 6 passed, characters 6 passed). The journeys: from the shelf
+  into the editor, a chapter and a scene made, the scene written and saved
+  by itself, a second scene moved up, the outline edited, the chapter
+  deleted after a confirmation; the beat sheet's tooltip on hover and on a
+  press, a note and a scene saved with "Early by 5 points", another "On
+  time", a beat cleared; axe with real colour contrast on the manuscript,
+  the writing page, the outline and the beat sheet.
+
+**Not verified**
+
+- Firefox and Safari.
+- `next build` with the new routes locally (CI's backend job runs it).
+- The live site: unchanged on purpose (`main` is still phase 1).
+- The whole journey suite green in one run after the last `test.slow()`
+  marks (each file was rerun on its own; the next full run is CI's).
+- The writing page with a very long scene (tens of thousands of words) and
+  the manuscript with dozens of chapters; nothing paginates yet.
+- Autosave while the backend is away for long: the words stay on screen
+  with the refusal shown, but nothing queues them for later.
