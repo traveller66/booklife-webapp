@@ -55,11 +55,15 @@ the map only shows; the map is plain SVG from a pure layout.
 - `next build` with the new routes locally (CI's backend job runs it).
 - The live site: unchanged on purpose (`main` is still phase 1).
 - The drawing with a large cast (labels will overlap past a dozen names).
-- CI for this push: not yet seen when this summary was written.
+- CI for the four pushes since 13a was seen green: 29fca4e (the 13b code),
+  1101b11 (notes and two fixes), a6f9fd5 (main merged into dev), 490ebfa
+  (the CI and Dependabot change). None seen when this summary was written;
+  the next session looks at them first.
 
 ## Open / next
 
-1. Watch CI for this push.
+1. Watch CI for the four pushes above, 490ebfa in particular (it changes
+   the workflow itself).
 2. ~~**Dependabot.**~~ Settled at the end of the session, on Rick's "fix":
    the gitleaks step now skips pull requests opened by Dependabot (their
    read-only token cannot list the PR's commits, which is why #1 was red
