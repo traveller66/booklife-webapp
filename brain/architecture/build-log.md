@@ -1183,5 +1183,7 @@ Three things the picture settles for every nested feature after this one:
 **Not verified**
 
 - Firefox and Safari.
-- `next build` with the new routes locally (CI's backend job runs it).
+- ~~`next build` with the new routes.~~ CI run #17 for `2aa4097`: all seven
+  jobs green in 3 m 24 s, the backend job (which runs `next build`) in
+  1 m 22 s and the browser journeys in 3 m 20 s.
 - The live site: unchanged on purpose (`main` is still phase 1).
