@@ -1,6 +1,8 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppShell } from './components/AppShell';
 import { AboutPage } from './pages/AboutPage';
+import { CharacterPage } from './pages/CharacterPage';
+import { CharactersPage } from './pages/CharactersPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { StoriesPage } from './pages/StoriesPage';
@@ -8,7 +10,7 @@ import { StoryPage } from './pages/StoryPage';
 import { ToolPage } from './pages/ToolPage';
 
 /**
- * Every page on the site. Tools that are not built yet (/characters, ...)
+ * Every page on the site. Tools that are not built yet (/art, /goals, ...)
  * share one placeholder component that looks its content up in
  * content/site.ts by the URL's slug. A tool that is live gets its own routes
  * ahead of that placeholder, at the same address, so links never change.
@@ -23,6 +25,8 @@ export const routes: RouteObject[] = [
       { path: 'about', Component: AboutPage },
       { path: 'stories', Component: StoriesPage },
       { path: 'stories/:id', Component: StoryPage },
+      { path: 'stories/:id/characters/:characterId', Component: CharacterPage },
+      { path: 'characters', Component: CharactersPage },
       { path: ':slug', Component: ToolPage },
       { path: '*', Component: NotFoundPage },
     ],

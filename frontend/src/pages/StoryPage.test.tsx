@@ -115,6 +115,16 @@ describe('StoryPage', () => {
     expect(router.state.location.pathname).not.toBe('/stories');
   });
 
+  it('shows the story’s cast below the story, once the story has loaded', async () => {
+    const { story } = await open();
+    expect(await screen.findByRole('heading', { level: 2, name: 'The cast' })).toBeInTheDocument();
+    expect(await screen.findByText('No one yet.', { exact: false })).toBeInTheDocument();
+    expect(api.calls).toEqual([
+      { method: 'GET', url: `/api/stories/${story.id}` },
+      { method: 'GET', url: `/api/stories/${story.id}/characters` },
+    ]);
+  });
+
   it('says plainly when there is no story at the address', async () => {
     api = fakeApi([]);
     renderAt('/stories/00000000-0000-4000-8000-999999999999');

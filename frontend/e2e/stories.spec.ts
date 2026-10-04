@@ -36,6 +36,9 @@ async function fakeApi(page: Page, initial: Story[] = []) {
     body: JSON.stringify(body),
   });
 
+  // The story page also asks for the story's cast (step 13a); here it is always empty.
+  await page.route(/\/api\/stories\/[^/?]+\/characters$/, (route) => route.fulfill(json({ characters: [] })));
+
   await page.route(/\/api\/stories(\/[^/?]+)?(\?.*)?$/, async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -225,6 +228,12 @@ test.describe('my stories', () => {
       if (path === '/stories') {
         await page.getByRole('button', { name: 'Put away' }).click();
         await expect(page.getByRole('region', { name: 'Put away' }).getByRole('link')).toBeVisible();
+        // "On the shelf" has just turned from primary to secondary, and .btn fades
+        // its background over 160 ms; axe must not sample it mid-fade (blue on blue).
+        await expect(page.getByRole('button', { name: 'On the shelf' })).toHaveCSS(
+          'background-color',
+          'rgb(255, 255, 255)',
+        );
       }
       const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

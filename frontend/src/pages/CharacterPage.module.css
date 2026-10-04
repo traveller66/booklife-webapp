@@ -1,0 +1,108 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 46rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--blue-600);
+}
+
+.head {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.head h1 {
+  font-size: var(--step-3);
+  font-variation-settings: 'opsz' 144;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+
+.edited {
+  color: var(--ink);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.missing {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding-block: 1rem;
+}
+
+.missing h1 {
+  font-size: var(--step-2);
+}
+
+.quiet {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.note {
+  min-height: 1.5em;
+  color: var(--leaf-700);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.confirm {
+  width: min(100% - 2rem, 28rem);
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.confirm[open] {
+  display: grid;
+  gap: 1rem;
+}
+
+.confirm::backdrop {
+  background: rgba(27, 42, 68, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.confirm h2 {
+  font-size: var(--step-1);
+}
+
+.confirm p {
+  color: var(--ink-muted);
+}

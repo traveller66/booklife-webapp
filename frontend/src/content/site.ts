@@ -92,7 +92,7 @@ export const tools: Tool[] = [
       'Cross-references so a detail changed once is right everywhere',
     ],
     stage: 'planning',
-    status: 'coming-soon',
+    status: 'live',
   },
   {
     slug: 'art',
@@ -231,6 +231,72 @@ export const stories = {
       text: 'This removes the story and everything kept with it. If you only want it out of the way, put it away instead; that keeps it.',
       cancel: 'Keep it',
       confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+  },
+};
+
+/* ------------------------------------------------------------------ Characters (live) */
+
+/** The part a character plays. Keys match the API. */
+export const characterRoles = {
+  protagonist: 'Protagonist',
+  antagonist: 'Antagonist',
+  supporting: 'Supporting',
+  minor: 'Minor',
+} as const;
+
+/** Every word on the Characters pages: the cast on a story page, a profile, and the way in. */
+export const characters = {
+  eyebrow: 'Characters',
+  /** The cast section on a story page. */
+  cast: {
+    heading: 'The cast',
+    intro: 'Who is in this story. Open a profile, or add someone new.',
+    loading: 'Gathering the cast…',
+    empty: 'No one yet. Add the first character below.',
+    add: {
+      heading: 'Add a character',
+      nameLabel: 'Name',
+      nameHint: 'A first name or a nickname is fine. You can change it any time.',
+      roleLabel: 'Role',
+      submit: 'Add to the cast',
+      saving: 'Adding…',
+    },
+  },
+  /** /characters: the way in, since every character belongs to a story. */
+  pick: {
+    heading: 'Whose story?',
+    intro: 'Characters live with their story. Open one to meet its cast, or to add someone new.',
+    loading: 'Fetching the shelf…',
+    empty: 'There are no stories yet. Start one on the shelf, and its cast can gather there.',
+    toShelf: 'Go to the shelf',
+  },
+  /** /stories/:id/characters/:characterId: one profile. */
+  profile: {
+    back: 'The story',
+    loading: 'Opening the profile…',
+    notFound: 'There is no character at this address. They may have been deleted.',
+    nameLabel: 'Name',
+    roleLabel: 'Role',
+    traitsLabel: 'Traits',
+    traitsHint: 'What they are like: habits, manner, the small tells.',
+    backstoryLabel: 'Backstory',
+    backstoryHint: 'Where they come from, and what happened before page one.',
+    arcLabel: 'Arc',
+    arcHint: 'How they change across the story, or refuse to.',
+    notesLabel: 'Notes',
+    notesHint: 'Anything else: voice, appearance, loose ends.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    delete: 'Delete this character',
+    confirm: {
+      heading: 'Delete this character for good?',
+      text: 'This removes the profile. The story keeps everything else.',
+      cancel: 'Keep them',
+      confirm: 'Delete them',
       deleting: 'Deleting…',
     },
   },

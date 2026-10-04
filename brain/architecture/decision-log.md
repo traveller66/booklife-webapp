@@ -231,3 +231,31 @@ list (family, friend, ally, rival, enemy, lover, mentor, colleague, other).
 doubles the writing and lets the two halves drift); a free-text kind
 (cannot be filtered or drawn). Rick: "I will follow your advice on these
 decisions."
+
+## 2026-10-04 · One error base for every feature
+
+`features/feature-error.ts` holds `FeatureError<Code>`; `StoryError` and
+`CharacterError` extend it with their own narrow code types. The HTTP layer
+maps the base alone: `not_found` → 404, any other refusal → 400 with its
+issues. A new feature therefore adds no `instanceof` to `respondToError()`.
+**Rejected:** one shared error class with a union of every feature's codes
+(every feature would import every other's vocabulary); a status code on the
+error itself (the service would then know HTTP).
+
+## 2026-10-04 · The database checks a nested row's parent
+
+Adding a character to a story runs one `INSERT`; if the story is not this
+account's, the composite foreign key `(story_id, account_id)` refuses it and
+the repository answers "No such story." (404). Reading an unknown story's
+cast asks `storyExists` only after the cast came back empty, so the common
+path is one query. **Rejected:** a "does the story exist?" query before every
+write (a second round trip that proves nothing the constraint does not).
+
+## 2026-10-04 · Characters has a way in, and a profile's address names its story
+
+`/characters` (the Workshop menu) lists the shelf, each story a door to its
+cast, because a character always belongs to one story. A profile lives at
+`/stories/:id/characters/:characterId`, and the page treats a character whose
+`storyId` is not the URL's as not found. **Rejected:** redirecting
+`/characters` to `/stories` (loses the explanation of where characters live);
+a flat `/characters/:id` (a link would not say whose story it opens).

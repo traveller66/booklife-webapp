@@ -1054,3 +1054,134 @@ sequenceDiagram
 - ~~`next build` with the new routes.~~ CI run #16 for `5ba7c1e`: all seven
   jobs green in 3 m 1 s, the backend job (which runs `next build`) in
   1 m 14 s and the browser journeys in 2 m 57 s.
+
+## Step 13a · Characters: the profiles
+
+The first nested feature. The shape was agreed on 2026-10-04 (decision log:
+profiles first, the relationship map second); the plan for 13a was presented
+in four sub-steps (backend, frontend, verification, notes) and Rick said
+"go". No migration: the `characters` table from V1 already holds a name, a
+role (protagonist, antagonist, supporting, minor), traits, backstory, arc
+and notes, with a composite foreign key to its story. One commit on `dev`;
+`main` still waits for the hosted backend.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/src/server/features/feature-error.ts` | `FeatureError<Code>`: the base every feature's error extends (code, message, issues). `StoryError` now extends it; `respondToError()` handles the base, so a new feature needs no change in the HTTP layer |
+| `backend/src/server/features/characters/characters.schemas.ts` | zod: `CreateCharacterSchema` (name required, role defaults to supporting), `UpdateCharacterSchema` (at least one field), `CharacterIdSchema`; strict objects, limits equal to V1's CHECKs (120 / 5 000 / 50 000 / 20 000 / 50 000) |
+| `…/characters.errors.ts` | `CharacterError` with `invalid` and `not_found` only; a story that is not this account's is simply not found |
+| `…/characters.repository.ts` | six static parameterised queries: list a story's cast by name, `storyExists`, get, create, COALESCE update, delete; a foreign-key refusal on create becomes "No such story." |
+| `…/characters.service.ts` | validates, calls the repository, throws typed errors; an empty cast asks `storyExists` afterwards so an unknown story is a 404 and an empty story is `[]` |
+| `…/README.md` | what the folder is and its status |
+| `backend/src/app/api/stories/[id]/characters/route.ts` | `GET` the cast, `POST` a character (201, `Location: /api/characters/:id`) |
+| `backend/src/app/api/characters/[id]/route.ts` | `GET/PATCH/DELETE /api/characters/:id` |
+| `backend/src/server/http/feature-errors.ts` | maps `FeatureError` instead of `StoryError` |
+| `frontend/src/lib/characters.ts` | `listCharacters`, `getCharacter`, `createCharacter`, `updateCharacter`, `deleteCharacter`; `draftOf()` and `diffCharacter()` (send only what changed) |
+| `frontend/src/components/CastSection.tsx` | on the story page: the cast by name with a role pill, each a link to the profile; an add form (name, role); loading, empty, failed (with Try again only when the backend was out of reach) |
+| `frontend/src/pages/CharacterPage.tsx` | `/stories/:id/characters/:characterId`: name, role, traits, backstory, arc, notes; save the diff; delete behind a `<dialog>`; a character reached under the wrong story is "not there" |
+| `frontend/src/pages/CharactersPage.tsx` | `/characters` from the Workshop menu: the way in. Lists the shelf, each story a door to its cast; points to the shelf when it is empty |
+| `frontend/src/pages/StoryPage.tsx` | renders `CastSection` under the story once it has loaded |
+| `frontend/src/content/site.ts` | the characters tool is `live`; `characterRoles`; every word on the three surfaces in `characters` |
+| `frontend/src/router.tsx` | `stories/:id/characters/:characterId` and `characters` ahead of the `:slug` placeholder |
+| `frontend/src/test/fake-api.ts` | answers the two characters routes too; `makeCharacter()` |
+| `frontend/e2e/characters.spec.ts` | three browser journeys (see Verified); `stories.spec.ts` answers the cast request; `journeys.spec.ts` expects the live Characters heading |
+| `.claude/launch.json` | a `backend` entry, so the preview tools can start the API as well as the website |
+
+### Where a character lives
+
+```mermaid
+flowchart LR
+  subgraph Website
+    W["/characters · Whose story?"] -->|a story| S["/stories/:id · story + CastSection"]
+    S -->|a name| C["/stories/:id/characters/:characterId · CharacterPage"]
+  end
+  subgraph API
+    S -->|GET, POST| L["/api/stories/:id/characters"]
+    C -->|GET, PATCH, DELETE| O["/api/characters/:id"]
+    L --> SVC[characters.service]
+    O --> SVC
+    SVC --> REPO[characters.repository]
+  end
+  subgraph Postgres
+    REPO --> T[(characters)]
+    T -. "FK (story_id, account_id)" .-> ST[(stories)]
+  end
+```
+
+Three things the picture settles for every nested feature after this one:
+
+1. **The database checks the parent.** `POST /api/stories/:id/characters`
+   runs one `INSERT`; if the story is not this account's, Postgres refuses the
+   composite foreign key and the repository turns code `23503` into
+   `CharacterError('not_found', 'No such story.')`. No "does the story
+   exist?" query before every write, and no way to attach a character to a
+   stranger's story whatever the service does.
+2. **An empty list is not a missing parent.** `GET` the cast of an unknown
+   story must be a 404, but the cast query returns `[]` for both cases. The
+   service asks `storyExists` only when the cast came back empty: one query
+   on the common path, two on the rare one.
+3. **The address carries the parent.** A profile lives at
+   `/stories/:id/characters/:characterId`; the page compares the character's
+   `storyId` with the URL and treats a mismatch as not found, so a mistyped
+   or hand-made link never shows one story's character under another.
+
+**Security built in with the feature**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A character added to, read from, or deleted in another account's story | every query has `AND account_id = $n`; the FK on `(story_id, account_id)` refuses the cross-account insert | `characters.repository.integration.test.ts` (a stranger's story and character) |
+| SQL injection through a name, a text field or an id | parameter binding only; ids must be UUIDs before any query | repository (seven injection strings stored and read back verbatim), schemas, service |
+| Unknown or wrong-typed fields, oversized text, prototype keys | strict zod objects with V1's limits | `characters.schemas.test.ts` |
+| Cross-site writes | `guardWrite()` / `refuseStranger()` before any body is read | both route tests |
+| Internals in error messages | `respondToError()` logs the real error, answers the fallback | route tests, `feature-errors.test.ts` |
+| A name rendered as markup | React text nodes only | `CastSection.test.tsx`, journey |
+| The website calling anything but its own API | `lib/characters.ts` goes through `lib/api.ts`; the address test in `security.test.ts` still holds | `security.test.ts`, `characters.test.ts` |
+
+**Verified**
+
+- Backend `npm run check`: typecheck, lint with zero warnings, 251 tests
+  (30 files), statements 100 %, branches 98.6 %, functions 100 %, lines
+  100 %. With `TEST_DATABASE_URL` set, the 11 new integration tests ran
+  against the Docker Postgres 17 (seven injection strings; another
+  account's story refused on create; another account's character invisible
+  to get, list, update and delete; the cast gone with its story).
+- The API live, with curl against the running `next dev` on 8457: empty cast
+  → 200 `[]`; unknown and malformed story → 404; create → 201 with
+  `Location`, the name trimmed; empty name + bad role + unknown key → 400
+  with three named issues; a foreign origin → 403; `text/plain` → 415;
+  create under an unknown story → 404; an injection string stored as plain
+  text; the cast listed by name; patch traits and arc → 200 with the rest
+  untouched; `{}` → 400 "Nothing to change."; bad role → 400; malformed and
+  unknown id → 404; a stranger's delete → 403; delete → 204, again → 404;
+  deleting the story → its cast answers 404; the security headers on a 404.
+- Frontend `npm run check`: 166 tests (26 files), statements 97.9 %,
+  branches 91.4 %, functions 98.8 %, lines 99.5 %; axe on the cast section,
+  the profile and the way-in page with data loaded, and on the two new
+  routes in their out-of-reach state. Root `npm run check` and
+  `prettier --check .` green.
+- In Claude's browser pane against the two dev servers and the real
+  Postgres: `/characters` with the empty shelf; a story created; its cast
+  section loads (`GET …/characters` 200) and says "No one yet"; "  Wren  "
+  added as protagonist (201, trimmed, the pill shown); the profile opened
+  (200); traits and arc typed and saved (PATCH 200, "Saved."); a fresh load
+  shows them kept; the delete dialog cancelled, then confirmed (DELETE 204),
+  back on the story with an empty cast; `/characters` lists the story as a
+  door; no console errors anywhere; at 375 px wide, zero horizontal
+  overflow on the profile, the story page and the way-in page. The test
+  story was deleted afterwards (204), so the shelf is as it was.
+- `npm run e2e`: 42 passed, 2 skipped by design, 49 s. The three new
+  journeys in `e2e/characters.spec.ts` (the way in → the cast → add → open →
+  edit → delete, with the dialog cancelled first; a refusal in the API's
+  words and a hostile name kept as text; axe with real colour contrast on
+  the way-in page, a story with its cast, and a profile) passed on phone and
+  desktop. Two older journeys needed a line each: the stories flow now
+  answers the cast request (the story page asks for it), and the Workshop
+  drop-down journey expects "Whose story?" because Characters is live.
+
+**Not verified**
+
+- Firefox and Safari.
+- `next build` with the new routes locally (CI's backend job runs it).
+- The live site: unchanged on purpose (`main` is still phase 1).

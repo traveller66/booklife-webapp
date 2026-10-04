@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackendNotice } from '../components/BackendNotice';
+import { CastSection } from '../components/CastSection';
 import { Icon } from '../components/Icon';
 import { stories as copy, storyKinds, storyStatuses } from '../content/site';
 import { ApiError, isUnreachable } from '../lib/api';
@@ -33,7 +34,8 @@ type Loaded =
 /**
  * One story: rename it, say what kind it is and where it stands, write the
  * synopsis, put it away or bring it back, or delete it for good (after a
- * confirmation). Only the fields that changed are sent on save.
+ * confirmation). Only the fields that changed are sent on save. Below the
+ * story, its cast (step 13a).
  */
 export function StoryPage() {
   const { id = '' } = useParams();
@@ -89,12 +91,15 @@ export function StoryPage() {
         </p>
       ) : null}
       {loaded.state === 'ready' ? (
-        <StoryEditor
-          key={loaded.story.id}
-          story={loaded.story}
-          onSaved={(story) => setLoaded({ state: 'ready', story })}
-          onDeleted={() => navigate('/stories')}
-        />
+        <>
+          <StoryEditor
+            key={loaded.story.id}
+            story={loaded.story}
+            onSaved={(story) => setLoaded({ state: 'ready', story })}
+            onDeleted={() => navigate('/stories')}
+          />
+          <CastSection storyId={loaded.story.id} />
+        </>
       ) : null}
     </article>
   );

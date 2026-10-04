@@ -14,7 +14,16 @@ describe('routes', () => {
   });
 
   it('serves home, about, the live tools, the placeholder tool pages and a catch-all, in that order', () => {
-    expect(paths).toEqual(['(index)', 'about', 'stories', 'stories/:id', ':slug', '*']);
+    expect(paths).toEqual([
+      '(index)',
+      'about',
+      'stories',
+      'stories/:id',
+      'stories/:id/characters/:characterId',
+      'characters',
+      ':slug',
+      '*',
+    ]);
   });
 
   it('gives a tool its own route exactly when it is live, and never shadows another page', () => {

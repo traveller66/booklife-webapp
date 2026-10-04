@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CharacterError } from '@/server/features/characters/characters.errors';
+import { FeatureError } from '@/server/features/feature-error';
 import { StoryError } from '@/server/features/stories/stories.errors';
 import { respondToError } from './feature-errors';
 import { SECURITY_HEADERS } from './security-headers';
@@ -22,6 +24,19 @@ describe('respondToError', () => {
     const world = respondToError(new StoryError('world_not_found', 'That world does not exist.'), 'fallback');
     expect(world.status).toBe(400);
     expect(await world.json()).toEqual({ error: 'That world does not exist.', issues: [] });
+  });
+
+  it('handles every feature’s error through the shared base, not just stories', async () => {
+    const missing = respondToError(new CharacterError('not_found', 'No such character.'), 'fallback');
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ error: 'No such character.' });
+    const issues = [{ path: 'name', message: 'A character needs a name.' }];
+    const invalid = respondToError(new CharacterError('invalid', 'Cannot save.', issues), 'fallback');
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ error: 'Cannot save.', issues });
+    const bare = respondToError(new FeatureError('something_else', 'Refused.'), 'fallback');
+    expect(bare.status).toBe(400);
+    expect(await bare.json()).toEqual({ error: 'Refused.', issues: [] });
   });
 
   it('logs anything else in full and answers 500 with nothing from inside', async () => {

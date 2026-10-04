@@ -1,6 +1,6 @@
 # How BookLife is put together
 
-Present tense: this describes the repo as it stands today (2026-10-03). When
+Present tense: this describes the repo as it stands today (2026-10-04). When
 it stops being true, fix it here and log the change in
 [decision-log.md](decision-log.md). The step-by-step story of how it got this
 way, with diagrams, is [build-log.md](build-log.md).
@@ -92,8 +92,11 @@ faked repository, repositories against a real Postgres.
 
 ## Feature folders
 
-`backend/src/server/features/<name>/`: `stories` exists (step 12) and is
-the pattern the rest copy. The contract and the planned list are in
+`backend/src/server/features/<name>/`: `stories` (step 12) is the pattern
+the rest copy; `characters` (step 13a) is the first feature nested under
+another, and its parent is checked by the database (the composite foreign
+key), not by a query before every write. Every feature's error extends
+`features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
 
 ## The website talks to the API
