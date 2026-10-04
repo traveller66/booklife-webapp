@@ -51,6 +51,8 @@ no backend"; journeys fake the API in the browser so CI stays as it is;
 - Firefox and Safari.
 - `next build` with the new routes locally (CI's backend job runs it).
 - The live site: unchanged on purpose (`main` is still phase 1).
+- CI for commit `5ba7c1e`: not seen from this session (no GitHub CLI on
+  the PC). Look at the Actions tab first thing next time.
 
 ## Open / next
 
