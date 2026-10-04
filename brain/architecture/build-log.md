@@ -922,3 +922,390 @@ flowchart TB
   the blue one starts in view and the others wander in and out.
 - The live site: not yet deployed when this was written (the merge to
   `main` follows this commit).
+
+---
+
+## Step 12 · My Stories: the first tool
+
+Phase 2 begins. The plan was agreed in six sub-steps (12a–12f) and run in
+that order, each verified before the next; the whole step lands in one
+commit on `dev`. `main` stays at the phase 1 release until the backend is
+hosted (decision log).
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V2__stories_archived_at.sql` | `stories.archived_at TIMESTAMPTZ` and `stories_shelf_idx` (account, updated_at DESC, where not archived) |
+| `backend/src/server/db/schema.integration.test.ts` | version 2 expected; a test for the new column and index |
+| `backend/src/server/auth/current-account.ts` | `currentAccountId()`: the seeded local writer, the one seam sign-in replaces |
+| `backend/src/server/features/stories/stories.schemas.ts` | zod: `CreateStorySchema`, `UpdateStorySchema` (at least one field), `ListStoriesQuerySchema`, `StoryIdSchema`; strict objects, limits equal to V1's CHECKs |
+| `…/stories.errors.ts` | `StoryError` with `invalid`, `not_found`, `world_not_found` and a list of issues |
+| `…/stories.repository.ts` | five static parameterised queries; COALESCE/CASE partial update; rows mapped to `Story` (camelCase, ISO dates, no account id); a foreign-key refusal becomes `world_not_found`; the pool is looked up at the first query, not at construction |
+| `…/stories.service.ts` | validates, calls the repository, throws typed errors; all methods async; `storiesService()` built once, lazily |
+| `…/README.md` | what the folder is and its status |
+| `backend/src/server/http/write-guards.ts` | `guardWrite()`: own site (403) → JSON declared (415) → body parses within 256 kB (400); `refuseStranger()` for DELETE |
+| `backend/src/server/http/feature-errors.ts` | `respondToError()`: typed error → 404 or 400 with issues; anything else → logged, 500 with nothing from inside |
+| `backend/src/server/http/responses.ts` | `noContent()` (204 with the security headers) |
+| `backend/src/app/api/stories/route.ts`, `…/[id]/route.ts` | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id`; `force-dynamic`, Node runtime |
+| `frontend/src/lib/api.ts` | the one door to the network: relative `/api/…` only, same-origin credentials, non-JSON answer = unreachable, `ApiError` with a kind, message, issues and status |
+| `frontend/src/lib/stories.ts` | `listStories`, `getStory`, `createStory`, `updateStory`, `deleteStory`; `draftOf()` and `diffStory()` (send only what changed) |
+| `frontend/src/lib/time.ts` | `timeAgo()`: "just now", "3 hours ago", "yesterday", then a date |
+| `frontend/src/lib/describe-error.ts` | the words for a failed request: the server's issues, then its message, then a plain fallback |
+| `frontend/src/pages/StoriesPage.tsx` | the shelf at `/stories`: new-story form, cards newest edit first, "On the shelf" / "Put away" views, empty states, the out-of-reach notice |
+| `frontend/src/pages/StoryPage.tsx` | one story at `/stories/:id`: title, kind, status, synopsis; save (only the diff), put away / bring back, delete behind a native `<dialog>` confirmation; not-found and out-of-reach states |
+| `frontend/src/components/StoryCard.tsx`, `BackendNotice.tsx` | a story on the shelf; the "The workshop is out of reach" notice with Try again |
+| `frontend/src/content/site.ts` | the stories tool is `live`; `storyKinds`, `storyStatuses`, and every word on the two pages in `stories` |
+| `frontend/src/content/icons.ts` | `plus`, `check`, `archive`, `trash` |
+| `frontend/src/styles/global.css` | `.field`, `.input`, `.hint`, `.alert`, `.btn-danger`, `.btn:disabled` |
+| `frontend/src/router.tsx` | `stories` and `stories/:id` ahead of the `:slug` placeholder |
+| `frontend/src/test/security.test.ts` | the phase 1 "no network calls" test retired; two tests replace it (fetch in `lib/api.ts` only; every address `/api/…`) |
+| `frontend/src/test/fake-api.ts` | an in-memory stand-in for the routes, for the page tests |
+| `frontend/e2e/stories.spec.ts` | four browser journeys (see Verified) |
+
+### What happens when a story is saved
+
+```mermaid
+sequenceDiagram
+  participant R as Reader
+  participant P as StoryPage (browser)
+  participant A as lib/api.ts
+  participant V as Vite dev server :5174
+  participant X as proxy.ts
+  participant H as api/stories/[id]/route.ts
+  participant S as stories.service
+  participant Q as stories.repository
+  participant D as Postgres
+  R->>P: edits the title, clicks Save
+  P->>P: diffStory(story, draft) → { title }  (nothing else is sent)
+  P->>A: PATCH /api/stories/:id  { title }
+  A->>V: fetch, same-origin, JSON
+  V->>X: /api/* forwarded to :8457
+  X->>X: rate limit · CORS · security headers
+  X->>H: PATCH
+  H->>H: guardWrite: own site? JSON? parses?  (403 / 415 / 400)
+  H->>S: update(currentAccountId(), id, body)
+  S->>S: UpdateStorySchema.parse  (→ StoryError 'invalid')
+  S->>Q: update(accountId, id, patch)
+  Q->>D: UPDATE … SET title = COALESCE($3, title) … WHERE id = $1 AND account_id = $2 RETURNING …
+  D-->>Q: row (updated_at stamped by the trigger)
+  Q-->>S: Story
+  S-->>H: Story  (or 'not_found' → 404)
+  H-->>A: 200 { story } + the nine security headers
+  A-->>P: story
+  P-->>R: heading renamed, "Saved."
+  Note over A: no JSON back (a static host served index.html) → "The workshop is out of reach"
+```
+
+**Security built in with the feature**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| Another account's story read, changed or deleted | every query has `AND account_id = $n`; the FK on `world_id` carries `account_id` | `stories.repository.integration.test.ts` |
+| SQL injection through a title, synopsis or id | parameter binding only; ids must be UUIDs before any query | repository (injection strings stored and read back verbatim), schemas, service |
+| Unknown or wrong-typed fields, oversized text | strict zod objects with V1's limits; unknown keys refused | `stories.schemas.test.ts` (hostile strings, `__proto__`, wrong types) |
+| Cross-site writes | `guardWrite()` before any body is read | `write-guards.test.ts`, both route tests |
+| Internals in error messages | `respondToError()` logs the real error, answers the fallback in production | `feature-errors.test.ts`, route tests |
+| The website calling anything but its own API | `lib/api.ts` is the only `fetch`, and only `/api/…` | `security.test.ts`, `api.test.ts` |
+| A story title rendered as markup | React text nodes only; no `dangerouslySetInnerHTML` (phase 1 test) | `StoryCard.test.tsx`, `StoriesPage.test.tsx`, journey |
+
+**Verified**
+
+- Backend `npm run check`: typecheck, lint with zero warnings, 178 tests
+  (23 files), lines 99 %, branches 97 %, functions 99 %, statements 99 %.
+  With `TEST_DATABASE_URL` set, the 26 integration tests ran against the
+  Docker Postgres 17 (schema at version 2; the repository with seven
+  injection strings; another account's rows invisible; the world FK
+  refused across accounts).
+- The API live, with curl against `next dev` on 8457: list; create → 201
+  with `Location`; empty title + bad kind + unknown key → 400 with three
+  named issues; a foreign origin → 403; `text/plain` → 415; an injection
+  string stored as plain text; rename and status; archive → `archivedAt`
+  set, shelf 1 / archive 1; `?archived=maybe` → 400; `{}` patch → 400
+  "Nothing to change."; a malformed and an unknown id → 404; delete → 204,
+  again → 404; a stranger's delete → 403.
+- Frontend `npm run check`: 130 tests (22 files), statements 99 %,
+  branches 92.5 %, functions 98 %, lines 98 %; axe on both new pages in
+  their out-of-reach state.
+- In Claude's browser pane against the two dev servers (Vite proxying to
+  the backend, the real Postgres behind it): the shelf loads (`GET
+  /api/stories` 200); "The Mossy Glade" created (201) and shown with
+  "Edited just now"; opened; renamed and set to drafting (PATCH 200); put
+  away (PATCH 200, the pill and note appear, the button flips); deleted
+  through the dialog (DELETE 204) and back on the empty shelf; no console
+  errors; at 375 px wide, zero horizontal overflow.
+- `npm run e2e`: 36 passed, 2 skipped by design, 37 s, phone and desktop,
+  including the four new journeys in `e2e/stories.spec.ts` (the
+  out-of-reach notice with no backend; the whole create → open → rename →
+  put away → bring back → delete flow against an in-browser fake of the
+  API; a refusal shown in the server's words and a hostile title kept as
+  text; axe with real colour contrast on the loaded shelf and story page).
+  Two things the run taught: `vite preview` inherits `server.proxy`, so
+  with the backend left running the "no backend" journey quietly reached
+  it; `preview.proxy` is now empty, so the preview is a static host like
+  Vercel. And Chromium logs that host's 404 for `/api/stories` as a console
+  error, which the journey now allows by name (and only that).
+
+**Not verified**
+
+- Firefox and Safari (the native `<dialog>` and `:has()` are fine in
+  current versions, but were not opened).
+- The live site after a merge: by decision there is none until go-live.
+- ~~`next build` with the new routes.~~ CI run #16 for `5ba7c1e`: all seven
+  jobs green in 3 m 1 s, the backend job (which runs `next build`) in
+  1 m 14 s and the browser journeys in 2 m 57 s.
+
+## Step 13a · Characters: the profiles
+
+The first nested feature. The shape was agreed on 2026-10-04 (decision log:
+profiles first, the relationship map second); the plan for 13a was presented
+in four sub-steps (backend, frontend, verification, notes) and Rick said
+"go". No migration: the `characters` table from V1 already holds a name, a
+role (protagonist, antagonist, supporting, minor), traits, backstory, arc
+and notes, with a composite foreign key to its story. One commit on `dev`;
+`main` still waits for the hosted backend.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/src/server/features/feature-error.ts` | `FeatureError<Code>`: the base every feature's error extends (code, message, issues). `StoryError` now extends it; `respondToError()` handles the base, so a new feature needs no change in the HTTP layer |
+| `backend/src/server/features/characters/characters.schemas.ts` | zod: `CreateCharacterSchema` (name required, role defaults to supporting), `UpdateCharacterSchema` (at least one field), `CharacterIdSchema`; strict objects, limits equal to V1's CHECKs (120 / 5 000 / 50 000 / 20 000 / 50 000) |
+| `…/characters.errors.ts` | `CharacterError` with `invalid` and `not_found` only; a story that is not this account's is simply not found |
+| `…/characters.repository.ts` | six static parameterised queries: list a story's cast by name, `storyExists`, get, create, COALESCE update, delete; a foreign-key refusal on create becomes "No such story." |
+| `…/characters.service.ts` | validates, calls the repository, throws typed errors; an empty cast asks `storyExists` afterwards so an unknown story is a 404 and an empty story is `[]` |
+| `…/README.md` | what the folder is and its status |
+| `backend/src/app/api/stories/[id]/characters/route.ts` | `GET` the cast, `POST` a character (201, `Location: /api/characters/:id`) |
+| `backend/src/app/api/characters/[id]/route.ts` | `GET/PATCH/DELETE /api/characters/:id` |
+| `backend/src/server/http/feature-errors.ts` | maps `FeatureError` instead of `StoryError` |
+| `frontend/src/lib/characters.ts` | `listCharacters`, `getCharacter`, `createCharacter`, `updateCharacter`, `deleteCharacter`; `draftOf()` and `diffCharacter()` (send only what changed) |
+| `frontend/src/components/CastSection.tsx` | on the story page: the cast by name with a role pill, each a link to the profile; an add form (name, role); loading, empty, failed (with Try again only when the backend was out of reach) |
+| `frontend/src/pages/CharacterPage.tsx` | `/stories/:id/characters/:characterId`: name, role, traits, backstory, arc, notes; save the diff; delete behind a `<dialog>`; a character reached under the wrong story is "not there" |
+| `frontend/src/pages/CharactersPage.tsx` | `/characters` from the Workshop menu: the way in. Lists the shelf, each story a door to its cast; points to the shelf when it is empty |
+| `frontend/src/pages/StoryPage.tsx` | renders `CastSection` under the story once it has loaded |
+| `frontend/src/content/site.ts` | the characters tool is `live`; `characterRoles`; every word on the three surfaces in `characters` |
+| `frontend/src/router.tsx` | `stories/:id/characters/:characterId` and `characters` ahead of the `:slug` placeholder |
+| `frontend/src/test/fake-api.ts` | answers the two characters routes too; `makeCharacter()` |
+| `frontend/e2e/characters.spec.ts` | three browser journeys (see Verified); `stories.spec.ts` answers the cast request; `journeys.spec.ts` expects the live Characters heading |
+| `.claude/launch.json` | a `backend` entry, so the preview tools can start the API as well as the website |
+
+### Where a character lives
+
+```mermaid
+flowchart LR
+  subgraph Website
+    W["/characters · Whose story?"] -->|a story| S["/stories/:id · story + CastSection"]
+    S -->|a name| C["/stories/:id/characters/:characterId · CharacterPage"]
+  end
+  subgraph API
+    S -->|GET, POST| L["/api/stories/:id/characters"]
+    C -->|GET, PATCH, DELETE| O["/api/characters/:id"]
+    L --> SVC[characters.service]
+    O --> SVC
+    SVC --> REPO[characters.repository]
+  end
+  subgraph Postgres
+    REPO --> T[(characters)]
+    T -. "FK (story_id, account_id)" .-> ST[(stories)]
+  end
+```
+
+Three things the picture settles for every nested feature after this one:
+
+1. **The database checks the parent.** `POST /api/stories/:id/characters`
+   runs one `INSERT`; if the story is not this account's, Postgres refuses the
+   composite foreign key and the repository turns code `23503` into
+   `CharacterError('not_found', 'No such story.')`. No "does the story
+   exist?" query before every write, and no way to attach a character to a
+   stranger's story whatever the service does.
+2. **An empty list is not a missing parent.** `GET` the cast of an unknown
+   story must be a 404, but the cast query returns `[]` for both cases. The
+   service asks `storyExists` only when the cast came back empty: one query
+   on the common path, two on the rare one.
+3. **The address carries the parent.** A profile lives at
+   `/stories/:id/characters/:characterId`; the page compares the character's
+   `storyId` with the URL and treats a mismatch as not found, so a mistyped
+   or hand-made link never shows one story's character under another.
+
+**Security built in with the feature**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A character added to, read from, or deleted in another account's story | every query has `AND account_id = $n`; the FK on `(story_id, account_id)` refuses the cross-account insert | `characters.repository.integration.test.ts` (a stranger's story and character) |
+| SQL injection through a name, a text field or an id | parameter binding only; ids must be UUIDs before any query | repository (seven injection strings stored and read back verbatim), schemas, service |
+| Unknown or wrong-typed fields, oversized text, prototype keys | strict zod objects with V1's limits | `characters.schemas.test.ts` |
+| Cross-site writes | `guardWrite()` / `refuseStranger()` before any body is read | both route tests |
+| Internals in error messages | `respondToError()` logs the real error, answers the fallback | route tests, `feature-errors.test.ts` |
+| A name rendered as markup | React text nodes only | `CastSection.test.tsx`, journey |
+| The website calling anything but its own API | `lib/characters.ts` goes through `lib/api.ts`; the address test in `security.test.ts` still holds | `security.test.ts`, `characters.test.ts` |
+
+**Verified**
+
+- Backend `npm run check`: typecheck, lint with zero warnings, 251 tests
+  (30 files), statements 100 %, branches 98.6 %, functions 100 %, lines
+  100 %. With `TEST_DATABASE_URL` set, the 11 new integration tests ran
+  against the Docker Postgres 17 (seven injection strings; another
+  account's story refused on create; another account's character invisible
+  to get, list, update and delete; the cast gone with its story).
+- The API live, with curl against the running `next dev` on 8457: empty cast
+  → 200 `[]`; unknown and malformed story → 404; create → 201 with
+  `Location`, the name trimmed; empty name + bad role + unknown key → 400
+  with three named issues; a foreign origin → 403; `text/plain` → 415;
+  create under an unknown story → 404; an injection string stored as plain
+  text; the cast listed by name; patch traits and arc → 200 with the rest
+  untouched; `{}` → 400 "Nothing to change."; bad role → 400; malformed and
+  unknown id → 404; a stranger's delete → 403; delete → 204, again → 404;
+  deleting the story → its cast answers 404; the security headers on a 404.
+- Frontend `npm run check`: 166 tests (26 files), statements 97.9 %,
+  branches 91.4 %, functions 98.8 %, lines 99.5 %; axe on the cast section,
+  the profile and the way-in page with data loaded, and on the two new
+  routes in their out-of-reach state. Root `npm run check` and
+  `prettier --check .` green.
+- In Claude's browser pane against the two dev servers and the real
+  Postgres: `/characters` with the empty shelf; a story created; its cast
+  section loads (`GET …/characters` 200) and says "No one yet"; "  Wren  "
+  added as protagonist (201, trimmed, the pill shown); the profile opened
+  (200); traits and arc typed and saved (PATCH 200, "Saved."); a fresh load
+  shows them kept; the delete dialog cancelled, then confirmed (DELETE 204),
+  back on the story with an empty cast; `/characters` lists the story as a
+  door; no console errors anywhere; at 375 px wide, zero horizontal
+  overflow on the profile, the story page and the way-in page. The test
+  story was deleted afterwards (204), so the shelf is as it was.
+- `npm run e2e`: 42 passed, 2 skipped by design, 49 s. The three new
+  journeys in `e2e/characters.spec.ts` (the way in → the cast → add → open →
+  edit → delete, with the dialog cancelled first; a refusal in the API's
+  words and a hostile name kept as text; axe with real colour contrast on
+  the way-in page, a story with its cast, and a profile) passed on phone and
+  desktop. Two older journeys needed a line each: the stories flow now
+  answers the cast request (the story page asks for it), and the Workshop
+  drop-down journey expects "Whose story?" because Characters is live.
+
+**Not verified**
+
+- Firefox and Safari.
+- ~~`next build` with the new routes.~~ CI run #17 for `2aa4097`: all seven
+  jobs green in 3 m 24 s, the backend job (which runs `next build`) in
+  1 m 22 s and the browser journeys in 3 m 20 s.
+- The live site: unchanged on purpose (`main` is still phase 1).
+
+## Step 13b · The relationship map
+
+The second half of Characters, and the first many-to-many table. The plan
+(migration, backend, frontend, verification, notes) was presented after 13a
+was green on GitHub and Rick said "go". One commit on `dev`; `main` still
+waits for the hosted backend.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V3__character_relationships.sql` | the table: one row per pair in canonical order (`CHECK (character_a < character_b)`, which also forbids a self-relation), `UNIQUE (character_a, character_b)`, a kind from a checked list of nine, a note up to 5 000 characters; both characters referenced together with `story_id` and `account_id`; a new unique key on `characters (id, story_id, account_id)` for those references to point at; indexes on the story, both characters and the account; the `updated_at` trigger |
+| `backend/src/server/db/schema.integration.test.ts` | version 3, eight tables; a V3 block proving the canonical order, the one-row-per-pair key, the kind list, the note limit, the defaults, same story and account, and the cascades from a character and a story |
+| `backend/src/server/features/relationships/relationships.schemas.ts` | zod: `CreateRelationshipSchema` (two characters in any order, kind defaults to other, note defaults to empty, a self-pair refused), `UpdateRelationshipSchema` (kind and note only; the pair never changes), `RelationshipIdSchema` |
+| `…/relationships.errors.ts` | `RelationshipError` with `invalid`, `not_found`, `character_not_found`, `already_linked` |
+| `…/relationships.repository.ts` | six static parameterised queries, every read joined to both characters' names; Postgres's refusals translated by constraint: the unique key → "Those two are already linked.", a character key → "Both characters must be in this story." naming the side, the story key → 404 |
+| `…/relationships.service.ts` | validates, sorts the pair into canonical order, calls the repository; an empty list asks `storyExists` afterwards |
+| `…/README.md` | what the folder is and its status |
+| `backend/src/app/api/stories/[id]/relationships/route.ts` | `GET` a story's ties, `POST` one (201, `Location: /api/relationships/:id`) |
+| `backend/src/app/api/relationships/[id]/route.ts` | `GET/PATCH/DELETE /api/relationships/:id` |
+| `frontend/src/lib/relationships.ts` | the API functions; `involves()`, `otherSide()`, `tiesOf()` read a canonical row from one character's side |
+| `frontend/src/lib/relationship-map.ts` | `layoutMap()`: the cast round a circle (first at the top, clockwise), a line per tie with the kind at the midpoint; pure, no React or SVG |
+| `frontend/src/components/RelationshipMap.tsx` | the map on the story page: plain SVG, `aria-hidden`, with the same ties listed in words under it, each name a link to the profile; "a map needs two characters" and "no ties yet" states |
+| `frontend/src/components/RelationshipsSection.tsx` | the ties on a profile: each with its kind and note editable in place (Save enabled only when something changed) and a Remove button; an add form offering only cast members not yet tied; "tied to everyone already" when none are left |
+| `frontend/src/components/CastSection.tsx`, `pages/CharacterPage.tsx` | render the map under the cast, and the ties under the profile |
+| `frontend/src/content/site.ts` | `relationshipKinds`; every word in `relationships` |
+| `frontend/src/test/fake-api.ts` | answers the two relationships routes with the same refusals as the server; `makeRelationship()` |
+| `frontend/e2e/relationships.spec.ts` | two browser journeys (see Verified); `stories.spec.ts` and `characters.spec.ts` answer the ties request |
+
+### The row, and who holds its rules
+
+```mermaid
+erDiagram
+  stories ||--o{ characters : "story_id, account_id"
+  stories ||--o{ character_relationships : "story_id, account_id"
+  characters ||--o{ character_relationships : "character_a, story_id, account_id"
+  characters ||--o{ character_relationships : "character_b, story_id, account_id"
+  character_relationships {
+    uuid id PK
+    uuid account_id FK
+    uuid story_id FK
+    uuid character_a FK "character_a < character_b"
+    uuid character_b FK "UNIQUE with character_a"
+    text kind "family | friend | ally | rival | enemy | lover | mentor | colleague | other"
+    text note "<= 5000"
+  }
+```
+
+The code's share is small on purpose. The **service** sorts the two ids so
+the writer can send the pair either way round. The **repository** turns the
+constraint Postgres names in its refusal into the feature's own words. The
+**pages** read one canonical row from either side with `otherSide()`. The
+rules themselves (one row per pair, no self-relation, same story and
+account) are the table's, so nothing in TypeScript can forget them: the
+schema test proves each one against Postgres, and the repository's
+integration test proves the translation.
+
+**Security built in with the feature**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A tie made across accounts or across stories | both character columns reference `characters (id, story_id, account_id)`; every query has `AND account_id = $n` | `schema.integration.test.ts`, `relationships.repository.integration.test.ts` |
+| SQL injection through a note or an id | parameter binding only; ids must be UUIDs before any query; no template fragments in SQL text (the hygiene test refused the first draft's shared `SELECT` constant, so the text is written out in each query) | repository (six injection strings), schemas, service, `sql-hygiene.test.ts` |
+| Changing the pair through a patch | `UpdateRelationshipSchema` is strict with kind and note only | `relationships.schemas.test.ts`, live curl |
+| Cross-site writes | `guardWrite()` / `refuseStranger()` | both route tests |
+| A name or note rendered as markup, in the drawing or the list | React text nodes only, SVG `<text>` included | `RelationshipMap.test.tsx` |
+| The website calling anything but its own API | `lib/relationships.ts` goes through `lib/api.ts` | `security.test.ts`, `relationships.test.ts` |
+
+**Verified**
+
+- Backend `npm run check`: typecheck, lint with zero warnings, 316 tests
+  (36 files), statements 100 %, branches 98.9 %, functions 100 %, lines
+  100 %. With `TEST_DATABASE_URL` set: the schema test at version 3 with the
+  V3 block (18 tests), and the 11 new repository integration tests
+  (injection strings; the same pair twice, either way round; a character
+  from another story, another account, or nowhere, naming the side; a
+  stranger's row invisible; the tie gone with a character).
+- V3 applied to the Docker database with `npm run db:migrate`
+  (`flyway info`: 1, 2, 3 all Success).
+- The API live, with curl against the running `next dev` on 8457: empty list
+  → 200 `[]`; unknown and malformed story → 404; create → 201 with
+  `Location`, the pair returned in canonical order with both names; the same
+  pair reversed → 400 "Those two are already linked."; a self-pair → 400
+  naming `characterB`; a character from another story → 400 "Both characters
+  must be in this story."; bad kind + unknown key → 400 with two issues; a
+  foreign origin → 403; `text/plain` → 415; an injection string in the note
+  stored as text; the list ordered by the first name; patch kind → 200 with
+  the note kept; `{}` → 400; patching the pair → 400 "Unrecognized key";
+  unknown and malformed id → 404; a stranger's delete → 403; delete → 204,
+  again → 404; deleting a character → its ties gone.
+- Frontend `npm run check`: 194 tests (30 files), statements 97.8 %,
+  branches 89.9 %, functions 98.7 %, lines 99.3 %; the layout proven in
+  Node (even spacing, labels outside the circle on the node's side, every
+  point inside the drawing for 1 to 12 characters, ties to a missing
+  character left out); axe on the map and the ties section with data.
+- In Claude's browser pane against the two dev servers and the real
+  Postgres: a story with Wren and Ash; the map says "No ties yet"; on Wren's
+  profile, Ash offered as the only choice, Rival chosen, a note typed, the
+  tie added (POST 201), the row shown and "Tied to everyone in the cast
+  already."; the story page draws two nodes and one line with "Rival" at
+  the midpoint and lists the tie in words; from Ash's side the same tie reads "Tie with
+  Wren", its kind changed to Friend and saved (PATCH 200, Save disabled
+  again), then removed (DELETE 204) and both the profile and the map say
+  "No ties yet"; at 375 px wide, zero horizontal overflow with the map
+  drawn. The test story was deleted afterwards, so the shelf is as it was.
+- `npm run e2e`: 46 passed, 2 skipped by design, 52 s (phone and desktop),
+  including the two new journeys in `e2e/relationships.spec.ts` (a tie made
+  from a profile, seen from the other side, its kind changed, drawn on the
+  story page as two nodes and a line and listed in words, then removed; axe
+  with real colour contrast on a profile with ties and a story page with a
+  drawn map). The first run found that a wait for the word "Mentor" matched
+  a hidden `<option>`; the journey now waits for the tie row and the drawn
+  line instead.
+
+**Not verified**
+
+- Firefox and Safari.
+- `next build` with the new routes locally (CI's backend job runs it).
+- The live site: unchanged on purpose (`main` is still phase 1).
+- How the drawing looks with a large cast (labels will overlap past a dozen
+  or so names; the list under it stays readable).

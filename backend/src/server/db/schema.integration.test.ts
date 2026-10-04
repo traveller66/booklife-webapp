@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 /**
  * Checks the schema Flyway built, against a real Postgres: every table,
  * owner column, trigger, checked list, length limit, composite foreign key
- * and cascade in V1__init.sql. Runs when TEST_DATABASE_URL is set (the Docker
+ * and cascade in V1__init.sql, and what each later migration added. Runs when TEST_DATABASE_URL is set (the Docker
  * database locally, a service container in CI); skipped otherwise.
  *
  * Every test runs inside a transaction that is rolled back, so the database
@@ -22,9 +22,10 @@ const TABLES = [
   'world_entries',
   'characters',
   'announcements',
+  'character_relationships',
 ];
 
-describe.skipIf(!url)('the V1 schema', () => {
+describe.skipIf(!url)('the schema', () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   let db: PoolClient;
 
@@ -67,14 +68,14 @@ describe.skipIf(!url)('the V1 schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 1', async () => {
+  it('is at Flyway version 3', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('1');
+    expect(rows[0]?.version).toBe('3');
   });
 
-  it('has the seven tables and nothing else', async () => {
+  it('has the eight tables and nothing else', async () => {
     const { rows } = await db.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1",
     );
@@ -301,6 +302,19 @@ describe.skipIf(!url)('the V1 schema', () => {
       [stranger, world.rows[0]!.id],
     );
     await db.query("INSERT INTO announcements (account_id, title) VALUES ($1, 'Hello')", [stranger]);
+    const pair = await db.query<{ id: string }>(
+      "INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'D') RETURNING id",
+      [stranger, story.rows[0]!.id],
+    );
+    const first = await db.query<{ id: string }>(
+      'SELECT id FROM characters WHERE story_id = $1 ORDER BY id',
+      [story.rows[0]!.id],
+    );
+    await db.query(
+      'INSERT INTO character_relationships (account_id, story_id, character_a, character_b) VALUES ($1, $2, $3, $4)',
+      [stranger, story.rows[0]!.id, first.rows[0]!.id, first.rows[1]!.id],
+    );
+    expect(pair.rowCount).toBe(1);
     const mine = await db.query<{ id: string }>(
       "INSERT INTO stories (account_id, title) VALUES ($1, 'Mine') RETURNING id",
       [LOCAL_ACCOUNT],
@@ -316,6 +330,122 @@ describe.skipIf(!url)('the V1 schema', () => {
     }
     const still = await db.query('SELECT 1 FROM stories WHERE id = $1', [mine.rows[0]!.id]);
     expect(still.rowCount).toBe(1);
+  });
+
+  it('V2: a story can be archived, is on the shelf by default, and the shelf has its own index', async () => {
+    const { rows } = await db.query<{
+      data_type: string;
+      is_nullable: string;
+      column_default: string | null;
+    }>(
+      `SELECT data_type, is_nullable, column_default FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'stories' AND column_name = 'archived_at'`,
+    );
+    expect(rows[0]).toEqual({
+      data_type: 'timestamp with time zone',
+      is_nullable: 'YES',
+      column_default: null,
+    });
+
+    const story = await db.query<{ archived_at: Date | null }>(
+      "INSERT INTO stories (account_id, title) VALUES ($1, 'Shelved?') RETURNING archived_at",
+      [LOCAL_ACCOUNT],
+    );
+    expect(story.rows[0]).toEqual({ archived_at: null });
+
+    const idx = await db.query<{ indexdef: string }>(
+      "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'stories_shelf_idx'",
+    );
+    expect(idx.rows[0]?.indexdef).toMatch(/\(account_id, updated_at DESC\) WHERE \(archived_at IS NULL\)/);
+  });
+
+  describe('V3: character relationships', () => {
+    /** A story of the local writer's with two characters, ids in canonical order. */
+    async function cast(accountId = LOCAL_ACCOUNT) {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [accountId],
+      );
+      const storyId = story.rows[0]!.id;
+      await db.query(
+        "INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'A'), ($1, $2, 'B')",
+        [accountId, storyId],
+      );
+      const { rows } = await db.query<{ id: string }>(
+        'SELECT id FROM characters WHERE story_id = $1 ORDER BY id',
+        [storyId],
+      );
+      return { storyId, a: rows[0]!.id, b: rows[1]!.id };
+    }
+    const insert =
+      'INSERT INTO character_relationships (account_id, story_id, character_a, character_b, kind, note) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, kind, note';
+
+    it('links a pair once, in canonical order, with a kind from the list and a bounded note', async () => {
+      const { storyId, a, b } = await cast();
+      const { rows } = await db.query<{ kind: string; note: string }>(insert, [
+        LOCAL_ACCOUNT,
+        storyId,
+        a,
+        b,
+        'rival',
+        'Since the orchard.',
+      ]);
+      expect(rows[0]).toMatchObject({ kind: 'rival', note: 'Since the orchard.' });
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, a, b, 'friend', ''], /unique|duplicate/i);
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, b, a, 'friend', ''], /check/i);
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, a, a, 'friend', ''], /check/i);
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, a, b, 'nemesis', ''], /check/i);
+      await rejects(insert, [LOCAL_ACCOUNT, storyId, a, b, 'other', 'x'.repeat(5001)], /check/i);
+      const another = await cast();
+      const defaults = await db.query<{ kind: string; note: string }>(
+        'INSERT INTO character_relationships (account_id, story_id, character_a, character_b) VALUES ($1, $2, $3, $4) RETURNING kind, note',
+        [LOCAL_ACCOUNT, another.storyId, another.a, another.b],
+      );
+      expect(defaults.rows[0]).toEqual({ kind: 'other', note: '' });
+    });
+
+    it('keeps both characters in the same story and the same account', async () => {
+      const mine = await cast();
+      const elsewhere = await cast();
+      await rejects(
+        insert,
+        [LOCAL_ACCOUNT, mine.storyId, ...[mine.a, elsewhere.a].sort(), 'ally', ''],
+        /foreign key/i,
+      );
+      await rejects(insert, [LOCAL_ACCOUNT, elsewhere.storyId, mine.a, mine.b, 'ally', ''], /foreign key/i);
+      const theirs = await cast(await other());
+      await rejects(insert, [LOCAL_ACCOUNT, theirs.storyId, theirs.a, theirs.b, 'ally', ''], /foreign key/i);
+      await rejects(
+        insert,
+        [LOCAL_ACCOUNT, mine.storyId, ...[mine.a, theirs.a].sort(), 'ally', ''],
+        /foreign key/i,
+      );
+    });
+
+    it('goes when either character goes, and when the story goes', async () => {
+      const one = await cast();
+      const two = await cast();
+      await db.query(insert, [LOCAL_ACCOUNT, one.storyId, one.a, one.b, 'family', '']);
+      await db.query(insert, [LOCAL_ACCOUNT, two.storyId, two.a, two.b, 'family', '']);
+      await db.query('DELETE FROM characters WHERE id = $1', [one.b]);
+      const afterCharacter = await db.query('SELECT 1 FROM character_relationships WHERE story_id = $1', [
+        one.storyId,
+      ]);
+      expect(afterCharacter.rowCount).toBe(0);
+      await db.query('DELETE FROM stories WHERE id = $1', [two.storyId]);
+      const afterStory = await db.query('SELECT 1 FROM character_relationships WHERE story_id = $1', [
+        two.storyId,
+      ]);
+      expect(afterStory.rowCount).toBe(0);
+    });
+
+    it('gave characters the composite unique key the relationship keys point at', async () => {
+      const { rows } = await db.query<{ constraint_name: string }>(
+        `SELECT constraint_name FROM information_schema.table_constraints
+          WHERE table_name = 'characters' AND constraint_type = 'UNIQUE' ORDER BY 1`,
+      );
+      expect(rows.map((r) => r.constraint_name)).toContain('characters_id_story_account_key');
+    });
   });
 
   it('indexes every foreign key column', async () => {

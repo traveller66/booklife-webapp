@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { applySecurityHeaders } from './security-headers';
 
 /**
- * The only two shapes the API answers with. Every route builds its response
- * here, so every response carries the security headers and no error ever
- * leaks an internal message in production.
+ * The only shapes the API answers with: JSON, an empty 204, or a problem.
+ * Every route builds its response here, so every response carries the
+ * security headers and no error ever leaks an internal message in production.
  */
 
 export function ok<T>(
@@ -14,6 +14,13 @@ export function ok<T>(
   const response = NextResponse.json(body, { status: init.status ?? 200 });
   applySecurityHeaders(response.headers);
   for (const [name, value] of Object.entries(init.headers ?? {})) response.headers.set(name, value);
+  return response;
+}
+
+/** An empty 204, for a delete that worked. Still carries every security header. */
+export function noContent(): NextResponse {
+  const response = new NextResponse(null, { status: 204 });
+  applySecurityHeaders(response.headers);
   return response;
 }
 

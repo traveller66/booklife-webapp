@@ -1,6 +1,6 @@
 # How BookLife is put together
 
-Present tense: this describes the repo as it stands today (2026-10-03). When
+Present tense: this describes the repo as it stands today (2026-10-04). When
 it stops being true, fix it here and log the change in
 [decision-log.md](decision-log.md). The step-by-step story of how it got this
 way, with diagrams, is [build-log.md](build-log.md).
@@ -33,14 +33,16 @@ browser → /api/health
         → vite dev proxy (dev only; same origin in production via a rewrite)
         → backend/src/proxy.ts            rate limit, CORS, security headers, before every /api request
         → src/app/api/.../route.ts        HTTP only: parse, guards, status codes, no logic
-        → features/<name>/*.service.ts    the actual work (none yet: phase 2)
+        → features/<name>/*.service.ts    the actual work (stories first; phase 2)
         → features/<name>/*.repository.ts SQL, parameterised, one place per feature
         → db/pool.ts                      one shared pg Pool on globalThis
 ```
 
 The layering is the part worth keeping. A route handler reads the request,
-runs the guards, picks a status code and formats the answer; it holds no
-business logic. A service does the work and knows nothing about HTTP. A
+runs the guards (`http/write-guards.ts` for anything that changes data),
+asks `auth/current-account.ts` whose request it is, calls the service, and
+maps the result or the typed error (`http/feature-errors.ts`) to a status;
+it holds no business logic. A service does the work and knows nothing about HTTP. A
 repository is the only place SQL lives. That is why every layer is tested
 on its own: routes with a `Request` and a faked service, services with a
 faked repository, repositories against a real Postgres.
@@ -90,13 +92,32 @@ faked repository, repositories against a real Postgres.
 
 ## Feature folders
 
-`backend/src/server/features/<name>/`: none exist yet. The contract for
-them, and the planned list, is in
+`backend/src/server/features/<name>/`: `stories` (step 12) is the pattern
+the rest copy; `characters` (step 13a) is the first feature nested under
+another, and its parent is checked by the database (the composite foreign
+key), not by a query before every write. Every feature's error extends
+`features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
+
+## The website talks to the API
+
+From step 12 the website makes requests, through one door:
+`frontend/src/lib/api.ts`. It only ever calls relative `/api/...` addresses
+on the site's own origin (the Vite dev server forwards them to the backend;
+a Vercel rewrite will, at go-live), sends `credentials: 'same-origin'`, and
+treats an answer that is not JSON as "no backend here" (a static host serves
+`index.html` for every path), so the live site shows a calm "out of reach"
+notice instead of an error. Two tests in `src/test/security.test.ts` hold
+this: `fetch` appears in that file only, and every address is `/api/...`.
 
 ## The database today
 
-Seven tables from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Eight tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
-`announcements`. The diagram and every constraint are in
-[build-log.md, step 6](build-log.md#step-6--database-migration-v1).
+`announcements`. V2 added `stories.archived_at` (a story can be put away
+without losing its status). V3 added `character_relationships`: one row per
+pair of characters in canonical order, a kind from a checked list and a note,
+both characters referenced together with the story and the account. The diagram and every constraint are in
+[build-log.md, step 6](build-log.md#step-6--database-migration-v1) and
+[step 12](build-log.md#step-12--my-stories-the-first-tool) and
+[step 13b](build-log.md#step-13b--the-relationship-map).

@@ -1,0 +1,151 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { stories as copy } from '../content/site';
+import { fakeApi, makeStory, type FakeApi } from '../test/fake-api';
+import { renderAt } from '../test/render';
+
+describe('StoryPage', () => {
+  let api: FakeApi;
+
+  afterEach(() => {
+    api?.restore();
+  });
+
+  const open = async (overrides: Partial<ReturnType<typeof makeStory>> = {}) => {
+    const story = makeStory({ title: 'The Mossy Glade', synopsis: 'A pixie clears the mist.', ...overrides });
+    api = fakeApi([story]);
+    const rendered = renderAt(`/stories/${story.id}`);
+    await screen.findByRole('heading', { level: 1, name: story.title });
+    // The cast and its map load after the story; wait for them so later calls are predictable.
+    await screen.findByText('A map needs two characters', { exact: false });
+    return { story, ...rendered };
+  };
+
+  it('opens the story with its fields filled in', async () => {
+    const { story } = await open({ kind: 'childrens_book', status: 'drafting' });
+    expect(screen.getByLabelText(copy.story.titleLabel)).toHaveValue('The Mossy Glade');
+    expect(screen.getByLabelText(copy.story.kindLabel)).toHaveValue('childrens_book');
+    expect(screen.getByLabelText(copy.story.statusLabel)).toHaveValue('drafting');
+    expect(screen.getByLabelText(copy.story.synopsisLabel)).toHaveValue('A pixie clears the mist.');
+    expect(screen.getByRole('link', { name: copy.story.back })).toHaveAttribute('href', '/stories');
+    expect(api.calls[0]).toEqual({ method: 'GET', url: `/api/stories/${story.id}` });
+  });
+
+  it('saves only what changed, and says so', async () => {
+    const { story } = await open();
+    fireEvent.change(screen.getByLabelText(copy.story.titleLabel), {
+      target: { value: '  Mist and Light ' },
+    });
+    fireEvent.change(screen.getByLabelText(copy.story.statusLabel), { target: { value: 'revising' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
+    await screen.findByRole('heading', { level: 1, name: 'Mist and Light' });
+    expect(screen.getByRole('status')).toHaveTextContent(copy.story.saved);
+    expect(api.calls.at(-1)).toEqual({
+      method: 'PATCH',
+      url: `/api/stories/${story.id}`,
+      body: { title: 'Mist and Light', status: 'revising' },
+    });
+  });
+
+  it('says when nothing changed, without calling the server', async () => {
+    await open();
+    const before = api.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(copy.story.nothingToSave));
+    expect(api.calls).toHaveLength(before);
+  });
+
+  it('refuses an emptied title locally, and shows the server’s issues otherwise', async () => {
+    await open();
+    fireEvent.change(screen.getByLabelText(copy.story.titleLabel), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('A story needs a title.');
+    expect(api.calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
+
+    api.fail({
+      status: 400,
+      body: { error: 'Refused.', issues: [{ path: 'synopsis', message: 'Too long.' }] },
+    });
+    fireEvent.change(screen.getByLabelText(copy.story.titleLabel), { target: { value: 'Fine' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too long.'));
+  });
+
+  it('puts the story away and brings it back', async () => {
+    const { story } = await open();
+    fireEvent.click(screen.getByRole('button', { name: copy.story.archive }));
+    expect(await screen.findByRole('button', { name: copy.story.unarchive })).toBeInTheDocument();
+    expect(screen.getByText(copy.story.archivedNote)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(copy.story.saved);
+    expect(screen.getByText(copy.putAway)).toBeInTheDocument();
+    expect(api.calls.at(-1)).toEqual({
+      method: 'PATCH',
+      url: `/api/stories/${story.id}`,
+      body: { archived: true },
+    });
+    fireEvent.click(screen.getByRole('button', { name: copy.story.unarchive }));
+    expect(await screen.findByRole('button', { name: copy.story.archive })).toBeInTheDocument();
+    expect(api.calls.at(-1)).toEqual({
+      method: 'PATCH',
+      url: `/api/stories/${story.id}`,
+      body: { archived: false },
+    });
+  });
+
+  it('asks before deleting, can be talked out of it, and goes back to the shelf after', async () => {
+    const { story, router } = await open();
+    fireEvent.click(screen.getByRole('button', { name: copy.story.delete }));
+    const dialog = screen.getByRole('dialog', { name: copy.story.confirm.heading });
+    expect(dialog).toHaveAttribute('open');
+    fireEvent.click(screen.getByRole('button', { name: copy.story.confirm.cancel }));
+    expect(dialog).not.toHaveAttribute('open');
+    expect(api.calls.filter((c) => c.method === 'DELETE')).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole('button', { name: copy.story.delete }));
+    fireEvent.click(screen.getByRole('button', { name: copy.story.confirm.confirm }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/stories'));
+    expect(api.calls.at(-1)).toEqual({ method: 'DELETE', url: `/api/stories/${story.id}` });
+    expect(api.stories).toEqual([]);
+  });
+
+  it('shows the problem when a delete fails, and stays on the page', async () => {
+    const { router } = await open();
+    api.fail({ status: 500, body: { error: 'Could not delete the story.' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.story.delete }));
+    fireEvent.click(screen.getByRole('button', { name: copy.story.confirm.confirm }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete the story.');
+    expect(router.state.location.pathname).not.toBe('/stories');
+  });
+
+  it('shows the story’s cast below the story, once the story has loaded', async () => {
+    const { story } = await open();
+    expect(await screen.findByRole('heading', { level: 2, name: 'The cast' })).toBeInTheDocument();
+    expect(await screen.findByText('No one yet.', { exact: false })).toBeInTheDocument();
+    expect(api.calls).toEqual([
+      { method: 'GET', url: `/api/stories/${story.id}` },
+      { method: 'GET', url: `/api/stories/${story.id}/characters` },
+      { method: 'GET', url: `/api/stories/${story.id}/relationships` },
+    ]);
+  });
+
+  it('says plainly when there is no story at the address', async () => {
+    api = fakeApi([]);
+    renderAt('/stories/00000000-0000-4000-8000-999999999999');
+    expect(await screen.findByRole('heading', { level: 1, name: copy.story.notFound })).toBeInTheDocument();
+    const back = screen.getAllByRole('link', { name: copy.story.back });
+    expect(back.length).toBeGreaterThanOrEqual(1);
+    for (const link of back) expect(link).toHaveAttribute('href', '/stories');
+  });
+
+  it('shows the out-of-reach notice when no backend answers, and the server’s message on other failures', async () => {
+    api = fakeApi([]);
+    api.fail('unreachable');
+    renderAt('/stories/00000000-0000-4000-8000-000000000001');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: copy.unreachable.heading }),
+    ).toBeInTheDocument();
+    api.fail({ status: 500, body: { error: 'Could not read the story.' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.unreachable.retry }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not read the story.');
+  });
+});

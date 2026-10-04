@@ -7,11 +7,14 @@
 # caught up with ESLint 10). Majors are done by hand, one at a time, when
 # the ecosystem around them is ready: `npm outdated` in each folder lists
 # them. Security updates still arrive as soon as an advisory is published.
-# Every PR runs the full CI.
+# Every PR runs the full CI, and every PR targets dev: main is the release
+# branch and only ever receives dev (the first PR without target-branch went
+# to main, the default branch, and had to be merged back into dev by hand).
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /frontend
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
@@ -24,6 +27,7 @@ updates:
         update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /backend
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
@@ -36,6 +40,7 @@ updates:
         update-types: ['version-update:semver-major']
   - package-ecosystem: npm
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday
@@ -48,6 +53,7 @@ updates:
         update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
     schedule:
       interval: weekly
       day: monday

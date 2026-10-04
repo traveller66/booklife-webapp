@@ -163,6 +163,53 @@ ol {
   box-shadow: var(--shadow);
 }
 
+/* Forms: a label above its control, controls at a comfortable touch size. */
+.field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.field > label {
+  font-weight: 700;
+  color: var(--blue-800);
+}
+
+.hint {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55em 0.85em;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.input:hover {
+  border-color: var(--blue-500);
+}
+
+textarea.input {
+  min-height: 9rem;
+  resize: vertical;
+}
+
+/* A line of feedback the reader needs to notice: a refusal or a problem. */
+.alert {
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--petal-deep);
+  background: #fff3f6;
+  color: #8a1f3a; /* 7:1 on the pink */
+  font-weight: 600;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -206,6 +253,24 @@ ol {
 .btn-secondary:hover {
   background: var(--sky-50);
   color: var(--blue-800);
+}
+
+/* The one button that destroys something. Quiet until hovered, so nothing on
+   the page shouts; the confirmation dialog does the warning. */
+.btn-danger {
+  background: var(--paper);
+  color: #8a1f3a;
+  border-color: var(--petal-deep);
+}
+
+.btn-danger:hover {
+  background: #fff3f6;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+  transform: none;
 }
 
 .visually-hidden {

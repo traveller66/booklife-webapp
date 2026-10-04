@@ -137,9 +137,27 @@ describe('the source', () => {
     }
   });
 
-  it('makes no network calls in phase 1', () => {
+  // Phase 1 forbade network calls altogether. Phase 2 (My Stories) retired
+  // that rule on purpose and replaced it with these two: one door, and it
+  // only opens onto the site's own API.
+  it('talks to the network from one file only, lib/api.ts', () => {
+    const others = sources.filter((f) => !/\.test\.tsx?$/.test(f) && !/[\\/]lib[\\/]api\.ts$/.test(f));
+    expect(others.length).toBeGreaterThan(10);
+    for (const file of others) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket\(|sendBeacon/);
+    }
+  });
+
+  it('and that file only ever calls relative /api/ addresses on the site itself', () => {
+    const api = readFileSync(join(root, 'src', 'lib', 'api.ts'), 'utf8');
+    expect(api).toMatch(/\bfetch\(/);
+    expect(api).not.toMatch(/https?:\/\//);
+    expect(api).toMatch(/startsWith\('\/api\/'\)/);
+    expect(api).toMatch(/credentials: 'same-origin'/);
     for (const file of sources.filter((f) => !/\.test\.tsx?$/.test(f))) {
-      expect(readFileSync(file, 'utf8'), file).not.toMatch(/\bfetch\(|XMLHttpRequest|WebSocket\(/);
+      for (const match of readFileSync(file, 'utf8').matchAll(/\bapi(?:<[^>]*>)?\(\s*([`'"])([^`'"]*)\1/g)) {
+        expect(match[2], `${file}: ${match[0]}`).toMatch(/^\/api\//);
+      }
     }
   });
 });

@@ -76,7 +76,7 @@ export const tools: Tool[] = [
       'Snapshots of earlier drafts, so revising is never scary',
     ],
     stage: 'drafting',
-    status: 'coming-soon',
+    status: 'live',
   },
   {
     slug: 'characters',
@@ -92,7 +92,7 @@ export const tools: Tool[] = [
       'Cross-references so a detail changed once is right everywhere',
     ],
     stage: 'planning',
-    status: 'coming-soon',
+    status: 'live',
   },
   {
     slug: 'art',
@@ -163,6 +163,195 @@ export const tools: Tool[] = [
 export function findTool(slug: string): Tool | undefined {
   return tools.find((tool) => tool.slug === slug);
 }
+
+/* ------------------------------------------------------------------ My Stories (live) */
+
+/** The kinds of story the shelf holds, and what each is called. Keys match the API. */
+export const storyKinds = {
+  novel: 'Novel',
+  childrens_book: 'Children’s book',
+  short_story: 'Short story',
+  other: 'Other',
+} as const;
+
+/** Where a story stands. Keys match the API. */
+export const storyStatuses = {
+  idea: 'Idea',
+  drafting: 'Drafting',
+  revising: 'Revising',
+  finished: 'Finished',
+} as const;
+
+/** Every word on the My Stories pages. */
+export const stories = {
+  eyebrow: 'My Stories',
+  heading: 'The shelf',
+  intro:
+    'Every story you have, newest edit first. Start a new one, or open one and pick up where you left off.',
+  newStory: {
+    heading: 'Start a new story',
+    titleLabel: 'Title',
+    titleHint: 'A working title is fine. You can change it any time.',
+    kindLabel: 'What kind of story is it?',
+    submit: 'Add to the shelf',
+    saving: 'Adding…',
+  },
+  views: { shelf: 'On the shelf', archived: 'Put away' },
+  empty: {
+    shelf: 'The shelf is empty. Start a story above and it will appear here.',
+    archived: 'Nothing has been put away.',
+  },
+  loading: 'Fetching the shelf…',
+  edited: 'Edited',
+  putAway: 'Put away',
+  unreachable: {
+    heading: 'The workshop is out of reach',
+    text: 'BookLife could not reach the place your stories are kept. If you run BookLife on your own computer, start the backend and the database and try again. On the public website, stories arrive when the backend goes online.',
+    retry: 'Try again',
+  },
+  story: {
+    back: 'The shelf',
+    loading: 'Opening the story…',
+    notFound: 'There is no story at this address. It may have been deleted.',
+    titleLabel: 'Title',
+    kindLabel: 'Kind',
+    statusLabel: 'Status',
+    synopsisLabel: 'Synopsis',
+    synopsisHint: 'What the story is about, in as many or as few words as you like.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    archive: 'Put this story away',
+    unarchive: 'Back on the shelf',
+    archivedNote: 'This story is put away: kept, but off the shelf.',
+    delete: 'Delete this story',
+    confirm: {
+      heading: 'Delete this story for good?',
+      text: 'This removes the story and everything kept with it. If you only want it out of the way, put it away instead; that keeps it.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+  },
+};
+
+/* ------------------------------------------------------------------ Characters (live) */
+
+/** The part a character plays. Keys match the API. */
+export const characterRoles = {
+  protagonist: 'Protagonist',
+  antagonist: 'Antagonist',
+  supporting: 'Supporting',
+  minor: 'Minor',
+} as const;
+
+/** Every word on the Characters pages: the cast on a story page, a profile, and the way in. */
+export const characters = {
+  eyebrow: 'Characters',
+  /** The cast section on a story page. */
+  cast: {
+    heading: 'The cast',
+    intro: 'Who is in this story. Open a profile, or add someone new.',
+    loading: 'Gathering the cast…',
+    empty: 'No one yet. Add the first character below.',
+    add: {
+      heading: 'Add a character',
+      nameLabel: 'Name',
+      nameHint: 'A first name or a nickname is fine. You can change it any time.',
+      roleLabel: 'Role',
+      submit: 'Add to the cast',
+      saving: 'Adding…',
+    },
+  },
+  /** /characters: the way in, since every character belongs to a story. */
+  pick: {
+    heading: 'Whose story?',
+    intro: 'Characters live with their story. Open one to meet its cast, or to add someone new.',
+    loading: 'Fetching the shelf…',
+    empty: 'There are no stories yet. Start one on the shelf, and its cast can gather there.',
+    toShelf: 'Go to the shelf',
+  },
+  /** /stories/:id/characters/:characterId: one profile. */
+  profile: {
+    back: 'The story',
+    loading: 'Opening the profile…',
+    notFound: 'There is no character at this address. They may have been deleted.',
+    nameLabel: 'Name',
+    roleLabel: 'Role',
+    traitsLabel: 'Traits',
+    traitsHint: 'What they are like: habits, manner, the small tells.',
+    backstoryLabel: 'Backstory',
+    backstoryHint: 'Where they come from, and what happened before page one.',
+    arcLabel: 'Arc',
+    arcHint: 'How they change across the story, or refuse to.',
+    notesLabel: 'Notes',
+    notesHint: 'Anything else: voice, appearance, loose ends.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    delete: 'Delete this character',
+    confirm: {
+      heading: 'Delete this character for good?',
+      text: 'This removes the profile. The story keeps everything else.',
+      cancel: 'Keep them',
+      confirm: 'Delete them',
+      deleting: 'Deleting…',
+    },
+  },
+};
+
+/* ------------------------------------------------------------------ Relationships (live) */
+
+/** The kinds of tie between two characters. Keys match the API; the list is symmetric. */
+export const relationshipKinds = {
+  family: 'Family',
+  friend: 'Friend',
+  ally: 'Ally',
+  rival: 'Rival',
+  enemy: 'Enemy',
+  lover: 'Lover',
+  mentor: 'Mentor',
+  colleague: 'Colleague',
+  other: 'Other',
+} as const;
+
+/** Every word on the relationship map (story page) and the ties on a profile. */
+export const relationships = {
+  /** The map, under the cast on a story page. */
+  map: {
+    heading: 'The relationship map',
+    intro: 'Who matters to whom. Open a profile to tie two characters together.',
+    loading: 'Tracing the ties…',
+    needTwo: 'A map needs two characters. Add another above.',
+    empty: 'No ties yet. Open a profile to link two characters.',
+    listLabel: 'Every tie, in words',
+  },
+  /** The ties on a profile. */
+  profile: {
+    heading: 'Relationships',
+    intro: 'Who this character is tied to. A tie is shared: it shows on both profiles.',
+    loading: 'Tracing the ties…',
+    empty: 'No ties yet.',
+    alone: 'Add another character to the cast first; a tie needs two.',
+    everyone: 'Tied to everyone in the cast already.',
+    tieWith: 'Tie with',
+    kindLabel: 'Kind',
+    noteLabel: 'Note',
+    save: 'Save',
+    saving: 'Saving…',
+    remove: 'Remove',
+    removing: 'Removing…',
+    add: {
+      heading: 'Tie to someone',
+      withLabel: 'With',
+      noteHint: 'Optional. For a one-way tie such as a mentor, say which way.',
+      submit: 'Add the tie',
+      saving: 'Adding…',
+    },
+  },
+};
 
 /* ------------------------------------------------------------------ roadmap */
 

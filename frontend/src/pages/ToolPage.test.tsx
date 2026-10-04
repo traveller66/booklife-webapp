@@ -4,8 +4,12 @@ import { site, stageNames, tools } from '../content/site';
 import { renderAt } from '../test/render';
 
 describe('ToolPage', () => {
-  it('gives every tool a page with its stage, name, tagline, summary and features', () => {
-    for (const tool of tools) {
+  // Live tools have pages of their own (StoriesPage, ...); the placeholder is for the rest.
+  const placeholders = tools.filter((tool) => tool.status !== 'live');
+
+  it('gives every unbuilt tool a page with its stage, name, tagline, summary and features', () => {
+    expect(placeholders.length).toBeGreaterThan(0);
+    for (const tool of placeholders) {
       const { unmount } = renderAt(`/${tool.slug}`);
       expect(screen.getByRole('heading', { level: 1, name: tool.name })).toBeInTheDocument();
       expect(screen.getByText(stageNames[tool.stage])).toBeInTheDocument();
@@ -28,7 +32,7 @@ describe('ToolPage', () => {
   });
 
   it('shows Not Found for a slug that is not a tool, including lookalikes and path tricks', () => {
-    for (const path of ['/no-such-tool', '/Stories', '/stories%2F..', '/__proto__', '/constructor']) {
+    for (const path of ['/no-such-tool', '/Goals', '/goals%2F..', '/__proto__', '/constructor']) {
       const { unmount } = renderAt(path);
       expect(screen.getByRole('heading', { level: 1, name: /fluttered off/i }), path).toBeInTheDocument();
       unmount();

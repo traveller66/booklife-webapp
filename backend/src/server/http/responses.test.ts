@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ok, problem, publicMessage } from './responses';
+import { noContent, ok, problem, publicMessage } from './responses';
 import { SECURITY_HEADERS } from './security-headers';
 
 describe('ok', () => {
@@ -16,6 +16,16 @@ describe('ok', () => {
     const response = ok({ made: true }, { status: 201, headers: { Location: '/api/stories/1' } });
     expect(response.status).toBe(201);
     expect(response.headers.get('Location')).toBe('/api/stories/1');
+  });
+});
+
+describe('noContent', () => {
+  it('answers 204 with no body and every security header', async () => {
+    const response = noContent();
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe('');
+    for (const [name, value] of Object.entries(SECURITY_HEADERS))
+      expect(response.headers.get(name)).toBe(value);
   });
 });
 

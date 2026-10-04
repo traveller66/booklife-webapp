@@ -32,7 +32,10 @@ concurrency:
 # The jobs only read: they can't push, comment or change settings.
 # pull-requests: read is for gitleaks, which lists a pull request's commits
 # through the API on pull_request runs (without it every PR run of that job
-# fails with a 403, which is how Dependabot's first PRs went red).
+# fails with a 403). Runs that Dependabot triggers are the exception: GitHub
+# gives them a read-only token whatever is asked here, and that token cannot
+# list a PR's commits either, so the gitleaks step is skipped on those runs
+# (see the step). Every push to dev and main still scans the whole history.
 permissions:
   contents: read
   pull-requests: read
@@ -199,6 +202,10 @@ jobs:
         with:
           fetch-depth: 0 # gitleaks reads the whole history
       - name: Gitleaks (leaked keys and passwords, any commit)
+        # Not on Dependabot's own pull requests: their token cannot list the
+        # PR's commits (403 "Resource not accessible by integration"), and a
+        # version bump has nothing to leak that the push scan would not see.
+        if: github.event_name != 'pull_request' || github.actor != 'dependabot[bot]'
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

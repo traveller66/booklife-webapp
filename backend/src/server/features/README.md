@@ -11,9 +11,12 @@ rule between them is strict so that every layer can be tested on its own:
 | `README.md`            | what the feature is for, and its status                                                            |                                                   |
 
 The route handlers live in `src/app/api/<name>/route.ts` and do HTTP only:
-read the request, run the guards (`src/server/http/guards.ts`), call the
-service, map its result or typed error to a response from
-`src/server/http/responses.ts`.
+read the request, run the guards (`src/server/http/write-guards.ts` wraps the
+three in `guards.ts` for any write), take the account from
+`src/server/auth/current-account.ts`, call the service, and map its result
+or typed error (`src/server/http/feature-errors.ts`) to a response from
+`src/server/http/responses.ts`. Services are async throughout, so a refusal
+is always a rejection.
 
 Every table carries `account_id`. Phase 1 has one account; every repository
 still takes it as a parameter so sign-in can be added later without touching
@@ -21,14 +24,17 @@ the SQL.
 
 ## Planned folders
 
-Phase 2, in roughly this order. None exist yet; this list is so the layout
-is agreed before the first one lands.
+Phase 2, in roughly this order. `stories` (step 12), `characters`
+(step 13a) and `relationships` (step 13b) exist; `stories` is the pattern and `characters` shows how a
+feature nests under another. Every feature's error extends
+`feature-error.ts` in this folder, so the route layer handles them all alike.
 
 | Folder          | Tables                               | Routes                                                       |
 | --------------- | ------------------------------------ | ------------------------------------------------------------ |
 | `accounts`      | `accounts`                           | the single local account now; sign-in later                  |
-| `stories`       | `stories`                            | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id` |
-| `characters`    | `characters`                         | nested under a story                                         |
+| `stories` ✅    | `stories`                            | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id` |
+| `characters` ✅ | `characters`                         | `GET/POST /api/stories/:id/characters`, `GET/PATCH/DELETE /api/characters/:id` |
+| `relationships` ✅ | `character_relationships` | `GET/POST /api/stories/:id/relationships`, `GET/PATCH/DELETE /api/relationships/:id` |
 | `settings`      | `story_settings` (places and worlds) | nested under a story                                         |
 | `art`           | `art_assets`                         | upload and list, per story                                   |
 | `announcements` | `announcements`                      | `GET /api/announcements`, write routes for the owner         |

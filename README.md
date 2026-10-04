@@ -13,7 +13,7 @@ host. BookLife never calls a paid or closed-source AI service while it runs.
 | Phase | What | Status |
 | --- | --- | --- |
 | **1** | Polished static website, API skeleton with a health check, Postgres with the first tables | ✅ done; the site is live |
-| **2** | The writing tools: stories, characters, worldbuilding, goals, notebook, rhyme helper, and more | later |
+| **2** | The writing tools: stories, characters, worldbuilding, goals, notebook, rhyme helper, and more | 🚧 in progress: My Stories works locally |
 | **3** | Hosting on a domain, sign-in, more than one writer | later |
 
 ## What's in this repo

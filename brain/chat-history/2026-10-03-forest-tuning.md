@@ -41,15 +41,13 @@ wife were looking at the dev server and asking for changes one at a time.
 
 - Firefox and Safari with the animated mask content (Chromium only).
 - A real phone with the pixies spread out.
-- The deployed site after this merge: Rick restarted before it could be
-  checked from outside. First thing next session: open
-  https://booklife-webapp.vercel.app and run
-  `E2E_BASE_URL=https://booklife-webapp.vercel.app npx playwright test`
-  from `frontend/`.
+- ~~The deployed site after this merge.~~ Rick opened
+  https://booklife-webapp.vercel.app after the `main` push and said it is
+  good. The Playwright journeys against the live address were not re-run.
 
 ## Open / next
 
-1. Check the live site (above).
+1. ~~Check the live site.~~ Rick did.
 2. **Phase 2 starts: My Stories.** `brain/docs/end-to-end-process.md`
    step 12 and `backend/src/server/features/README.md` have the contract.
    Rick said: "save as I am going to restart and then we will start phase

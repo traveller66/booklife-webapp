@@ -168,3 +168,15 @@ the actions used by the workflows does, grouped weekly so Monday brings one
 PR per folder rather than ten. Security updates arrive as soon as an
 advisory is published. Each PR runs the full CI, so merging one is safe
 when it's green.
+
+Two things learned from its first PRs (2026-10-04):
+
+- **Every PR targets `dev`** (`target-branch: dev`). Without it Dependabot
+  opens PRs against the default branch, `main`, which is the release branch;
+  the one PR merged that way had to be merged back into `dev` by hand.
+- **The gitleaks step is skipped on Dependabot's own PRs.** GitHub gives
+  runs that Dependabot triggers a read-only token whatever `permissions:`
+  asks, and that token cannot list the PR's commits, so gitleaks failed
+  every such run with a 403 ("Resource not accessible by integration").
+  Every push to `dev` and `main` still scans the whole history, so a merged
+  bump is scanned moments later.
