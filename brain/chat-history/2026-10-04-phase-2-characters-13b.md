@@ -60,29 +60,17 @@ the map only shows; the map is plain SVG from a pure layout.
 ## Open / next
 
 1. Watch CI for this push.
-2. **Dependabot** (Rick asked during this session which PRs matter). Open:
-   `actions/upload-artifact` 4 → 7 (#4, green: merge it) and
-   `gitleaks/gitleaks-action` 2 → 3 (#1, red in the "Secrets and code
-   scanning" job after 7 s). The v3 release changes only the Node runtime
-   (20 → 24; "no changes to inputs, outputs, or behavior"), so the bump is
-   wanted (Node 20 actions stop running on GitHub in September 2026), and
-   the red job is not caused by it: the phase 1 permission fix is on `main`
-   and `dev` and predates the PR. Rick pasted the job log: on the
-   `pull_request` run gitleaks calls `GET /repos/…/pulls/1/commits` and gets
-   403 "Resource not accessible by integration" (the API says it wants
-   `pull_requests=read`, which the workflow grants). That is GitHub's rule
-   for runs triggered by Dependabot: their token is read-only regardless of
-   `permissions:`, and in practice cannot list a PR's commits. Proposed
-   one-line fix in `ci.yml`: skip the gitleaks step when the actor is
-   `dependabot[bot]` on a pull request (every push to `dev` and `main`
-   still scans the whole history, so nothing a bump could add goes
-   unscanned). Not changed yet; Rick's call.
-   Two closed npm PRs (#2, #3) were the grouped majors that cannot install;
-   closing them was right. #5 (`eslint-plugin-react-refresh` 0.4 → 0.5) was
-   merged by Rick, into `main`, because Dependabot targets the default
-   branch: **`main` is now ahead of `dev` by that commit.** Proposed:
-   `target-branch: dev` in `dependabot.yml`, and `git merge main` into
-   `dev` once to pick the bump up.
+2. ~~**Dependabot.**~~ Settled at the end of the session, on Rick's "fix":
+   the gitleaks step now skips pull requests opened by Dependabot (their
+   read-only token cannot list the PR's commits, which is why #1 was red
+   whatever `permissions:` said), `dependabot.yml` targets `dev`, and
+   `main` (one Dependabot bump ahead after #5) was merged into `dev`.
+   Still to do on GitHub: merge #4 (`actions/upload-artifact` 4 → 7,
+   green) and #1 (`gitleaks/gitleaks-action` 2 → 3) once Dependabot has
+   rebased it onto the new workflow (comment `@dependabot rebase` on it,
+   or close it and let Monday's run reopen it against `dev`). The two
+   closed npm PRs were the grouped majors that cannot install; closing
+   them was right.
 3. **Step 14, Worldbuilding** (worlds and entries by kind, nested), or
    go-live (steps 18–20) whenever Rick wants the tools usable on the live
    site; then merge `dev` into `main`.

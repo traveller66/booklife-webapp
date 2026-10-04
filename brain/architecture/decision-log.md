@@ -290,3 +290,15 @@ the list under it carries the same facts for everyone. **Rejected:** a graph
 library (a dependency for one picture, and a layout nobody could test
 without a browser); the drawing as the accessible surface (SVG text is a
 poor screen-reader experience, and lines have no words).
+
+## 2026-10-04 · Dependabot targets `dev`, and gitleaks skips Dependabot's PRs
+
+Dependabot's PRs go to `dev` (`target-branch`), because `main` is the
+release branch and only ever receives `dev`; the first PR without it was
+merged into `main` and `main` had to be merged back. The gitleaks step runs
+on every push and on every pull request except Dependabot's own, where
+GitHub's read-only token cannot list the PR's commits and the job failed
+with a 403 whatever `permissions:` said. **Rejected:** a personal access
+token for that job (a long-lived secret to protect, for a scan the push
+run does anyway minutes later); dropping the PR scan altogether (a human's
+PR could still carry a leaked key).
