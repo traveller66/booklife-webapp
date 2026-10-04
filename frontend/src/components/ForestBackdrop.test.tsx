@@ -57,96 +57,89 @@ describe('ForestBackdrop', () => {
     for (const img of placeholders) expect(img.getAttribute('src')!.length).toBeLessThan(2000);
   });
 
-  it('lays the mist, pixie lights and butterflies over the photo, anchored to the bottom', () => {
+  it('lays the sunrise grade, the mist, the lights and the pixies over the photo, anchored to the bottom', () => {
     const { container } = render(<ForestBackdrop />);
     const svg = container.querySelector('svg')!;
     expect(svg).toHaveAttribute('viewBox', '0 0 1440 900');
     expect(svg).toHaveAttribute('preserveAspectRatio', 'xMidYMax slice');
-    expect(container.querySelectorAll('[class*="orb"]')).toHaveLength(17);
-    expect(container.querySelectorAll('[data-butterfly]')).toHaveLength(8);
+    expect(container.querySelectorAll('[class*="sunrise"]')).toHaveLength(1);
+    expect(container.querySelectorAll('[class*="wash"]')).toHaveLength(1);
     expect(container.querySelectorAll('rect[fill^="url("]')).toHaveLength(2);
+    expect(container.querySelectorAll('[class*="orb"]')).toHaveLength(26);
+    expect(container.querySelectorAll('[data-pixie]')).toHaveLength(3);
   });
 
-  it('always has at least three blue butterflies, in different shades, where phones can see them', () => {
-    // Rick: "make there always be at least 3 (different shades) blue butterflies".
+  it('spreads the pixies across the scene, keeping the blue one where phones can see it', () => {
     const { container } = render(<ForestBackdrop />);
-    const blues = [...container.querySelectorAll<SVGGElement>('[data-butterfly]')].filter((b) =>
-      ['morpho', 'azure', 'indigo'].includes(b.getAttribute('data-butterfly')!),
+    const pixies = [...container.querySelectorAll<SVGGElement>('[data-pixie]')];
+    expect(new Set(pixies.map((p) => p.getAttribute('data-pixie')))).toEqual(
+      new Set(['blue', 'gold', 'pink']),
     );
-    const inBand = blues.filter((b) => {
-      const x = Number(/translate\((-?[\d.]+)/.exec(b.getAttribute('transform')!)![1]);
-      return x >= 510 && x <= 930;
-    });
-    expect(new Set(inBand.map((b) => b.getAttribute('data-butterfly'))).size).toBeGreaterThanOrEqual(3);
-    // And the three shades really differ: their gradients start from different colours.
-    const innerStops = ['morpho', 'azure', 'indigo'].map((kind) =>
-      container.querySelector(`#bl-wing-${kind} stop`)!.getAttribute('stop-color'),
-    );
-    expect(new Set(innerStops).size).toBe(3);
-  });
-
-  it('gives the butterflies more than one species, heading and tempo, so none move alike', () => {
-    const { container } = render(<ForestBackdrop />);
-    const butterflies = [...container.querySelectorAll<SVGGElement>('[data-butterfly]')];
-    const kinds = new Set(butterflies.map((b) => b.getAttribute('data-butterfly')));
-    expect(kinds).toEqual(new Set(['morpho', 'azure', 'indigo', 'hazel', 'autumn', 'maple']));
-    const headings = butterflies.map((b) => /rotate\((-?[\d.]+)\)/.exec(b.getAttribute('transform')!)![1]);
-    expect(new Set(headings).size).toBe(butterflies.length);
-    const beats = butterflies.map((b) => b.getAttribute('class'));
-    expect(new Set(beats).size).toBe(butterflies.length);
-    for (const b of butterflies) {
-      expect(b.querySelectorAll('[data-wing]')).toHaveLength(2);
-      // Both wings use the species' own gradient.
-      const fills = new Set(
-        [...b.querySelectorAll('[data-wing] path[fill]')].map((p) => p.getAttribute('fill')),
-      );
-      expect(fills).toEqual(new Set([`url(#bl-wing-${b.getAttribute('data-butterfly')})`]));
+    const xOf = (p: Element) =>
+      Number(/translate\((-?[\d.]+)/.exec(p.querySelector('g')!.getAttribute('transform')!)![1]);
+    const xs = pixies.map(xOf);
+    expect(Math.min(...xs)).toBeLessThan(510);
+    expect(Math.max(...xs)).toBeGreaterThan(930);
+    const blue = xOf(pixies.find((p) => p.getAttribute('data-pixie') === 'blue')!);
+    expect(blue).toBeGreaterThanOrEqual(510);
+    expect(blue).toBeLessThanOrEqual(930);
+    // Each pixie is a glow, a core and three twirling sparkles.
+    for (const p of pixies) {
+      expect(p.querySelectorAll('circle')).toHaveLength(3);
+      expect(p.querySelectorAll('[class*="sparkle"]')).toHaveLength(3);
     }
   });
 
-  it('starts every animation at a random point, with a butterfly’s two wings sharing one', () => {
+  it('clears the mist around each pixie with a clearing that moves in step with it', () => {
+    const { container } = render(<ForestBackdrop />);
+    const misted = container.querySelector('g[mask="url(#bl-clearing)"]')!;
+    expect(misted).not.toBeNull();
+    expect(misted.querySelectorAll('ellipse, rect')).toHaveLength(3); // fog bank + two bands
+    const mask = container.querySelector('mask#bl-clearing')!;
+    expect(mask).toHaveAttribute('maskUnits', 'userSpaceOnUse');
+    const clearings = [...mask.querySelectorAll('[data-clearing]')];
+    expect(clearings).toHaveLength(3);
+    for (const clearing of clearings) {
+      const pixie = container.querySelector(`[data-pixie="${clearing.getAttribute('data-clearing')}"]`)!;
+      const [innerClearing, innerPixie] = [clearing.querySelector('g')!, pixie.querySelector('g')!];
+      // Same path, same place, same rhythm, same sync key: the fog opens where the pixie is.
+      expect(clearing.getAttribute('class')).toBe(pixie.getAttribute('class'));
+      expect(clearing.getAttribute('data-sync')).toBe(pixie.getAttribute('data-sync'));
+      expect(innerClearing.getAttribute('transform')).toBe(innerPixie.getAttribute('transform'));
+      expect(innerClearing.getAttribute('class')).toBe(innerPixie.getAttribute('class'));
+      expect(innerClearing.getAttribute('data-sync')).toBe(innerPixie.getAttribute('data-sync'));
+      expect(innerClearing.querySelector('circle')).toHaveAttribute('fill', 'url(#bl-clear)');
+    }
+  });
+
+  it('keeps most of the lights inside the band phones can see', () => {
+    const { container } = render(<ForestBackdrop />);
+    const xs = [...container.querySelectorAll('[class*="orb"]')].map((g) =>
+      Number(/translate\((-?[\d.]+)/.exec(g.getAttribute('transform') ?? '')![1]),
+    );
+    expect(xs.filter((x) => x >= 510 && x <= 930).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('starts every animation at a random point on mount, where the Web Animations API exists', () => {
     const { container } = render(<ForestBackdrop />);
     const svg = container.querySelector('svg')!;
-    // jsdom has no Web Animations API: fake just enough of it.
-    const fakes: Array<{ anim: Animation; target: Element }> = [];
+    const fakes: Array<{ currentTime: number }> = [];
     const makeAnimation = (target: Element, duration: number) => {
-      const anim = {
-        currentTime: 0,
-        effect: { target, getTiming: () => ({ duration }) },
-      } as unknown as Animation;
-      fakes.push({ anim, target });
-      return anim;
+      const anim = { currentTime: 0, effect: { target, getTiming: () => ({ duration }) } };
+      fakes.push(anim);
+      return anim as unknown as Animation;
     };
-    const wings = [...svg.querySelectorAll('[data-wing]')].map((w) => makeAnimation(w, 1000));
-    const others = [...svg.querySelectorAll('[class*="orb"]')].map((o) => makeAnimation(o, 500));
-    const all = [...wings, ...others];
-    const within = (root: Element) =>
-      fakes.filter((f) => root === f.target || root.contains(f.target)).map((f) => f.anim);
+    const all = [...svg.querySelectorAll('[class*="orb"], [data-pixie]')].map((el) =>
+      makeAnimation(el, 1000),
+    );
     Object.defineProperty(svg, 'getAnimations', { value: () => all, configurable: true });
-    for (const b of svg.querySelectorAll('[data-butterfly]')) {
-      Object.defineProperty(b, 'getAnimations', { value: () => within(b), configurable: true });
-    }
-
-    const draws = [
-      0.25, 0.5, 0.75, 0.1, 0.9, 0.3, 0.6, 0.2, 0.4, 0.8, 0.05, 0.95, 0.35, 0.65, 0.15, 0.85, 0.45, 0.55, 0.7,
-      0.3, 0.1, 0.9, 0.2,
-    ];
     let i = 0;
-    scatterAnimationPhases(svg, () => draws[i++ % draws.length]);
-
-    // Each butterfly's two wings got the same offset, scaled to the wing beat's duration.
-    for (const b of svg.querySelectorAll('[data-butterfly]')) {
-      const [l, r] = within(b).map((a) => a.currentTime);
-      expect(l).toBe(r);
-      expect(l).toBeGreaterThan(0);
+    scatterAnimationPhases(svg, () => ((i++ % 9) + 1) / 10);
+    for (const anim of fakes) {
+      expect(anim.currentTime).toBeGreaterThan(0);
+      expect(anim.currentTime).toBeLessThanOrEqual(1000);
     }
-    // Every light got its own offset, scaled to its own duration.
-    const lightTimes = others.map((a) => Number(a.currentTime));
-    for (const t of lightTimes) {
-      expect(t).toBeGreaterThan(0);
-      expect(t).toBeLessThanOrEqual(500);
-    }
-    expect(new Set(lightTimes).size).toBeGreaterThan(1);
+    expect(new Set(fakes.map((a) => a.currentTime)).size).toBeGreaterThan(1);
   });
 
   it('leaves the CSS defaults alone where the Web Animations API is missing', () => {
@@ -155,15 +148,7 @@ describe('ForestBackdrop', () => {
     expect(() => scatterAnimationPhases(svg, () => 0.5)).not.toThrow();
   });
 
-  it('keeps most of the pixie lights inside the band phones can see', () => {
-    const { container } = render(<ForestBackdrop />);
-    const xs = [...container.querySelectorAll('[class*="orb"]')].map((g) =>
-      Number(/translate\((-?[\d.]+)/.exec(g.getAttribute('transform') ?? '')![1]),
-    );
-    expect(xs.filter((x) => x >= 510 && x <= 930).length).toBeGreaterThanOrEqual(6);
-  });
-
-  it('uses only the filters and gradients it declares', () => {
+  it('uses only the filters, gradients and masks it declares', () => {
     const { container } = render(<ForestBackdrop />);
     const filters = new Set([...container.querySelectorAll('filter')].map((f) => f.id));
     for (const el of container.querySelectorAll('[filter]')) {
@@ -174,6 +159,10 @@ describe('ForestBackdrop', () => {
     );
     for (const el of container.querySelectorAll('[fill^="url("]')) {
       expect(gradients).toContain(/url\(#(.+)\)/.exec(el.getAttribute('fill')!)![1]);
+    }
+    const masks = new Set([...container.querySelectorAll('mask')].map((m) => m.id));
+    for (const el of container.querySelectorAll('[mask]')) {
+      expect(masks).toContain(/url\(#(.+)\)/.exec(el.getAttribute('mask')!)![1]);
     }
   });
 });

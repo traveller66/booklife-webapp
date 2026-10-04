@@ -26,9 +26,9 @@ const outModule = join(root, 'frontend', 'src', 'content', 'forest-images.ts');
 const PHOTOS = [
   {
     key: 'desktop',
-    file: 'redwood-desktop-iFTqbA-TGhs.jpg',
+    file: 'hoh-glade-E8euERG09gM.jpg',
     widths: [1280, 1920, 2560],
-    credit: { photographer: 'Zetong Li', page: 'https://unsplash.com/photos/iFTqbA-TGhs' },
+    credit: { photographer: 'Griffin Quinn', page: 'https://unsplash.com/photos/E8euERG09gM' },
   },
   {
     key: 'phone',

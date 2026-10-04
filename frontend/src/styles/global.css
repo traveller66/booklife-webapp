@@ -120,21 +120,38 @@ ol {
    so the words stay readable where a trunk passes behind them. */
 .mist {
   position: relative;
+  /* A light halo on the letters themselves, so text stays readable over
+     the darker parts of the photo without a lit box behind it. */
+  text-shadow:
+    0 1px 2px rgba(248, 250, 252, 1),
+    0 0 8px rgba(248, 250, 252, 1),
+    0 0 18px rgba(248, 250, 252, 0.95),
+    0 0 36px rgba(248, 250, 252, 0.8),
+    0 0 60px rgba(248, 250, 252, 0.6);
+}
+
+.mist .btn,
+.mist .pill {
+  text-shadow: none;
 }
 
 .mist::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -1.5rem -2rem;
+  /* Wide above and below, within the page gutter sideways (so no sideways
+     scroll); the blur carries it softly past that. A long fade and a low
+     peak: a haze, never a shape. */
+  inset: -3.5rem -1rem;
   border-radius: 50%;
   background: radial-gradient(
-    ellipse at 40% 50%,
-    rgba(248, 250, 252, 0.9) 0%,
-    rgba(248, 250, 252, 0.6) 45%,
-    rgba(248, 250, 252, 0) 75%
+    ellipse at 45% 50%,
+    rgba(248, 250, 252, 0.56) 0%,
+    rgba(248, 250, 252, 0.38) 40%,
+    rgba(248, 250, 252, 0.12) 68%,
+    rgba(248, 250, 252, 0) 90%
   );
-  filter: blur(6px);
+  filter: blur(34px);
   pointer-events: none;
 }
 

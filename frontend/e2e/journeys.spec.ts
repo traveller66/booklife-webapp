@@ -113,26 +113,50 @@ test.describe('addresses', () => {
 });
 
 test.describe('the forest', () => {
-  test('keeps three blue butterflies in view and beats their wings out of step', async ({ page }) => {
+  test('has pixies and lights, with blue among them, moving out of step', async ({ page }) => {
     await page.goto('/');
-    const kinds = await page
-      .locator('[data-butterfly]')
-      .evaluateAll((els) => els.map((el) => el.getAttribute('data-butterfly')));
-    const blues = kinds.filter((k) => ['morpho', 'azure', 'indigo'].includes(k ?? ''));
-    expect(new Set(blues).size).toBeGreaterThanOrEqual(3);
+    const hues = await page
+      .locator('[data-pixie]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('data-pixie')));
+    expect(hues.length).toBeGreaterThanOrEqual(3);
+    expect(hues).toContain('blue');
+    expect(new Set(hues).size).toBeGreaterThanOrEqual(3);
 
     const phases = await page.evaluate(() => {
-      const beats = document.getAnimations().filter((a) => /flap/.test((a as CSSAnimation).animationName));
-      return beats.map((a) => Math.round(Number(a.currentTime) % Number(a.effect?.getTiming().duration)));
+      const drifts = document
+        .getAnimations()
+        .filter((a) => /wander|float|twirl/.test((a as CSSAnimation).animationName));
+      return drifts.map((a) =>
+        Math.round((Number(a.currentTime) / Number(a.effect?.getTiming().duration)) * 100),
+      );
     });
-    expect(phases.length).toBe(16); // eight butterflies, two wings each
-    // Pairs share a phase; the pairs differ from one another.
-    const pairs = new Set<number>();
-    for (let i = 0; i < phases.length; i += 2) {
-      expect(Math.abs(phases[i]! - phases[i + 1]!)).toBeLessThanOrEqual(2);
-      pairs.add(phases[i]!);
+    expect(phases.length).toBeGreaterThanOrEqual(30);
+    expect(new Set(phases).size).toBeGreaterThan(5); // scattered, not in lockstep
+  });
+
+  test('each pixie and the pocket it clears in the mist move in step', async ({ page }) => {
+    await page.goto('/');
+    const pairs = await page.evaluate(() => {
+      const timeOf = (el: Element | null, name: RegExp) =>
+        el
+          ?.getAnimations({ subtree: true })
+          .filter((a) => name.test((a as CSSAnimation).animationName))
+          .map((a) => Number(a.currentTime)) ?? [];
+      return [...document.querySelectorAll('[data-pixie]')].map((pixie) => {
+        const hue = pixie.getAttribute('data-pixie');
+        const clearing = document.querySelector(`mask [data-clearing="${hue}"]`);
+        return {
+          hue,
+          pixie: timeOf(pixie, /wander|pixie/),
+          clearing: timeOf(clearing, /wander|pixie/),
+        };
+      });
+    });
+    expect(pairs.length).toBeGreaterThanOrEqual(3);
+    for (const pair of pairs) {
+      expect(pair.pixie.length, pair.hue ?? '').toBeGreaterThanOrEqual(3); // wander, breathe, jitter
+      expect(pair.clearing, pair.hue ?? '').toEqual(pair.pixie);
     }
-    expect(pairs.size).toBeGreaterThan(1);
   });
 
   test('stops moving for readers who prefer reduced motion', async ({ browser, baseURL }) => {

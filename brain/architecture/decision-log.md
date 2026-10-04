@@ -127,3 +127,41 @@ fails on every push to `main` until the secrets exist.
 The GitHub repository is private. CodeQL is free only on public
 repositories; Semgrep's open-source rules run free anywhere. Switch to
 CodeQL if the repo ever goes public.
+
+## 2026-10-03 · Pixies are made of light, not drawn
+
+Rick's wife "doesn't like the butterflies as they are", after three drawn
+versions. Over a photograph, any drawn creature reads as a sticker; a point
+of light with a glow and a few twirling sparkles reads as something *in*
+the forest. So the butterflies are gone and three pixies (blue, gold, pink)
+wander instead: small, slow (a circuit takes 64 to 89 s), each on its own
+irregular path with a second, quicker jitter on top so no two moments
+repeat. **Kept from the butterfly days:** blue is always among them, where
+phones can see it, pinned by a test; every animation starts at a random
+phase in the browser.
+
+## 2026-10-03 · The mist opens where a pixie is: a luminance mask kept in step by `data-sync`
+
+Rick: "if they enter have the mist where they are disappear". The three SVG
+mist layers sit in one group under a `<mask>`; the mask is white with a soft
+black disc per pixie, and each disc carries the *same* classes as its pixie
+(the same wander keyframes, the same breathe and jitter), so the hole and
+the light follow one path. The random-phase scatter would normally pull
+them apart, so elements carry `data-sync`; animations with the same
+`data-sync` and the same animation name get one offset, applied as a shared
+**start time** rather than a seek. A seek leaves a compositor-driven
+animation (the pixie's transform) "pending" until the compositor confirms
+it, while the mask's copy runs on the main thread; measured in headless
+Chromium that put them ~280 ms apart. A shared start time put them at
+exactly the same millisecond. **Rejected:** moving the discs from
+JavaScript each frame (work on every frame for a decoration, and nothing
+for reduced-motion readers to switch off); cutting the mist with a second
+pixie layer in a blend mode (blend modes cannot remove what is beneath).
+
+## 2026-10-03 · The two photos need not share a photographer
+
+The original pair were both by Zetong Li so they would read as one place.
+When the wide photo changed to Griffin Quinn's mossy glade, the rule became
+*the same kind of place in the same kind of light* (misty temperate
+rainforest, soft diffuse daylight), which the pair still satisfy. The
+sunrise grade and the blue wash sit over both and pull them together.

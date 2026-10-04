@@ -23,49 +23,49 @@ export const FOREST_DIR = '/forest/';
 export const forestPhotos: ForestPhoto[] = [
   {
     key: 'desktop',
-    width: 8177,
-    height: 5451,
+    width: 5241,
+    height: 3485,
     sources: {
       avif: [
         {
           width: 1280,
           name: 'desktop-1280.avif',
-          bytes: 69977,
+          bytes: 107267,
         },
         {
           width: 1920,
           name: 'desktop-1920.avif',
-          bytes: 150336,
+          bytes: 218121,
         },
         {
           width: 2560,
           name: 'desktop-2560.avif',
-          bytes: 249112,
+          bytes: 347106,
         },
       ],
       webp: [
         {
           width: 1280,
           name: 'desktop-1280.webp',
-          bytes: 88250,
+          bytes: 153942,
         },
         {
           width: 1920,
           name: 'desktop-1920.webp',
-          bytes: 188864,
+          bytes: 312428,
         },
         {
           width: 2560,
           name: 'desktop-2560.webp',
-          bytes: 312640,
+          bytes: 486542,
         },
       ],
     },
     placeholder:
-      'data:image/webp;base64,UklGRlwAAABXRUJQVlA4IFAAAADQAwCdASoYABAAPu1mqk2ppaQiMAgBMB2JYwAAQtqYwLHaRquZv0AA/uO/ZIYuUbcQEApB46HYYzm08/XpKS6/D9NteeuyUBHIJEWzZgQAAA==',
+      'data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAACQAwCdASoYABAAPu1iqk2ppaQiMAgBMB2JYwDCgCFNoxNS8vQAAP7uj/Ica8HqyK+7MSrC/vBTQgKk8o/uT5A5lAA=',
     credit: {
-      photographer: 'Zetong Li',
-      page: 'https://unsplash.com/photos/iFTqbA-TGhs',
+      photographer: 'Griffin Quinn',
+      page: 'https://unsplash.com/photos/E8euERG09gM',
     },
   },
   {

@@ -2,9 +2,17 @@
  * Starts every CSS animation inside `scene` at a random point in its cycle,
  * so nothing moves in lockstep and no two page loads look the same.
  *
- * Elements marked `data-butterfly` are treated as one creature: the
- * animations on their `data-wing` descendants share a single offset, so a
- * butterfly's two wings still beat together. Everything else gets its own.
+ * Elements that carry `data-sync` are kept in step with each other: among
+ * them, animations with the same `data-sync` value and the same animation
+ * name share one offset. The backdrop uses this to keep each pixie and the
+ * clearing it makes in the mist on the same point of the same path.
+ * Everything else gets its own offset.
+ *
+ * The offset is applied by setting the start time (where the timeline's
+ * clock is readable) rather than the current time: a seek leaves a
+ * compositor-driven animation "pending" until the compositor confirms it,
+ * so two animations seeked to the same point can end up a frame or more
+ * apart. A shared start time keeps them exactly together.
  *
  * Done through the Web Animations API because the site's Content-Security-
  * Policy allows no inline styles. Browsers without the API (and jsdom in
@@ -14,27 +22,39 @@
  */
 export function scatterAnimationPhases(scene: Element, random: () => number = Math.random): void {
   if (typeof scene.getAnimations !== 'function') return;
-  const wingBeats = new Set<Animation>();
-  for (const butterfly of scene.querySelectorAll('[data-butterfly]')) {
-    const beats = butterfly.getAnimations({ subtree: true }).filter(isWingBeat);
-    const offset = random();
-    for (const beat of beats) {
-      wingBeats.add(beat);
-      beat.currentTime = offset * durationOf(beat);
-    }
-  }
+  const shared = new Map<string, number>();
   for (const animation of scene.getAnimations({ subtree: true })) {
-    if (!wingBeats.has(animation)) animation.currentTime = random() * durationOf(animation);
+    const key = syncKeyOf(animation);
+    let offset = key === null ? undefined : shared.get(key);
+    if (offset === undefined) {
+      offset = random();
+      if (key !== null) shared.set(key, offset);
+    }
+    const seek = offset * durationOf(animation);
+    const now = timelineTimeOf(animation);
+    if (now === null) animation.currentTime = seek;
+    else animation.startTime = now - seek;
   }
 }
 
-function isWingBeat(animation: Animation): boolean {
+/** "<data-sync>|<animation name>" for animations that must stay in step, else null. */
+function syncKeyOf(animation: Animation): string | null {
   const effect = animation.effect;
   const target = effect && 'target' in effect ? effect.target : null;
-  return target instanceof Element && target.hasAttribute('data-wing');
+  if (!(target instanceof Element)) return null;
+  const sync = target.getAttribute('data-sync');
+  if (sync === null) return null;
+  const name = 'animationName' in animation ? String(animation.animationName) : animation.id;
+  return `${sync}|${name}`;
 }
 
 function durationOf(animation: Animation): number {
   const duration = animation.effect?.getTiming().duration;
   return typeof duration === 'number' ? duration : 0;
+}
+
+/** The timeline's clock in milliseconds, or null where it cannot be read as a number. */
+function timelineTimeOf(animation: Animation): number | null {
+  const time = animation.timeline?.currentTime;
+  return typeof time === 'number' ? time : null;
 }

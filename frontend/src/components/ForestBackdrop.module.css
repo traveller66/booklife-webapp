@@ -1,5 +1,5 @@
 /* The forest behind every page: a photograph, a blue wash, and a light SVG
-   layer of mist, pixie lights and butterflies. Fixed, behind the content,
+   layer of mist, pixie lights and pixies. Fixed, behind the content,
    never interactive. */
 
 .backdrop {
@@ -22,6 +22,34 @@
   height: 100%;
   object-fit: cover;
   object-position: 50% 40%;
+  /* A touch more colour and depth before the sunrise grade goes over it. */
+  filter: saturate(1.15) contrast(1.08) brightness(0.84);
+}
+
+/* Sunrise: a warm glow high and to the right, gold to peach through the
+   middle, lavender-blue in the shadows at the bottom. Blended with
+   `screen`, it lights the photo rather than painting over it. */
+.sunrise {
+  position: absolute;
+  inset: 0;
+  /* overlay warms the light and keeps the shadows; screen would wash a
+     bright photo toward yellow. */
+  mix-blend-mode: overlay;
+  opacity: 0.7;
+  background:
+    radial-gradient(
+      ellipse 65% 60% at 72% 8%,
+      rgba(255, 196, 120, 0.85),
+      rgba(255, 170, 110, 0.3) 45%,
+      transparent 70%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 176, 110, 0.38) 0%,
+      rgba(255, 150, 120, 0.22) 38%,
+      rgba(190, 150, 200, 0.18) 70%,
+      rgba(110, 130, 200, 0.3) 100%
+    );
 }
 
 .placeholder {
@@ -52,12 +80,12 @@
   background:
     linear-gradient(
       180deg,
-      rgba(238, 244, 250, 0.62) 0%,
-      rgba(226, 236, 247, 0.4) 30%,
-      rgba(214, 228, 243, 0.42) 65%,
-      rgba(203, 220, 238, 0.66) 100%
+      rgba(238, 244, 250, 0.3) 0%,
+      rgba(226, 236, 247, 0.16) 30%,
+      rgba(214, 228, 243, 0.2) 65%,
+      rgba(203, 220, 238, 0.44) 100%
     ),
-    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(238, 244, 250, 0.35), transparent 70%);
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(238, 244, 250, 0.2), transparent 70%);
 }
 
 .scene {
@@ -78,12 +106,12 @@
     background:
       linear-gradient(
         180deg,
-        rgba(238, 244, 250, 0.6) 0%,
-        rgba(226, 236, 247, 0.34) 30%,
-        rgba(214, 228, 243, 0.3) 65%,
-        rgba(203, 220, 238, 0.42) 100%
+        rgba(238, 244, 250, 0.4) 0%,
+        rgba(226, 236, 247, 0.2) 30%,
+        rgba(214, 228, 243, 0.18) 65%,
+        rgba(203, 220, 238, 0.3) 100%
       ),
-      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(238, 244, 250, 0.2), transparent 70%);
+      radial-gradient(ellipse 70% 50% at 50% 100%, rgba(238, 244, 250, 0.12), transparent 70%);
   }
 }
 
@@ -183,278 +211,222 @@
   }
 }
 
-/* Butterflies. Three species share one wing shape and differ in colour:
-   the wing gradient comes from <defs> per species; the border, veins and
-   spots are set here. */
-.butterfly {
-  /* Overridden per butterfly by the beat classes below. */
-  --beat: 2.8s;
+/* Pixies: a core of light, a coloured glow, three sparkles twirling. The
+   same classes sit on each pixie's clearing inside the mist mask, so the
+   fog opens exactly where the pixie is. */
+.pixie {
+  /* breathe: a slow pulse of brightness and size; jitter: a small wobble in
+     a different rhythm, so the wander below never reads as a loop. */
+  animation:
+    pixieBreathe 5s ease-in-out infinite,
+    pixieJitter 8.5s ease-in-out infinite;
 }
 
-.forewing,
-.hindwing {
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-  paint-order: stroke fill;
-}
-
-.hindwing {
-  opacity: 0.96;
-}
-
-.veins {
-  fill: none;
-  stroke-width: 0.7;
-}
-
-.spots circle {
-  opacity: 0.85;
-}
-
-.morpho .forewing,
-.morpho .hindwing {
-  stroke: #15243a;
-}
-
-.morpho .veins {
-  stroke: #0f2a4a;
-  opacity: 0.3;
-}
-
-.morpho .spots circle {
-  fill: #f3f8ff;
-}
-
-.hazel .forewing,
-.hazel .hindwing {
-  stroke: #2e1c10;
-}
-
-.hazel .veins {
-  stroke: #3a2414;
-  opacity: 0.35;
-}
-
-.hazel .spots circle {
-  fill: #f7e8c8;
-}
-
-.autumn .forewing,
-.autumn .hindwing {
-  stroke: #3a1a0c;
-}
-
-.autumn .veins {
-  stroke: #4a2008;
-  opacity: 0.55;
-  stroke-width: 1;
-}
-
-.autumn .spots circle {
-  fill: #fff1d6;
-}
-
-.body {
-  fill: #1a2638;
-}
-
-.antennae {
-  fill: none;
-  stroke: #1a2638;
-  stroke-width: 1;
-  stroke-linecap: round;
-}
-
-/* The wing beat: a burst of three flaps, then a glide with the wings open.
-   Each wing folds toward the body (a scaleX about the body line), with a
-   quick fold and a slower opening. One cycle is --beat long; the beat
-   classes give each butterfly its own tempo, and scatterAnimationPhases()
-   starts each one at a random point in the cycle on every page load. */
-.wingLeft,
-.wingRight {
-  transform-box: fill-box;
-  transform-origin: 0% 50%;
-  animation: flap var(--beat) linear infinite;
-}
-
-@keyframes flap {
+@keyframes pixieJitter {
   0% {
-    transform: scaleX(1) skewY(0deg);
+    translate: 0 0;
   }
-  6% {
-    transform: scaleX(0.18) skewY(-4deg);
+  18% {
+    translate: 6px -9px;
   }
-  14% {
-    transform: scaleX(1) skewY(0deg);
-  }
-  20% {
-    transform: scaleX(0.18) skewY(-4deg);
-  }
-  28% {
-    transform: scaleX(1) skewY(0deg);
-  }
-  34% {
-    transform: scaleX(0.18) skewY(-4deg);
-  }
-  43% {
-    transform: scaleX(1) skewY(0deg);
-  }
-  /* glide */
-  70% {
-    transform: scaleX(0.92) skewY(-1deg);
-  }
-  100% {
-    transform: scaleX(1) skewY(0deg);
-  }
-}
-
-.beat1 {
-  --beat: 2.6s;
-}
-
-.beat2 {
-  --beat: 3.3s;
-}
-
-.beat3 {
-  --beat: 2.2s;
-}
-
-.beat4 {
-  --beat: 3.8s;
-}
-
-.beat5 {
-  --beat: 2.9s;
-}
-
-.beat6 {
-  --beat: 3.5s;
-}
-
-/* Flight: a wandering path with a tilt into each turn. Each path is used
-   by more than one butterfly, with different durations and starts. */
-.flightA {
-  animation: driftA 38s ease-in-out infinite;
-}
-
-.flightB {
-  animation: driftB 44s ease-in-out infinite;
-}
-
-.flightC {
-  animation: driftC 50s ease-in-out infinite;
-}
-
-.flightD {
-  animation: driftA 46s ease-in-out infinite reverse;
-}
-
-@keyframes driftA {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  20% {
-    transform: translate(50px, -60px) rotate(-8deg);
-  }
-  45% {
-    transform: translate(130px, -30px) rotate(6deg);
-  }
-  65% {
-    transform: translate(110px, 40px) rotate(10deg);
-  }
-  85% {
-    transform: translate(40px, 20px) rotate(-5deg);
-  }
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-}
-
-@keyframes driftB {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  25% {
-    transform: translate(-70px, -80px) rotate(7deg);
-  }
-  50% {
-    transform: translate(-30px, -150px) rotate(-6deg);
-  }
-  75% {
-    transform: translate(60px, -70px) rotate(-10deg);
-  }
-  100% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-}
-
-@keyframes driftC {
-  0% {
-    transform: translate(0, 0) rotate(0deg);
-  }
-  30% {
-    transform: translate(90px, -110px) rotate(-9deg);
+  37% {
+    translate: -8px -3px;
   }
   55% {
-    transform: translate(40px, -190px) rotate(5deg);
+    translate: 4px 7px;
   }
-  80% {
-    transform: translate(-50px, -90px) rotate(9deg);
+  76% {
+    translate: -5px 10px;
   }
   100% {
-    transform: translate(0, 0) rotate(0deg);
+    translate: 0 0;
   }
 }
 
-.maple .forewing,
-.maple .hindwing {
-  stroke: #2a0a0c;
+@keyframes pixieBreathe {
+  0%,
+  100% {
+    opacity: 0.85;
+    scale: 0.92;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.1;
+  }
 }
 
-.maple .veins {
-  stroke: #3a0d10;
-  opacity: 0.5;
-  stroke-width: 0.9;
-}
-
-.maple .spots circle {
-  fill: #ffe9d6;
-}
-
-/* The two other blues. */
-.azure .forewing,
-.azure .hindwing {
-  stroke: #1d3f5e;
-}
-
-.azure .veins {
-  stroke: #1d3f5e;
-  opacity: 0.25;
-}
-
-.azure .spots circle {
+.sparkle {
   fill: #ffffff;
+  opacity: 1;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.9));
 }
 
-.indigo .forewing,
-.indigo .hindwing {
-  stroke: #0e1040;
+/* The sparkles twirl slowly round the core; each pixie at its own pace. */
+.twirlA,
+.twirlB,
+.twirlC {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twirl linear infinite;
 }
 
-.indigo .veins {
-  stroke: #0e1040;
-  opacity: 0.35;
+.twirlA {
+  animation-duration: 11s;
 }
 
-.indigo .spots circle {
-  fill: #e4e6ff;
+.twirlB {
+  animation-duration: 14s;
+  animation-direction: reverse;
 }
 
-.beat7 {
-  --beat: 2.4s;
+.twirlC {
+  animation-duration: 17s;
 }
 
-.beat8 {
-  --beat: 3.1s;
+@keyframes twirl {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Wander: long, irregular paths with uneven timing and easing, one per
+   pixie (its clearing in the mist mask shares it). Slow: a circuit takes
+   over a minute, and the jitter above keeps it from ever quite repeating. */
+.wanderA {
+  animation: wanderA 64s ease-in-out infinite;
+}
+
+.wanderB {
+  animation: wanderB 77s ease-in-out infinite;
+}
+
+.wanderC {
+  animation: wanderC 89s ease-in-out infinite;
+}
+
+@keyframes wanderA {
+  0% {
+    transform: translate(0, 0);
+  }
+  7% {
+    transform: translate(90px, -50px);
+    animation-timing-function: ease-out;
+  }
+  16% {
+    transform: translate(60px, -170px);
+  }
+  24% {
+    transform: translate(-80px, -150px);
+    animation-timing-function: ease-in;
+  }
+  31% {
+    transform: translate(-150px, -40px);
+  }
+  43% {
+    transform: translate(-230px, 60px);
+    animation-timing-function: ease-out;
+  }
+  52% {
+    transform: translate(-90px, 110px);
+  }
+  61% {
+    transform: translate(120px, 70px);
+  }
+  70% {
+    transform: translate(230px, -60px);
+    animation-timing-function: ease-in;
+  }
+  82% {
+    transform: translate(170px, -190px);
+  }
+  91% {
+    transform: translate(60px, -90px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes wanderB {
+  0% {
+    transform: translate(0, 0);
+  }
+  9% {
+    transform: translate(-110px, -70px);
+    animation-timing-function: ease-in;
+  }
+  14% {
+    transform: translate(-170px, -160px);
+  }
+  27% {
+    transform: translate(-40px, -230px);
+    animation-timing-function: ease-out;
+  }
+  35% {
+    transform: translate(70px, -150px);
+  }
+  48% {
+    transform: translate(190px, -210px);
+  }
+  56% {
+    transform: translate(120px, -60px);
+    animation-timing-function: ease-in;
+  }
+  66% {
+    transform: translate(-60px, 40px);
+  }
+  78% {
+    transform: translate(-240px, 100px);
+    animation-timing-function: ease-out;
+  }
+  88% {
+    transform: translate(-140px, 190px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes wanderC {
+  0% {
+    transform: translate(0, 0);
+  }
+  6% {
+    transform: translate(60px, 80px);
+  }
+  19% {
+    transform: translate(180px, 30px);
+    animation-timing-function: ease-in;
+  }
+  29% {
+    transform: translate(250px, -90px);
+  }
+  37% {
+    transform: translate(140px, -160px);
+    animation-timing-function: ease-out;
+  }
+  50% {
+    transform: translate(-30px, -130px);
+  }
+  58% {
+    transform: translate(-120px, -40px);
+  }
+  71% {
+    transform: translate(-200px, 120px);
+    animation-timing-function: ease-in;
+  }
+  84% {
+    transform: translate(-60px, 230px);
+  }
+  93% {
+    transform: translate(40px, 120px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translate(0, 0);
+  }
 }

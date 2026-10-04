@@ -249,6 +249,13 @@ including Linux CI runners and Docker, sees byte-identical files.
   wash and less floor mist, because the whole tall photo is in view there.
 - Text blocks that sit straight on the photo get a `.mist` pocket so a dark
   trunk behind them never costs contrast.
+- After the site went live Rick found the photo "a little too washed and
+  bright". The blue wash was thinned (top-to-bottom alphas 0.62/0.40/0.42/
+  0.66 → 0.42/0.22/0.24/0.46 on desktop, similarly on phones) and the two
+  SVG mist bands with it, so the trunks, rays and ferns carry more depth;
+  the `.mist` pockets behind text were widened and firmed at the centre so
+  readability did not pay for it. Checked in the browser at both sizes and
+  with the journeys.
 - **Butterflies.** Rick: "the butterfly wing beat wrong they all go in the
   same direction", then "make them more real", "a couple diff colors like
   hazel or fall colors", "flap pattern start at random intervals". The wings
@@ -816,3 +823,102 @@ desktop, against what Vercel actually serves.
 **Not verified:** a real phone on a real network; Vercel's preview
 addresses for `dev` pushes (behind its sign-in); what happens on the first
 push to `main` that only changes `brain/` (a harmless rebuild, expected).
+
+---
+
+## Step 11 · Tuning the forest with Rick and his wife
+
+An evening of live tuning on the dev server (http://localhost:5174), one
+change at a time, each one looked at before the next. Everything here is in
+one commit because none of it was worth shipping half-way.
+
+**What Rick and his wife asked for, in order**
+
+1. "Background image is a little too washed and bright" → the blue wash
+   thinned by three notches ("a little thinner", "a little less haze", "one
+   notch lower"), to alphas 0.3/0.16/0.2/0.44 top to bottom on desktop.
+2. "Make the mist less defined, just thinner; looks weird when you box it
+   into shapes" → the `.mist` pocket behind text became a shapeless haze
+   (a radial gradient blurred 34 px, long fade, low peak) and the words got
+   a halo in `text-shadow` instead of a box.
+3. "She wants to know if we can make the person in the image a girl" →
+   five candidate photos were tried (originals kept, not shipped), then "a
+   beautiful and mysterious mossy forest glen" → Griffin Quinn's Hoh
+   rainforest glade (Unsplash `E8euERG09gM`) is the new wide photo, no
+   person in it; the phone photo is unchanged. "Too bright" →
+   `filter: saturate(1.15) contrast(1.08) brightness(0.84)` on the photo
+   and a sunrise grade (a warm radial glow top-right over a gold → peach →
+   lavender gradient, `mix-blend-mode: overlay` at 0.7) for colour.
+4. "Words are hard to read" on the new photo → the halo and haze above,
+   heavier; then "the mist could work thicker on this pic" → a central fog
+   bank (a blurred radial ellipse) with the two mist bands thinned again
+   ("the bands still thinner").
+5. "She doesn't like the butterflies as they are, can we do something
+   different" → pixies made of light (decision log). Then "bolder", "only a
+   few, bolder, a few less light orbs" → three pixies, 17 orbs; then "liked
+   the pixies smaller and give them more of a random drift pattern", "a
+   little smaller", "slower", "more spread out and random in their paths"
+   → scales 1.1 / 0.9 / 0.8, one pixie at each side and the blue one in
+   the middle, three wander paths of 10 to 12 waypoints with uneven timing
+   and easing over 64 / 77 / 89 s, plus a jitter and a breathe on top.
+6. "If they enter, have the mist where they are disappear" → the mist is
+   masked and each pixie clears a soft pocket in it as it passes (decision
+   log: the mask, `data-sync`, shared start times).
+7. "More of the light orbs spread across the screen, of slightly different
+   sizes" → 26 orbs from one edge to the other, radii 2.2 to 5.2.
+8. "Perfect."
+
+**Changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/components/ForestBackdrop.tsx` | Sunrise grade layer; fog bank; the mist layers under `mask="url(#bl-clearing)"`; `PIXIES` data drives both the `<Pixie>` lights and their `<Clearing>` discs in the mask; 26 orbs; `data-sync` on the animated groups; butterfly drawing and wing gradients removed |
+| `frontend/src/components/ForestBackdrop.module.css` | Photo grade; `.sunrise`; thinner `.wash`; pixie breathe + jitter; three `wander*` keyframe paths; slower twirls; butterfly rules removed |
+| `frontend/src/styles/global.css` | `.mist` text halo and shapeless haze; `.pill--blue` |
+| `frontend/src/lib/animation.ts` | Scatter keeps `data-sync` groups in step; applies offsets as start times |
+| `frontend/src/content/forest-images.ts`, `public/forest/desktop-*`, `tools/images/optimise.mjs` | The Hoh glade as the wide photo (its originals and the other candidates stay out of git) |
+| Tests | `ForestBackdrop.test.tsx` (26 orbs, three pixies spread with blue in the phone band, the mask and its clearings mirror the pixies, every `mask`/`fill`/`filter` reference declared), `animation.test.ts` (sync groups, start-time path, id fallback), `forest-images.test.ts` (budget 520 kB with the reason), `e2e/journeys.spec.ts` (pixies and lights out of step; each pixie and its clearing at the same millisecond) |
+| `brain/references/images.md` | The new photo, the candidates, the new size budget |
+
+```mermaid
+flowchart TB
+  subgraph svg["ForestBackdrop SVG (viewBox 1440×900)"]
+    direction TB
+    defs["defs: glow filters · mist gradients · bl-clear gradient<br/>mask#bl-clearing = white rect + one Clearing per pixie"]
+    mist["g mask=url(#bl-clearing)<br/>fog bank ellipse · drifting band · floor band"]
+    orbs["26 Orbs (floatA/B/C, random phase)"]
+    pixies["3 Pixies: g.wanderX[data-sync=hue] › g.pixie[data-sync=hue] › glow · core · sparkles(twirl)"]
+  end
+  PIXIES["PIXIES[] (x, y, scale, hue, flight, twirl)"] --> pixies
+  PIXIES --> defs
+  scatter["scatterAnimationPhases()<br/>same data-sync + same animation name → same startTime"] --> pixies
+  scatter --> defs
+  defs -. "mask follows the pixie exactly" .-> mist
+```
+
+**Verified**
+
+- In headless Chromium against the dev server: screenshots at 1360 × 800
+  after each change (the ones Rick was looking at on his screen); the
+  animation list read through the Web Animations API, which is how two
+  bugs were found and fixed before the commit: a patch had cut the
+  `pixieBreathe`, `.sparkle` and twirl rules (the sparkles went black, the
+  breathe never ran) and, with those restored, each pixie's wander ran
+  ~280 ms behind its clearing's (the seek-versus-start-time story in the
+  decision log). After the fix every pixie and its clearing report the
+  same `startTime` and `currentTime` to the millisecond.
+- `npm run check` at the root: green, both apps (frontend 85 unit tests,
+  statements 99 %, branches 92.6 %, functions and lines 100 %; backend
+  unchanged). `npx prettier --check .` clean.
+- `npm run e2e`: 28 passed, 2 skipped by design, 42 s, phone and desktop,
+  including the two new forest journeys and axe with colour contrast.
+
+**Not verified**
+
+- Firefox and Safari: the mask's content is animated by CSS, which
+  Chromium handles; the other engines were not opened. If a hole ever sits
+  still while its pixie moves, that is where to look.
+- A real phone: the pixies' spread was judged on desktop; on a phone only
+  the blue one starts in view and the others wander in and out.
+- The live site: not yet deployed when this was written (the merge to
+  `main` follows this commit).
