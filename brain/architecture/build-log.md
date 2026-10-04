@@ -922,3 +922,133 @@ flowchart TB
   the blue one starts in view and the others wander in and out.
 - The live site: not yet deployed when this was written (the merge to
   `main` follows this commit).
+
+---
+
+## Step 12 · My Stories: the first tool
+
+Phase 2 begins. The plan was agreed in six sub-steps (12a–12f) and run in
+that order, each verified before the next; the whole step lands in one
+commit on `dev`. `main` stays at the phase 1 release until the backend is
+hosted (decision log).
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V2__stories_archived_at.sql` | `stories.archived_at TIMESTAMPTZ` and `stories_shelf_idx` (account, updated_at DESC, where not archived) |
+| `backend/src/server/db/schema.integration.test.ts` | version 2 expected; a test for the new column and index |
+| `backend/src/server/auth/current-account.ts` | `currentAccountId()`: the seeded local writer, the one seam sign-in replaces |
+| `backend/src/server/features/stories/stories.schemas.ts` | zod: `CreateStorySchema`, `UpdateStorySchema` (at least one field), `ListStoriesQuerySchema`, `StoryIdSchema`; strict objects, limits equal to V1's CHECKs |
+| `…/stories.errors.ts` | `StoryError` with `invalid`, `not_found`, `world_not_found` and a list of issues |
+| `…/stories.repository.ts` | five static parameterised queries; COALESCE/CASE partial update; rows mapped to `Story` (camelCase, ISO dates, no account id); a foreign-key refusal becomes `world_not_found`; the pool is looked up at the first query, not at construction |
+| `…/stories.service.ts` | validates, calls the repository, throws typed errors; all methods async; `storiesService()` built once, lazily |
+| `…/README.md` | what the folder is and its status |
+| `backend/src/server/http/write-guards.ts` | `guardWrite()`: own site (403) → JSON declared (415) → body parses within 256 kB (400); `refuseStranger()` for DELETE |
+| `backend/src/server/http/feature-errors.ts` | `respondToError()`: typed error → 404 or 400 with issues; anything else → logged, 500 with nothing from inside |
+| `backend/src/server/http/responses.ts` | `noContent()` (204 with the security headers) |
+| `backend/src/app/api/stories/route.ts`, `…/[id]/route.ts` | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id`; `force-dynamic`, Node runtime |
+| `frontend/src/lib/api.ts` | the one door to the network: relative `/api/…` only, same-origin credentials, non-JSON answer = unreachable, `ApiError` with a kind, message, issues and status |
+| `frontend/src/lib/stories.ts` | `listStories`, `getStory`, `createStory`, `updateStory`, `deleteStory`; `draftOf()` and `diffStory()` (send only what changed) |
+| `frontend/src/lib/time.ts` | `timeAgo()`: "just now", "3 hours ago", "yesterday", then a date |
+| `frontend/src/lib/describe-error.ts` | the words for a failed request: the server's issues, then its message, then a plain fallback |
+| `frontend/src/pages/StoriesPage.tsx` | the shelf at `/stories`: new-story form, cards newest edit first, "On the shelf" / "Put away" views, empty states, the out-of-reach notice |
+| `frontend/src/pages/StoryPage.tsx` | one story at `/stories/:id`: title, kind, status, synopsis; save (only the diff), put away / bring back, delete behind a native `<dialog>` confirmation; not-found and out-of-reach states |
+| `frontend/src/components/StoryCard.tsx`, `BackendNotice.tsx` | a story on the shelf; the "The workshop is out of reach" notice with Try again |
+| `frontend/src/content/site.ts` | the stories tool is `live`; `storyKinds`, `storyStatuses`, and every word on the two pages in `stories` |
+| `frontend/src/content/icons.ts` | `plus`, `check`, `archive`, `trash` |
+| `frontend/src/styles/global.css` | `.field`, `.input`, `.hint`, `.alert`, `.btn-danger`, `.btn:disabled` |
+| `frontend/src/router.tsx` | `stories` and `stories/:id` ahead of the `:slug` placeholder |
+| `frontend/src/test/security.test.ts` | the phase 1 "no network calls" test retired; two tests replace it (fetch in `lib/api.ts` only; every address `/api/…`) |
+| `frontend/src/test/fake-api.ts` | an in-memory stand-in for the routes, for the page tests |
+| `frontend/e2e/stories.spec.ts` | four browser journeys (see Verified) |
+
+### What happens when a story is saved
+
+```mermaid
+sequenceDiagram
+  participant R as Reader
+  participant P as StoryPage (browser)
+  participant A as lib/api.ts
+  participant V as Vite dev server :5174
+  participant X as proxy.ts
+  participant H as api/stories/[id]/route.ts
+  participant S as stories.service
+  participant Q as stories.repository
+  participant D as Postgres
+  R->>P: edits the title, clicks Save
+  P->>P: diffStory(story, draft) → { title }  (nothing else is sent)
+  P->>A: PATCH /api/stories/:id  { title }
+  A->>V: fetch, same-origin, JSON
+  V->>X: /api/* forwarded to :8457
+  X->>X: rate limit · CORS · security headers
+  X->>H: PATCH
+  H->>H: guardWrite: own site? JSON? parses?  (403 / 415 / 400)
+  H->>S: update(currentAccountId(), id, body)
+  S->>S: UpdateStorySchema.parse  (→ StoryError 'invalid')
+  S->>Q: update(accountId, id, patch)
+  Q->>D: UPDATE … SET title = COALESCE($3, title) … WHERE id = $1 AND account_id = $2 RETURNING …
+  D-->>Q: row (updated_at stamped by the trigger)
+  Q-->>S: Story
+  S-->>H: Story  (or 'not_found' → 404)
+  H-->>A: 200 { story } + the nine security headers
+  A-->>P: story
+  P-->>R: heading renamed, "Saved."
+  Note over A: no JSON back (a static host served index.html) → "The workshop is out of reach"
+```
+
+**Security built in with the feature**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| Another account's story read, changed or deleted | every query has `AND account_id = $n`; the FK on `world_id` carries `account_id` | `stories.repository.integration.test.ts` |
+| SQL injection through a title, synopsis or id | parameter binding only; ids must be UUIDs before any query | repository (injection strings stored and read back verbatim), schemas, service |
+| Unknown or wrong-typed fields, oversized text | strict zod objects with V1's limits; unknown keys refused | `stories.schemas.test.ts` (hostile strings, `__proto__`, wrong types) |
+| Cross-site writes | `guardWrite()` before any body is read | `write-guards.test.ts`, both route tests |
+| Internals in error messages | `respondToError()` logs the real error, answers the fallback in production | `feature-errors.test.ts`, route tests |
+| The website calling anything but its own API | `lib/api.ts` is the only `fetch`, and only `/api/…` | `security.test.ts`, `api.test.ts` |
+| A story title rendered as markup | React text nodes only; no `dangerouslySetInnerHTML` (phase 1 test) | `StoryCard.test.tsx`, `StoriesPage.test.tsx`, journey |
+
+**Verified**
+
+- Backend `npm run check`: typecheck, lint with zero warnings, 178 tests
+  (23 files), lines 99 %, branches 97 %, functions 99 %, statements 99 %.
+  With `TEST_DATABASE_URL` set, the 26 integration tests ran against the
+  Docker Postgres 17 (schema at version 2; the repository with seven
+  injection strings; another account's rows invisible; the world FK
+  refused across accounts).
+- The API live, with curl against `next dev` on 8457: list; create → 201
+  with `Location`; empty title + bad kind + unknown key → 400 with three
+  named issues; a foreign origin → 403; `text/plain` → 415; an injection
+  string stored as plain text; rename and status; archive → `archivedAt`
+  set, shelf 1 / archive 1; `?archived=maybe` → 400; `{}` patch → 400
+  "Nothing to change."; a malformed and an unknown id → 404; delete → 204,
+  again → 404; a stranger's delete → 403.
+- Frontend `npm run check`: 130 tests (22 files), statements 99 %,
+  branches 92.5 %, functions 98 %, lines 98 %; axe on both new pages in
+  their out-of-reach state.
+- In Claude's browser pane against the two dev servers (Vite proxying to
+  the backend, the real Postgres behind it): the shelf loads (`GET
+  /api/stories` 200); "The Mossy Glade" created (201) and shown with
+  "Edited just now"; opened; renamed and set to drafting (PATCH 200); put
+  away (PATCH 200, the pill and note appear, the button flips); deleted
+  through the dialog (DELETE 204) and back on the empty shelf; no console
+  errors; at 375 px wide, zero horizontal overflow.
+- `npm run e2e`: 36 passed, 2 skipped by design, 37 s, phone and desktop,
+  including the four new journeys in `e2e/stories.spec.ts` (the
+  out-of-reach notice with no backend; the whole create → open → rename →
+  put away → bring back → delete flow against an in-browser fake of the
+  API; a refusal shown in the server's words and a hostile title kept as
+  text; axe with real colour contrast on the loaded shelf and story page).
+  Two things the run taught: `vite preview` inherits `server.proxy`, so
+  with the backend left running the "no backend" journey quietly reached
+  it; `preview.proxy` is now empty, so the preview is a static host like
+  Vercel. And Chromium logs that host's 404 for `/api/stories` as a console
+  error, which the journey now allows by name (and only that).
+
+**Not verified**
+
+- Firefox and Safari (the native `<dialog>` and `:has()` are fine in
+  current versions, but were not opened).
+- The live site after a merge: by decision there is none until go-live.
+- `next build` with the new routes (the CI backend job runs it).

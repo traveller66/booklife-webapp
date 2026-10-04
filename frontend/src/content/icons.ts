@@ -24,6 +24,10 @@ export const ICON_PATHS = {
   arrowRight: 'M5 12h14m-6-6 6 6-6 6',
   arrowLeft: 'M19 12H5m6 6-6-6 6-6',
   chevronDown: 'm6 9 6 6 6-6',
+  plus: 'M12 5v14M5 12h14',
+  check: 'm5 12 5 5L20 7',
+  archive: 'M4 4h16v4H4Zm1 4v11.5a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5V8M10 12h4',
+  trash: 'M5 7h14M9 7V4h6v3M8 7l.7 13h6.6L16 7M10 11v6m4-6v6',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

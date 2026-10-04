@@ -18,21 +18,26 @@ export function watch(page: Page): Watch {
   const w: Watch = { requests: [], consoleErrors: [], pageErrors: [] };
   page.on('request', (request) => w.requests.push(request));
   page.on('console', (message) => {
-    if (message.type() === 'error') w.consoleErrors.push(message.text());
+    if (message.type() === 'error') w.consoleErrors.push(`${message.text()} @ ${message.location().url}`);
   });
   page.on('pageerror', (error) => w.pageErrors.push(error.message));
   return w;
 }
 
-/** Every request went to the site's own origin, and nothing errored. */
-export function expectClean(w: Watch, baseURL: string) {
+/**
+ * Every request went to the site's own origin, and nothing errored.
+ * `allowConsole` names console errors that are expected, such as the static
+ * host answering 404 for /api/... when there is no backend behind the site.
+ */
+export function expectClean(w: Watch, baseURL: string, allowConsole: RegExp[] = []) {
   const origin = new URL(baseURL).origin;
   const offOrigin = w.requests
     .map((r) => r.url())
     .filter((url) => !url.startsWith(origin) && !url.startsWith('data:'));
   expect(offOrigin, 'requests that left the site').toEqual([]);
   expect(w.pageErrors, 'uncaught errors').toEqual([]);
-  expect(w.consoleErrors, 'console errors').toEqual([]);
+  const unexpected = w.consoleErrors.filter((text) => !allowConsole.some((allowed) => allowed.test(text)));
+  expect(unexpected, 'console errors').toEqual([]);
 }
 
 /** Waits for the forest photograph to have really loaded. */

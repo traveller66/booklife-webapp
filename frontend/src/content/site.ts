@@ -76,7 +76,7 @@ export const tools: Tool[] = [
       'Snapshots of earlier drafts, so revising is never scary',
     ],
     stage: 'drafting',
-    status: 'coming-soon',
+    status: 'live',
   },
   {
     slug: 'characters',
@@ -163,6 +163,78 @@ export const tools: Tool[] = [
 export function findTool(slug: string): Tool | undefined {
   return tools.find((tool) => tool.slug === slug);
 }
+
+/* ------------------------------------------------------------------ My Stories (live) */
+
+/** The kinds of story the shelf holds, and what each is called. Keys match the API. */
+export const storyKinds = {
+  novel: 'Novel',
+  childrens_book: 'Children’s book',
+  short_story: 'Short story',
+  other: 'Other',
+} as const;
+
+/** Where a story stands. Keys match the API. */
+export const storyStatuses = {
+  idea: 'Idea',
+  drafting: 'Drafting',
+  revising: 'Revising',
+  finished: 'Finished',
+} as const;
+
+/** Every word on the My Stories pages. */
+export const stories = {
+  eyebrow: 'My Stories',
+  heading: 'The shelf',
+  intro:
+    'Every story you have, newest edit first. Start a new one, or open one and pick up where you left off.',
+  newStory: {
+    heading: 'Start a new story',
+    titleLabel: 'Title',
+    titleHint: 'A working title is fine. You can change it any time.',
+    kindLabel: 'What kind of story is it?',
+    submit: 'Add to the shelf',
+    saving: 'Adding…',
+  },
+  views: { shelf: 'On the shelf', archived: 'Put away' },
+  empty: {
+    shelf: 'The shelf is empty. Start a story above and it will appear here.',
+    archived: 'Nothing has been put away.',
+  },
+  loading: 'Fetching the shelf…',
+  edited: 'Edited',
+  putAway: 'Put away',
+  unreachable: {
+    heading: 'The workshop is out of reach',
+    text: 'BookLife could not reach the place your stories are kept. If you run BookLife on your own computer, start the backend and the database and try again. On the public website, stories arrive when the backend goes online.',
+    retry: 'Try again',
+  },
+  story: {
+    back: 'The shelf',
+    loading: 'Opening the story…',
+    notFound: 'There is no story at this address. It may have been deleted.',
+    titleLabel: 'Title',
+    kindLabel: 'Kind',
+    statusLabel: 'Status',
+    synopsisLabel: 'Synopsis',
+    synopsisHint: 'What the story is about, in as many or as few words as you like.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    archive: 'Put this story away',
+    unarchive: 'Back on the shelf',
+    archivedNote: 'This story is put away: kept, but off the shelf.',
+    delete: 'Delete this story',
+    confirm: {
+      heading: 'Delete this story for good?',
+      text: 'This removes the story and everything kept with it. If you only want it out of the way, put it away instead; that keeps it.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+  },
+};
 
 /* ------------------------------------------------------------------ roadmap */
 

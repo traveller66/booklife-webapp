@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 /**
  * Checks the schema Flyway built, against a real Postgres: every table,
  * owner column, trigger, checked list, length limit, composite foreign key
- * and cascade in V1__init.sql. Runs when TEST_DATABASE_URL is set (the Docker
+ * and cascade in V1__init.sql, and what each later migration added. Runs when TEST_DATABASE_URL is set (the Docker
  * database locally, a service container in CI); skipped otherwise.
  *
  * Every test runs inside a transaction that is rolled back, so the database
@@ -24,7 +24,7 @@ const TABLES = [
   'announcements',
 ];
 
-describe.skipIf(!url)('the V1 schema', () => {
+describe.skipIf(!url)('the schema', () => {
   const pool = new Pool({ connectionString: url, max: 1 });
   let db: PoolClient;
 
@@ -67,11 +67,11 @@ describe.skipIf(!url)('the V1 schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 1', async () => {
+  it('is at Flyway version 2', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('1');
+    expect(rows[0]?.version).toBe('2');
   });
 
   it('has the seven tables and nothing else', async () => {
@@ -316,6 +316,33 @@ describe.skipIf(!url)('the V1 schema', () => {
     }
     const still = await db.query('SELECT 1 FROM stories WHERE id = $1', [mine.rows[0]!.id]);
     expect(still.rowCount).toBe(1);
+  });
+
+  it('V2: a story can be archived, is on the shelf by default, and the shelf has its own index', async () => {
+    const { rows } = await db.query<{
+      data_type: string;
+      is_nullable: string;
+      column_default: string | null;
+    }>(
+      `SELECT data_type, is_nullable, column_default FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'stories' AND column_name = 'archived_at'`,
+    );
+    expect(rows[0]).toEqual({
+      data_type: 'timestamp with time zone',
+      is_nullable: 'YES',
+      column_default: null,
+    });
+
+    const story = await db.query<{ archived_at: Date | null }>(
+      "INSERT INTO stories (account_id, title) VALUES ($1, 'Shelved?') RETURNING archived_at",
+      [LOCAL_ACCOUNT],
+    );
+    expect(story.rows[0]).toEqual({ archived_at: null });
+
+    const idx = await db.query<{ indexdef: string }>(
+      "SELECT indexdef FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'stories_shelf_idx'",
+    );
+    expect(idx.rows[0]?.indexdef).toMatch(/\(account_id, updated_at DESC\) WHERE \(archived_at IS NULL\)/);
   });
 
   it('indexes every foreign key column', async () => {

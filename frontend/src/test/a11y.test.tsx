@@ -18,7 +18,17 @@ async function violationsAt(path: string) {
 }
 
 describe('accessibility', () => {
-  for (const path of ['/', '/about', '/stories', '/rhymes', '/no-such-page']) {
+  // /stories and /stories/:id render their "out of reach" state here: jsdom
+  // has no backend, and a fetch to a relative address fails. The loaded
+  // states are checked by the pages' own tests.
+  for (const path of [
+    '/',
+    '/about',
+    '/stories',
+    '/stories/7a4d3c1e-2f3b-4c5d-8e9f-0a1b2c3d4e5f',
+    '/rhymes',
+    '/no-such-page',
+  ]) {
     it(`${path} has no axe violations`, async () => {
       expect(await violationsAt(path)).toEqual([]);
     });

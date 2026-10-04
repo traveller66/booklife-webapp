@@ -15,6 +15,13 @@ export default defineConfig({
       '/api': 'http://localhost:8457',
     },
   },
+  preview: {
+    // The production preview (what the browser journeys run against) is a
+    // static host like Vercel: no proxy, so /api/... gets index.html and the
+    // site shows its "out of reach" notice. Without this, preview would
+    // inherit server.proxy above and quietly reach a backend left running.
+    proxy: {},
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

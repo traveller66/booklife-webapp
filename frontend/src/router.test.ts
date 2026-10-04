@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tools } from './content/site';
+import { findTool, tools } from './content/site';
 import { routes } from './router';
 
 describe('routes', () => {
@@ -13,12 +13,21 @@ describe('routes', () => {
     expect(root.Component).toBeDefined();
   });
 
-  it('serves home, about, the tool pages and a catch-all, in that order', () => {
-    expect(paths).toEqual(['(index)', 'about', ':slug', '*']);
+  it('serves home, about, the live tools, the placeholder tool pages and a catch-all, in that order', () => {
+    expect(paths).toEqual(['(index)', 'about', 'stories', 'stories/:id', ':slug', '*']);
   });
 
-  it('cannot let a tool shadow a named page', () => {
-    const named = children.filter((route) => route.path && !route.path.includes(':') && route.path !== '*');
-    for (const route of named) for (const tool of tools) expect(tool.slug).not.toBe(route.path);
+  it('gives a tool its own route exactly when it is live, and never shadows another page', () => {
+    const named = children
+      .map((route) => route.path?.split('/')[0])
+      .filter((path): path is string => !!path && !path.includes(':') && path !== '*');
+    for (const path of new Set(named)) {
+      const tool = findTool(path);
+      if (tool) expect(tool.status, `${path} has a route of its own`).toBe('live');
+    }
+    for (const tool of tools) {
+      if (tool.status === 'live') expect(named, `${tool.name} is live`).toContain(tool.slug);
+      else expect(named, `${tool.name} is not built yet`).not.toContain(tool.slug);
+    }
   });
 });

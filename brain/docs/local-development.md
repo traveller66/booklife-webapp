@@ -124,11 +124,11 @@ Open http://localhost:8457/api/health. You should see:
 {
   "status": "ok",
   "service": "booklife-backend",
-  "checks": { "database": { "status": "up", "latencyMs": 3, "schemaVersion": "1" } }
+  "checks": { "database": { "status": "up", "latencyMs": 3, "schemaVersion": "2" } }
 }
 ```
 
-- `"schemaVersion": "1"` means Flyway applied `V1__init.sql`.
+- `"schemaVersion": "2"` means Flyway applied `V1__init.sql` and `V2__stories_archived_at.sql`.
 - `"status": "degraded"` with HTTP 503 means the backend can't reach the
   database. The `error` field says why: usually Docker isn't running, or
   `backend/.env.local` is missing.

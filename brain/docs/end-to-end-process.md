@@ -8,7 +8,7 @@ to the guide with the details.
 
 - **Phase 1** is now: a polished static website, plus the backend and
   database running locally.
-- **Phase 2** is next: the writing tools, one at a time.
+- **Phase 2** is now: the writing tools, one at a time. My Stories is built.
 - **Phase 3** is later: hosting on a domain, sign-in, more than one writer.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
@@ -30,7 +30,7 @@ code is on GitHub with CI on every push.
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
   - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "1"`.
+    `"schemaVersion": "2"` (V1 and V2 applied).
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -79,7 +79,7 @@ the backend and database run on your PC.
 
 ---
 
-## Phase 2: the writing tools (next)
+## Phase 2: the writing tools (now)
 
 Each tool follows the same shape: a migration if it needs new tables, a
 feature folder in the backend (schemas, repository, service, route, each
@@ -87,9 +87,10 @@ tested), a page in the frontend that replaces the placeholder at the same
 address, and a build-log section. Suggested order, by how much each
 unlocks:
 
-- [ ] **12. My Stories:** list, create, open, rename, archive. The first
-      real `features/stories` folder and the pattern every other tool
-      copies.
+- [x] **12. My Stories:** list, create, open, rename, archive, delete. Done
+      2026-10-04: migration V2, the first `features/stories` folder, the
+      routes, the shelf and story pages, the first `fetch`. Build log,
+      step 12.
 - [ ] **13. Characters:** profiles under a story. Then the relationship map
       (a `character_relationships` table, V2).
 - [ ] **14. Worldbuilding:** worlds and entries by kind, nested; maps hang
@@ -99,10 +100,13 @@ unlocks:
 - [ ] **16. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
       bundled, no AI), **Art Grab** (file storage; see the picture note in
       [backend-hosting-options.md](backend-hosting-options.md)).
-- [ ] **17. Connect the website to the backend** as each tool lands. The
-      Vite dev server already forwards `/api/...` to the backend. The
-      frontend gets its first `fetch`, and the security test that forbids
-      network calls in phase 1 is retired at that moment, on purpose.
+- [x] **17. Connect the website to the backend** as each tool lands. Done
+      with step 12: `frontend/src/lib/api.ts` is the one door, the Vite dev
+      server forwards `/api/...` to the backend, and the phase 1 test that
+      forbade network calls was retired on purpose and replaced by two
+      stricter ones. On the live site the backend is not hosted yet
+      (steps 18–20), so the Stories page there shows an "out of reach"
+      notice; `main` stays at the phase 1 release until it is.
 
 ## Go-live: hosted database and backend (with phase 3)
 

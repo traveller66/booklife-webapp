@@ -165,3 +165,57 @@ When the wide photo changed to Griffin Quinn's mossy glade, the rule became
 *the same kind of place in the same kind of light* (misty temperate
 rainforest, soft diffuse daylight), which the pair still satisfy. The
 sunrise grade and the blue wash sit over both and pull them together.
+
+## 2026-10-04 · A story is put away with `archived_at`, not a status
+
+Step 12 needed "archive". `status` already says where a story stands (idea,
+drafting, revising, finished) and putting a finished story away must not
+erase that, so V2 adds `archived_at TIMESTAMPTZ` (NULL = on the shelf) with
+a partial index for the default list. **Rejected:** an `archived` value in
+the status CHECK list (loses the real status, and needs a migration anyway);
+a boolean (loses *when*).
+
+## 2026-10-04 · The account is one function, not a parameter everywhere
+
+`server/auth/current-account.ts` returns the seeded local writer. Routes call
+it and pass the id to services, which pass it to repositories, so every
+query already names its account. Sign-in in phase 3 changes that one
+function to read a session; nothing below it moves.
+
+## 2026-10-04 · Partial updates use COALESCE, never assembled SQL
+
+`UPDATE stories SET title = COALESCE($3, title), …` with a `CASE WHEN
+$7::boolean` pair for fields that may be set to NULL on purpose (`world_id`,
+`archived_at`). The statement never changes shape, so the SQL-hygiene test
+can hold the line that no query is built from strings. **Rejected:** a
+query builder or a `SET` clause joined from an array (the first dynamic SQL
+in the project, for a five-column table).
+
+## 2026-10-04 · One door to the network, and "not JSON" means "no backend"
+
+`frontend/src/lib/api.ts` is the only file that calls `fetch`; it accepts
+relative `/api/…` paths only. An answer whose content type is not JSON is
+treated as *unreachable*, because a static host (Vercel, `vite preview`)
+answers `index.html` for `/api/…` until the backend is hosted. The pages show
+one calm notice for that case and the server's own words for every other.
+The phase 1 test "makes no network calls" was retired on purpose and
+replaced by two: fetch lives in that one file, and every address is
+`/api/…`. **Rejected:** probing `/api/health` first (a second request on
+every page, to learn what the first request tells you anyway).
+
+## 2026-10-04 · Browser journeys fake the API in the browser; CI stays as it is
+
+The Playwright journeys for My Stories run against the static production
+build with `page.route` answering `/api/stories…` from an in-memory store,
+plus one journey with no fake at all that proves the "out of reach" notice.
+So the e2e job needs no backend or database, and the same journeys run
+unchanged against the live Vercel address. The real stack is verified by
+hand (curl, and the browser against the dev servers) and written up in the
+build log. **Rejected:** a backend + Postgres in the e2e job (minutes of CI
+per push for what the backend's own 178 tests already prove).
+
+## 2026-10-04 · `main` stays at phase 1 until the backend is hosted
+
+Merging step 12 to `main` would deploy a Stories page that can only show the
+"out of reach" notice. `dev` carries phase 2 until go-live steps 18–20 put
+the backend online; then `main` catches up in one merge.
