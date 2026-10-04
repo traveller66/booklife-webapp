@@ -32,7 +32,7 @@ export function ToolPage() {
       </header>
 
       <div className={`card ${styles.body}`}>
-        <span className="pill pill--honey">
+        <span className="pill pill--blue">
           <Icon name="sparkle" size={14} />
           {tool.status === 'live' ? 'Ready to use' : 'Coming in phase 2'}
         </span>

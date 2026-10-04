@@ -48,15 +48,15 @@ describe('ToolCard', () => {
     expect(screen.getByText('Planned')).toBeInTheDocument();
   });
 
-  it('colours the pill honey unless the tool is live', () => {
+  it('colours the pill solid blue unless the tool is live', () => {
     const { rerender } = renderCard(base);
-    expect(screen.getByText('Coming soon')).toHaveClass('pill--honey');
+    expect(screen.getByText('Coming soon')).toHaveClass('pill--blue');
     rerender(
       <MemoryRouter>
         <ToolCard tool={{ ...base, status: 'live' }} />
       </MemoryRouter>,
     );
-    expect(screen.getByText('Ready')).not.toHaveClass('pill--honey');
+    expect(screen.getByText('Ready')).not.toHaveClass('pill--blue');
   });
 
   it('escapes whatever the content file says, so content can never inject markup', () => {

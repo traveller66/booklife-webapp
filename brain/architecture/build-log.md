@@ -733,6 +733,16 @@ note and the quote attribution (3.6:1 on white), and the honey text on the
 WCAG ratio rather than by eye: `--ink-dim` to 4.5:1 on the lightest sky,
 `--honey-deep` to 6:1 on its pill.
 
+**Then Rick: "use as much blue as we can for buttons and such but use blue
+that passes contrast."** Every accent the reader acts on or reads is now
+blue: eyebrows and focus rings in blue-600 (5.5:1 on the lightest sky), the
+"Coming soon" chips solid blue-600 with white text (6.2:1), the journey
+step icons, the feature bullets, the promise lines and the card hover glow
+in blues. The rule, computed for every pair: blue-600 or darker for text on
+any sky, white only on blue-600 or darker, blue-500 and lighter for
+decoration only. Honey, petal and lavender now live only in the butterflies,
+the lights and the logo's body.
+
 **Decisions**
 
 - The journeys run against the **production build**, not the dev server,

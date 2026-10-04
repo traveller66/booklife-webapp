@@ -17,7 +17,7 @@
 .card:hover {
   transform: translateY(-3px);
   border-color: var(--sky-400);
-  box-shadow: var(--shadow), var(--glow-violet);
+  box-shadow: var(--shadow), var(--glow-blue);
 }
 
 .card:hover .arrow {

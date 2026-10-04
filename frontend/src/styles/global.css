@@ -60,7 +60,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid var(--violet-500);
+  outline: 3px solid var(--blue-600);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }
@@ -95,7 +95,7 @@ ol {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--violet-700);
+  color: var(--blue-600); /* 5.5:1 on the lightest sky */
 }
 
 .pill {
@@ -110,14 +110,10 @@ ol {
   color: var(--blue-700);
 }
 
-.pill--honey {
-  background: color-mix(in srgb, var(--honey) 35%, white);
-  color: var(--honey-deep);
-}
-
-.pill--violet {
-  background: var(--violet-300);
-  color: var(--violet-700);
+/* A solid blue chip for the things that matter most ("Coming soon"). */
+.pill--blue {
+  background: var(--blue-600);
+  color: var(--on-blue); /* 6.2:1 */
 }
 
 /* A pocket of mist behind a block of text that sits straight on the forest,

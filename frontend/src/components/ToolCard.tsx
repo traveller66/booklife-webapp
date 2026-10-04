@@ -21,7 +21,7 @@ export function ToolCard({ tool }: { tool: Tool }) {
         <span className={styles.tagline}>{tool.tagline}</span>
       </span>
       <span className={styles.foot}>
-        <span className={`pill ${tool.status === 'live' ? '' : 'pill--honey'}`}>
+        <span className={`pill ${tool.status === 'live' ? '' : 'pill--blue'}`}>
           {STATUS_LABEL[tool.status]}
         </span>
         <Icon name="arrowRight" size={18} className={styles.arrow} />
