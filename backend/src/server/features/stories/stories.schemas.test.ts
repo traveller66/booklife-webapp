@@ -6,6 +6,7 @@ import {
   STORY_STATUSES,
   StoryIdSchema,
   SYNOPSIS_MAX,
+  TARGET_WORDS_MAX,
   TITLE_MAX,
   UpdateStorySchema,
 } from './stories.schemas';
@@ -50,6 +51,7 @@ describe('CreateStorySchema', () => {
       status: 'idea',
       synopsis: '',
       worldId: null,
+      targetWords: null,
     });
   });
 
@@ -118,6 +120,15 @@ describe('UpdateStorySchema', () => {
     expect(UpdateStorySchema.parse({ title: 'New' })).toEqual({ title: 'New' });
     expect(UpdateStorySchema.parse({ archived: true })).toEqual({ archived: true });
     expect(UpdateStorySchema.parse({ worldId: null })).toEqual({ worldId: null });
+    expect(UpdateStorySchema.parse({ targetWords: 80000 })).toEqual({ targetWords: 80000 });
+    expect(UpdateStorySchema.parse({ targetWords: null })).toEqual({ targetWords: null });
+    for (const bad of [0, -1, 1.5, '80000', TARGET_WORDS_MAX + 1, [], {}]) {
+      expect(UpdateStorySchema.safeParse({ targetWords: bad }).success, String(bad)).toBe(false);
+      expect(CreateStorySchema.safeParse({ title: 'T', targetWords: bad }).success, String(bad)).toBe(false);
+    }
+    expect(CreateStorySchema.parse({ title: 'T', targetWords: TARGET_WORDS_MAX }).targetWords).toBe(
+      TARGET_WORDS_MAX,
+    );
     expect(UpdateStorySchema.parse({ kind: 'short_story', status: 'drafting', synopsis: 'S' })).toEqual({
       kind: 'short_story',
       status: 'drafting',

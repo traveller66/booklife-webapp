@@ -13,6 +13,9 @@ const story: Story = {
   kind: 'novel',
   status: 'idea',
   synopsis: '',
+  targetWords: null,
+  chapterCount: 0,
+  wordCount: 0,
   archivedAt: null,
   createdAt: '2026-10-03T20:00:00.000Z',
   updatedAt: '2026-10-03T20:00:00.000Z',
@@ -97,6 +100,7 @@ describe('stories service', () => {
         status: 'idea',
         synopsis: '',
         worldId: null,
+        targetWords: null,
       });
     });
 

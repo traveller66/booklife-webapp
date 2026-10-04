@@ -23,6 +23,8 @@ const TABLES = [
   'characters',
   'announcements',
   'character_relationships',
+  'chapters',
+  'scenes',
 ];
 
 describe.skipIf(!url)('the schema', () => {
@@ -68,14 +70,14 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 3', async () => {
+  it('is at Flyway version 4', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('3');
+    expect(rows[0]?.version).toBe('4');
   });
 
-  it('has the eight tables and nothing else', async () => {
+  it('has the ten tables and nothing else', async () => {
     const { rows } = await db.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1",
     );
@@ -445,6 +447,161 @@ describe.skipIf(!url)('the schema', () => {
           WHERE table_name = 'characters' AND constraint_type = 'UNIQUE' ORDER BY 1`,
       );
       expect(rows.map((r) => r.constraint_name)).toContain('characters_id_story_account_key');
+    });
+  });
+
+  describe('V4: chapters and scenes', () => {
+    /** A story of the given account's with one character and one chapter. */
+    async function book(accountId = LOCAL_ACCOUNT) {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [accountId],
+      );
+      const storyId = story.rows[0]!.id;
+      const character = await db.query<{ id: string }>(
+        "INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'Wren') RETURNING id",
+        [accountId, storyId],
+      );
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [accountId, storyId],
+      );
+      return { storyId, characterId: character.rows[0]!.id, chapterId: chapter.rows[0]!.id };
+    }
+    const insertChapter =
+      'INSERT INTO chapters (account_id, story_id, position, title, summary) VALUES ($1, $2, $3, $4, $5) RETURNING id';
+    const insertScene =
+      'INSERT INTO scenes (account_id, story_id, chapter_id, position, body) VALUES ($1, $2, $3, $4, $5) RETURNING id, word_count';
+
+    it('gave stories a target length that must be a sensible number of words', async () => {
+      const { storyId } = await book();
+      const { rows } = await db.query<{ target_words: number | null }>(
+        'SELECT target_words FROM stories WHERE id = $1',
+        [storyId],
+      );
+      expect(rows[0]).toEqual({ target_words: null });
+      await db.query('UPDATE stories SET target_words = 80000 WHERE id = $1', [storyId]);
+      await rejects('UPDATE stories SET target_words = 0 WHERE id = $1', [storyId], /check/i);
+      await rejects('UPDATE stories SET target_words = 10000001 WHERE id = $1', [storyId], /check/i);
+    });
+
+    it('orders chapters by a position that is unique per story but may be renumbered in one statement', async () => {
+      const { storyId, chapterId } = await book();
+      const second = await db.query<{ id: string }>(insertChapter, [LOCAL_ACCOUNT, storyId, 2, 'Two', '']);
+      // The key is deferred to the commit, which a rolled-back test never
+      // reaches; checking it at once here shows what the commit would refuse.
+      await db.query('SET CONSTRAINTS chapters_story_position_key IMMEDIATE');
+      await rejects(insertChapter, [LOCAL_ACCOUNT, storyId, 2, 'Again', ''], /unique|duplicate/i);
+      await db.query('SET CONSTRAINTS chapters_story_position_key DEFERRED');
+      await rejects(insertChapter, [LOCAL_ACCOUNT, storyId, 0, '', ''], /check/i);
+      await rejects(insertChapter, [LOCAL_ACCOUNT, storyId, 3, 'x'.repeat(201), ''], /check/i);
+      await rejects(insertChapter, [LOCAL_ACCOUNT, storyId, 3, '', 'x'.repeat(5001)], /check/i);
+      // Swapping 1 and 2 passes through a duplicate; the deferred key allows it.
+      await db.query(
+        `UPDATE chapters SET position = CASE id WHEN $1::uuid THEN 2 ELSE 1 END WHERE id IN ($1::uuid, $2::uuid)`,
+        [chapterId, second.rows[0]!.id],
+      );
+      const { rows } = await db.query<{ id: string }>(
+        'SELECT id FROM chapters WHERE story_id = $1 ORDER BY position',
+        [storyId],
+      );
+      expect(rows.map((r) => r.id)).toEqual([second.rows[0]!.id, chapterId]);
+      // Another story may use the same positions.
+      const other = await book();
+      await db.query(insertChapter, [LOCAL_ACCOUNT, other.storyId, 2, '', '']);
+    });
+
+    it('keeps a chapter in a story of the same account', async () => {
+      const theirs = await book(await other());
+      await rejects(insertChapter, [LOCAL_ACCOUNT, theirs.storyId, 5, '', ''], /foreign key/i);
+    });
+
+    it('counts the words of a scene itself, and bounds every text', async () => {
+      const { storyId, chapterId } = await book();
+      const { rows } = await db.query<{ id: string; word_count: number }>(insertScene, [
+        LOCAL_ACCOUNT,
+        storyId,
+        chapterId,
+        1,
+        '  The mist came up the lane,\n\nand Wren waited.  ',
+      ]);
+      expect(rows[0]!.word_count).toBe(9);
+      const sceneId = rows[0]!.id;
+      const empty = await db.query<{ word_count: number }>(insertScene, [
+        LOCAL_ACCOUNT,
+        storyId,
+        chapterId,
+        2,
+        '',
+      ]);
+      expect(empty.rows[0]!.word_count).toBe(0);
+      const blank = await db.query<{ word_count: number }>(insertScene, [
+        LOCAL_ACCOUNT,
+        storyId,
+        chapterId,
+        3,
+        ' \n\t ',
+      ]);
+      expect(blank.rows[0]!.word_count).toBe(0);
+      const changed = await db.query<{ word_count: number }>(
+        "UPDATE scenes SET body = 'one two three' WHERE id = $1 RETURNING word_count",
+        [sceneId],
+      );
+      expect(changed.rows[0]!.word_count).toBe(3);
+      await rejects(
+        'UPDATE scenes SET word_count = 99 WHERE id = $1',
+        [sceneId],
+        /only be updated to DEFAULT/i,
+      );
+      await rejects('UPDATE scenes SET body = $2 WHERE id = $1', [sceneId, 'x'.repeat(200001)], /check/i);
+      await rejects('UPDATE scenes SET title = $2 WHERE id = $1', [sceneId, 'x'.repeat(201)], /check/i);
+      await rejects('UPDATE scenes SET summary = $2 WHERE id = $1', [sceneId, 'x'.repeat(5001)], /check/i);
+      await rejects('UPDATE scenes SET goal = $2 WHERE id = $1', [sceneId, 'x'.repeat(2001)], /check/i);
+      await rejects('UPDATE scenes SET location = $2 WHERE id = $1', [sceneId, 'x'.repeat(201)], /check/i);
+      await rejects('UPDATE scenes SET tension = 0 WHERE id = $1', [sceneId], /check/i);
+      await rejects('UPDATE scenes SET tension = 6 WHERE id = $1', [sceneId], /check/i);
+      await db.query('UPDATE scenes SET tension = 5 WHERE id = $1', [sceneId]);
+      await rejects(insertScene, [LOCAL_ACCOUNT, storyId, chapterId, 0, ''], /check/i);
+      await db.query('SET CONSTRAINTS scenes_chapter_position_key IMMEDIATE');
+      await rejects(insertScene, [LOCAL_ACCOUNT, storyId, chapterId, 1, ''], /unique|duplicate/i);
+    });
+
+    it('keeps a scene in a chapter of its own story, and its point of view in that story', async () => {
+      const mine = await book();
+      const elsewhere = await book();
+      await rejects(insertScene, [LOCAL_ACCOUNT, mine.storyId, elsewhere.chapterId, 1, ''], /foreign key/i);
+      const theirs = await book(await other());
+      await rejects(insertScene, [LOCAL_ACCOUNT, theirs.storyId, theirs.chapterId, 1, ''], /foreign key/i);
+      const pov =
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position, pov_character_id) VALUES ($1, $2, $3, $4, $5)';
+      await rejects(
+        pov,
+        [LOCAL_ACCOUNT, mine.storyId, mine.chapterId, 1, elsewhere.characterId],
+        /foreign key/i,
+      );
+      await db.query(pov, [LOCAL_ACCOUNT, mine.storyId, mine.chapterId, 1, mine.characterId]);
+    });
+
+    it('loses only the point of view when the character goes, and goes with its chapter and its story', async () => {
+      const one = await book();
+      await db.query(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position, pov_character_id) VALUES ($1, $2, $3, 1, $4)',
+        [LOCAL_ACCOUNT, one.storyId, one.chapterId, one.characterId],
+      );
+      await db.query('DELETE FROM characters WHERE id = $1', [one.characterId]);
+      const afterCharacter = await db.query<{ pov_character_id: string | null }>(
+        'SELECT pov_character_id FROM scenes WHERE chapter_id = $1',
+        [one.chapterId],
+      );
+      expect(afterCharacter.rows).toEqual([{ pov_character_id: null }]);
+      await db.query('DELETE FROM chapters WHERE id = $1', [one.chapterId]);
+      expect((await db.query('SELECT 1 FROM scenes WHERE story_id = $1', [one.storyId])).rowCount).toBe(0);
+
+      const two = await book();
+      await db.query(insertScene, [LOCAL_ACCOUNT, two.storyId, two.chapterId, 1, '']);
+      await db.query('DELETE FROM stories WHERE id = $1', [two.storyId]);
+      expect((await db.query('SELECT 1 FROM chapters WHERE story_id = $1', [two.storyId])).rowCount).toBe(0);
+      expect((await db.query('SELECT 1 FROM scenes WHERE story_id = $1', [two.storyId])).rowCount).toBe(0);
     });
   });
 

@@ -48,7 +48,14 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
   });
 
   const fresh = (title = 'Mist') =>
-    repo.create(LOCAL_ACCOUNT, { title, kind: 'novel', status: 'idea', synopsis: '', worldId: null });
+    repo.create(LOCAL_ACCOUNT, {
+      title,
+      kind: 'novel',
+      status: 'idea',
+      synopsis: '',
+      worldId: null,
+      targetWords: null,
+    });
 
   async function stranger(): Promise<string> {
     const { rows } = await db.query<{ id: string }>(
@@ -65,6 +72,9 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
       status: 'idea',
       synopsis: '',
       worldId: null,
+      targetWords: null,
+      chapterCount: 0,
+      wordCount: 0,
       archivedAt: null,
     });
     expect(story.id).toMatch(/^[0-9a-f-]{36}$/);
@@ -83,6 +93,7 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
       status: 'drafting',
       synopsis: 'A pixie clears the mist.',
       worldId: world.rows[0]!.id,
+      targetWords: 80000,
     });
     expect(story).toMatchObject({
       title: 'Glade',
@@ -90,6 +101,7 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
       status: 'drafting',
       synopsis: 'A pixie clears the mist.',
       worldId: world.rows[0]!.id,
+      targetWords: 80000,
     });
   });
 
@@ -101,6 +113,7 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
         status: 'idea',
         synopsis: text,
         worldId: null,
+        targetWords: null,
       });
       expect(story.title).toBe(text);
       expect(story.synopsis).toBe(text);
@@ -130,9 +143,12 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
 
     await repo.update(LOCAL_ACCOUNT, second.id, { archived: true });
     expect((await repo.list(LOCAL_ACCOUNT, false)).map((s) => s.id)).not.toContain(second.id);
+    // The writer's own put-away stories may be here too; only ours are asserted.
     const archive = await repo.list(LOCAL_ACCOUNT, true);
-    expect(archive.map((s) => s.id)).toEqual([second.id]);
-    expect(archive[0]!.archivedAt).not.toBeNull();
+    expect(archive.map((s) => s.id)).toContain(second.id);
+    expect(archive.map((s) => s.id)).not.toContain(first.id);
+    expect(archive.find((s) => s.id === second.id)!.archivedAt).not.toBeNull();
+    expect(archive.every((s) => s.archivedAt !== null)).toBe(true);
   });
 
   it('updates only the fields given, and leaves the rest alone', async () => {
@@ -142,6 +158,7 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
       status: 'idea',
       synopsis: 'Original.',
       worldId: null,
+      targetWords: null,
     });
     const renamed = await repo.update(LOCAL_ACCOUNT, story.id, { title: 'Mist and Light' });
     expect(renamed).toMatchObject({
@@ -206,6 +223,7 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
       status: 'idea',
       synopsis: '',
       worldId: NOBODY,
+      targetWords: null,
     });
     await expect(attempt).rejects.toBeInstanceOf(StoryError);
     await db.query('ROLLBACK TO SAVEPOINT expected2');
@@ -242,5 +260,35 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
   it('returns null for an id no story has', async () => {
     expect(await repo.get(LOCAL_ACCOUNT, NOBODY)).toBeNull();
     expect(await repo.update(LOCAL_ACCOUNT, NOBODY, { title: 'T' })).toBeNull();
+  });
+
+  it('sets and clears the target length', async () => {
+    const story = await fresh();
+    expect(story.targetWords).toBeNull();
+    const aimed = await repo.update(LOCAL_ACCOUNT, story.id, { targetWords: 80000 });
+    expect(aimed?.targetWords).toBe(80000);
+    expect((await repo.update(LOCAL_ACCOUNT, story.id, { title: 'Still aimed' }))?.targetWords).toBe(80000);
+    expect((await repo.update(LOCAL_ACCOUNT, story.id, { targetWords: null }))?.targetWords).toBeNull();
+  });
+
+  it('counts the chapters and the words of the manuscript on every read', async () => {
+    const story = await fresh('Counted');
+    const other = await fresh('Not counted');
+    const chapter = await db.query<{ id: string }>(
+      'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1), ($1, $2, 2) RETURNING id',
+      [LOCAL_ACCOUNT, story.id],
+    );
+    await db.query(
+      "INSERT INTO scenes (account_id, story_id, chapter_id, position, body) VALUES ($1, $2, $3, 1, 'one two three'), ($1, $2, $3, 2, 'four five')",
+      [LOCAL_ACCOUNT, story.id, chapter.rows[0]!.id],
+    );
+    expect(await repo.get(LOCAL_ACCOUNT, story.id)).toMatchObject({ chapterCount: 2, wordCount: 5 });
+    expect(await repo.get(LOCAL_ACCOUNT, other.id)).toMatchObject({ chapterCount: 0, wordCount: 0 });
+    const shelf = await repo.list(LOCAL_ACCOUNT, false);
+    expect(shelf.find((s) => s.id === story.id)).toMatchObject({ chapterCount: 2, wordCount: 5 });
+    expect(await repo.update(LOCAL_ACCOUNT, story.id, { title: 'Renamed' })).toMatchObject({
+      chapterCount: 2,
+      wordCount: 5,
+    });
   });
 });
