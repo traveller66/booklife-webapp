@@ -68,12 +68,9 @@ foreign keys; Semgrep not CodeQL because the repo is private.
 
 ## Not verified
 
-- **The first CI run on GitHub.** Pushed at the end of the session; the
-  browser pane is not signed in to GitHub (private repo → 404), so the
-  Actions tab was not seen. The likeliest places for a first-run surprise:
-  the `docker run --network host` Flyway step in the backend job, the
-  gitleaks action needing `GITHUB_TOKEN` on a personal account, and Semgrep
-  pulling its rule packs on a runner.
+- ~~The first CI run on GitHub.~~ Seen afterwards in Rick's screenshot:
+  run #1 for `7762562`, all six jobs green, 1 m 22 s. Recorded in the build
+  log, step 8.
 - Vercel: no project exists yet; `vercel.json` and the deploy workflow are
   untested on Vercel itself.
 - The site on a real phone, in Safari and Firefox; the desktop Workshop
@@ -84,8 +81,8 @@ foreign keys; Semgrep not CodeQL because the repo is private.
 
 ## Open / next
 
-1. **Look at the Actions tab** for commit `7762562` and fix whatever the
-   first run turns up. Then set `dev` as GitHub's default branch, or merge
+1. ~~Look at the Actions tab~~ Done: green. Set `dev` as GitHub's default
+   branch, or merge
    `dev` into `main` as the phase 1 release.
 2. **Step 9:** Playwright browser journeys at phone and desktop width,
    including "no request leaves the origin"; the first real `npm run check`

@@ -684,5 +684,8 @@ flowchart LR
 - `prettier --check .` passes with the new YAML and Markdown; the frontend
   check passes with the regenerated photos (83 tests).
 
-**Verified on GitHub:** see the note at the end of this section once the
-first run has finished.
+**Verified on GitHub:** run #1 for commit `7762562` on `dev` (Rick's
+screenshot, 2026-10-03): all six jobs green on the first try, 1 m 22 s in
+all. Format 15 s, Frontend 49 s, Backend 1 m 17 s (the Postgres service,
+Flyway and the schema tests included), Database migrations 29 s,
+Dependency audit 8 s, Secrets and code scanning 27 s.
