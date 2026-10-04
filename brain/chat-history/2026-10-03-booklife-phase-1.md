@@ -86,7 +86,7 @@ foreign keys; Semgrep not CodeQL because the repo is private.
 2. ~~Step 9: Playwright browser journeys.~~ Done: 26 journeys on phone and
    desktop against the production build, axe with real colour contrast
    (which found and fixed two low-contrast tokens), a seventh CI job.
-   Not yet seen green on GitHub's runners.
+   Seen green on GitHub: run #8, all seven jobs.
 3. **Dependabot:** its first three PRs are red for reasons now fixed on
    `dev` (majors ignored; `pull-requests: read` for gitleaks). Close the
    three PRs on GitHub if Dependabot does not close them itself on Monday.
