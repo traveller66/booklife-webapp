@@ -759,7 +759,9 @@ the lights and the logo's body.
   sheet on desktop), 22 s after the build; typecheck, lint and format clean
   with the new files; the frontend unit check unchanged at 83 tests.
 
-**Not verified:** the Browser journeys job on GitHub's runners (pushed with
-this step; `npx playwright install --with-deps chromium` is the step most
-likely to need a tweak), and the two Dependabot fixes, which show on
-Dependabot's next PRs.
+- On GitHub: run #8 for `cde8fda` on `dev` (Rick's screenshot, 2026-10-03),
+  triggered by hand: all seven jobs green, 1 m 26 s in all; Browser
+  journeys 1 m 21 s with Chromium installed fresh on the runner.
+
+**Not verified:** the two Dependabot fixes, which show on Dependabot's next
+PRs.
