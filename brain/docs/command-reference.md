@@ -6,7 +6,8 @@ and every command runs from there in **PowerShell**.
 [local-development.md](local-development.md) has the full setup and
 troubleshooting.
 
-Last updated: 2026-10-03.
+Last updated: 2026-10-03. Also kept as a Claude doc: "BookLife Command
+Reference". When one changes, change the other.
 
 ---
 
