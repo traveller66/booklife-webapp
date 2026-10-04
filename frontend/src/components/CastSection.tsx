@@ -14,6 +14,7 @@ import {
 import { describeError } from '../lib/describe-error';
 import styles from './CastSection.module.css';
 import { Icon } from './Icon';
+import { RelationshipMap } from './RelationshipMap';
 
 type Cast =
   | { state: 'loading' }
@@ -99,6 +100,8 @@ export function CastSection({ storyId }: { storyId: string }) {
       ) : null}
 
       <AddCharacterForm storyId={storyId} onAdded={added} disabled={cast.state !== 'ready'} />
+
+      {cast.state === 'ready' ? <RelationshipMap storyId={storyId} characters={cast.characters} /> : null}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackendNotice } from '../components/BackendNotice';
 import { Icon } from '../components/Icon';
+import { RelationshipsSection } from '../components/RelationshipsSection';
 import { characterRoles, characters as copy } from '../content/site';
 import { ApiError, isUnreachable } from '../lib/api';
 import {
@@ -94,12 +95,15 @@ export function CharacterPage() {
         </p>
       ) : null}
       {loaded.state === 'ready' ? (
-        <CharacterEditor
-          key={loaded.character.id}
-          character={loaded.character}
-          onSaved={(character) => setLoaded({ state: 'ready', character })}
-          onDeleted={() => navigate(storyPath)}
-        />
+        <>
+          <CharacterEditor
+            key={loaded.character.id}
+            character={loaded.character}
+            onSaved={(character) => setLoaded({ state: 'ready', character })}
+            onDeleted={() => navigate(storyPath)}
+          />
+          <RelationshipsSection storyId={storyId} characterId={loaded.character.id} />
+        </>
       ) : null}
     </article>
   );

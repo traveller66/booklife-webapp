@@ -91,11 +91,12 @@ unlocks:
       2026-10-04: migration V2, the first `features/stories` folder, the
       routes, the shelf and story pages, the first `fetch`. Build log,
       step 12.
-- [ ] **13. Characters:** 13a profiles under a story, done 2026-10-04 (no
-      migration; the first nested feature folder, the cast on the story
-      page, a profile page, `/characters` as the way in; build log, step
-      13a). 13b, the relationship map (a `character_relationships` table,
-      migration V3), is next.
+- [x] **13. Characters:** done 2026-10-04 in two parts. 13a, profiles under a
+      story (no migration; the first nested feature folder, the cast on the
+      story page, a profile page, `/characters` as the way in). 13b, the
+      relationship map (migration V3 `character_relationships`, ties made on
+      a profile, a plain-SVG map on the story page). Build log, steps 13a
+      and 13b.
 - [ ] **14. Worldbuilding:** worlds and entries by kind, nested; maps hang
       off `art_assets`.
 - [ ] **15. Goals:** word counts need text, so this comes with the first

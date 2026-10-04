@@ -24,8 +24,8 @@ the SQL.
 
 ## Planned folders
 
-Phase 2, in roughly this order. `stories` (step 12) and `characters`
-(step 13a) exist; `stories` is the pattern and `characters` shows how a
+Phase 2, in roughly this order. `stories` (step 12), `characters`
+(step 13a) and `relationships` (step 13b) exist; `stories` is the pattern and `characters` shows how a
 feature nests under another. Every feature's error extends
 `feature-error.ts` in this folder, so the route layer handles them all alike.
 
@@ -34,6 +34,7 @@ feature nests under another. Every feature's error extends
 | `accounts`      | `accounts`                           | the single local account now; sign-in later                  |
 | `stories` ✅    | `stories`                            | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id` |
 | `characters` ✅ | `characters`                         | `GET/POST /api/stories/:id/characters`, `GET/PATCH/DELETE /api/characters/:id` |
+| `relationships` ✅ | `character_relationships` | `GET/POST /api/stories/:id/relationships`, `GET/PATCH/DELETE /api/relationships/:id` |
 | `settings`      | `story_settings` (places and worlds) | nested under a story                                         |
 | `art`           | `art_assets`                         | upload and list, per story                                   |
 | `announcements` | `announcements`                      | `GET /api/announcements`, write routes for the owner         |

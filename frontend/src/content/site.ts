@@ -302,6 +302,57 @@ export const characters = {
   },
 };
 
+/* ------------------------------------------------------------------ Relationships (live) */
+
+/** The kinds of tie between two characters. Keys match the API; the list is symmetric. */
+export const relationshipKinds = {
+  family: 'Family',
+  friend: 'Friend',
+  ally: 'Ally',
+  rival: 'Rival',
+  enemy: 'Enemy',
+  lover: 'Lover',
+  mentor: 'Mentor',
+  colleague: 'Colleague',
+  other: 'Other',
+} as const;
+
+/** Every word on the relationship map (story page) and the ties on a profile. */
+export const relationships = {
+  /** The map, under the cast on a story page. */
+  map: {
+    heading: 'The relationship map',
+    intro: 'Who matters to whom. Open a profile to tie two characters together.',
+    loading: 'Tracing the ties…',
+    needTwo: 'A map needs two characters. Add another above.',
+    empty: 'No ties yet. Open a profile to link two characters.',
+    listLabel: 'Every tie, in words',
+  },
+  /** The ties on a profile. */
+  profile: {
+    heading: 'Relationships',
+    intro: 'Who this character is tied to. A tie is shared: it shows on both profiles.',
+    loading: 'Tracing the ties…',
+    empty: 'No ties yet.',
+    alone: 'Add another character to the cast first; a tie needs two.',
+    everyone: 'Tied to everyone in the cast already.',
+    tieWith: 'Tie with',
+    kindLabel: 'Kind',
+    noteLabel: 'Note',
+    save: 'Save',
+    saving: 'Saving…',
+    remove: 'Remove',
+    removing: 'Removing…',
+    add: {
+      heading: 'Tie to someone',
+      withLabel: 'With',
+      noteHint: 'Optional. For a one-way tie such as a mentor, say which way.',
+      submit: 'Add the tie',
+      saving: 'Adding…',
+    },
+  },
+};
+
 /* ------------------------------------------------------------------ roadmap */
 
 export interface RoadmapItem {

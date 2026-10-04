@@ -21,9 +21,10 @@ your database structure:
 
 ```
 backend/db/migration/
-  V1__init.sql                 the first seven tables (applied)
-  V2__chapters_and_scenes.sql  (future) the Scene & Chapter Organizer
-  V3__relationships.sql        (future) the character relationship map
+  V1__init.sql                        the first seven tables (applied)
+  V2__stories_archived_at.sql         a story can be put away (applied)
+  V3__character_relationships.sql     the character relationship map (applied)
+  V4__chapters_and_scenes.sql         (future) the Scene & Chapter Organizer
 ```
 
 Why bother, instead of editing tables by hand?

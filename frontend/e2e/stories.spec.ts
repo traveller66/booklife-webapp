@@ -36,7 +36,10 @@ async function fakeApi(page: Page, initial: Story[] = []) {
     body: JSON.stringify(body),
   });
 
-  // The story page also asks for the story's cast (step 13a); here it is always empty.
+  // The story page also asks for the story's cast (13a) and its ties (13b); here both are empty.
+  await page.route(/\/api\/stories\/[^/?]+\/relationships$/, (route) =>
+    route.fulfill(json({ relationships: [] })),
+  );
   await page.route(/\/api\/stories\/[^/?]+\/characters$/, (route) => route.fulfill(json({ characters: [] })));
 
   await page.route(/\/api\/stories(\/[^/?]+)?(\?.*)?$/, async (route) => {

@@ -58,6 +58,11 @@ async function fakeApi(page: Page, stories: Story[], initial: Character[] = []) 
   });
   const byName = (a: Character, b: Character) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 
+  // The story page and a profile also ask for the story's ties (13b); none here.
+  await page.route(/\/api\/stories\/[^/?]+\/relationships$/, (route) =>
+    route.fulfill(json({ relationships: [] })),
+  );
+
   await page.route(/\/api\/(stories|characters)(\/[^/?]+)?(\/characters)?(\?.*)?$/, async (route) => {
     const request = route.request();
     const url = new URL(request.url());

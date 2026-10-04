@@ -16,6 +16,8 @@ describe('StoryPage', () => {
     api = fakeApi([story]);
     const rendered = renderAt(`/stories/${story.id}`);
     await screen.findByRole('heading', { level: 1, name: story.title });
+    // The cast and its map load after the story; wait for them so later calls are predictable.
+    await screen.findByText('A map needs two characters', { exact: false });
     return { story, ...rendered };
   };
 
@@ -122,6 +124,7 @@ describe('StoryPage', () => {
     expect(api.calls).toEqual([
       { method: 'GET', url: `/api/stories/${story.id}` },
       { method: 'GET', url: `/api/stories/${story.id}/characters` },
+      { method: 'GET', url: `/api/stories/${story.id}/relationships` },
     ]);
   });
 

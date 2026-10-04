@@ -259,3 +259,34 @@ cast, because a character always belongs to one story. A profile lives at
 `storyId` is not the URL's as not found. **Rejected:** redirecting
 `/characters` to `/stories` (loses the explanation of where characters live);
 a flat `/characters/:id` (a link would not say whose story it opens).
+
+## 2026-10-04 · A relationship's rules live in V3, not in code
+
+`character_relationships` holds one row per pair in canonical order
+(`CHECK (character_a < character_b)`, which also forbids a self-relation), one
+row per pair (`UNIQUE (character_a, character_b)`), and both characters
+referenced together with `story_id` and `account_id` against a new unique key
+on `characters (id, story_id, account_id)`, so a pair can never span two
+stories or two accounts. The service only sorts the pair; the repository only
+translates Postgres's refusals (unique → "already linked", the character
+keys → "not in this story", the story key → 404). **Rejected:** checking the
+same rules in the service first (a second query per rule, and a rule the
+code can forget is not a rule).
+
+## 2026-10-04 · Ties are made on a profile; the map only shows
+
+A relationship is added, changed and removed from a character's profile, where
+the writer is already thinking about that character; the story page draws the
+map and lists every tie in words, each a link to a profile. **Rejected:** a
+second form on the story page (already long with the story and the cast), and
+a drag-to-connect map (a library, and nothing a keyboard user could do).
+
+## 2026-10-04 · The map is plain SVG from a pure layout
+
+`lib/relationship-map.ts` turns the cast and the ties into circle positions
+and line midpoints with no React or SVG in it, tested in plain Node; the
+component draws what comes out and marks the drawing `aria-hidden`, because
+the list under it carries the same facts for everyone. **Rejected:** a graph
+library (a dependency for one picture, and a layout nobody could test
+without a browser); the drawing as the accessible surface (SVG text is a
+poor screen-reader experience, and lines have no words).

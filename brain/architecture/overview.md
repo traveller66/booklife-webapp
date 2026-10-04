@@ -112,9 +112,12 @@ this: `fetch` appears in that file only, and every address is `/api/...`.
 
 ## The database today
 
-Seven tables from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Eight tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
-without losing its status). The diagram and every constraint are in
+without losing its status). V3 added `character_relationships`: one row per
+pair of characters in canonical order, a kind from a checked list and a note,
+both characters referenced together with the story and the account. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1) and
-[step 12](build-log.md#step-12--my-stories-the-first-tool).
+[step 12](build-log.md#step-12--my-stories-the-first-tool) and
+[step 13b](build-log.md#step-13b--the-relationship-map).
