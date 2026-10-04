@@ -24,6 +24,8 @@ describe('CharacterPage', () => {
     api = fakeApi([story], [character]);
     const rendered = renderAt(`/stories/${story.id}/characters/${character.id}`);
     await screen.findByRole('heading', { level: 1, name: character.name });
+    // The ties section loads after the character; wait for it so later calls are predictable.
+    await screen.findByText('Add another character to the cast first', { exact: false });
     return { character, ...rendered };
   };
 
@@ -40,7 +42,13 @@ describe('CharacterPage', () => {
       'href',
       `/stories/${story.id}`,
     );
-    expect(api.calls).toEqual([{ method: 'GET', url: `/api/characters/${character.id}` }]);
+    expect(api.calls.map((c) => c.url).sort()).toEqual(
+      [
+        `/api/characters/${character.id}`,
+        `/api/stories/${story.id}/characters`,
+        `/api/stories/${story.id}/relationships`,
+      ].sort(),
+    );
   });
 
   it('saves only what changed, and says so', async () => {

@@ -1187,3 +1187,125 @@ Three things the picture settles for every nested feature after this one:
   jobs green in 3 m 24 s, the backend job (which runs `next build`) in
   1 m 22 s and the browser journeys in 3 m 20 s.
 - The live site: unchanged on purpose (`main` is still phase 1).
+
+## Step 13b · The relationship map
+
+The second half of Characters, and the first many-to-many table. The plan
+(migration, backend, frontend, verification, notes) was presented after 13a
+was green on GitHub and Rick said "go". One commit on `dev`; `main` still
+waits for the hosted backend.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V3__character_relationships.sql` | the table: one row per pair in canonical order (`CHECK (character_a < character_b)`, which also forbids a self-relation), `UNIQUE (character_a, character_b)`, a kind from a checked list of nine, a note up to 5 000 characters; both characters referenced together with `story_id` and `account_id`; a new unique key on `characters (id, story_id, account_id)` for those references to point at; indexes on the story, both characters and the account; the `updated_at` trigger |
+| `backend/src/server/db/schema.integration.test.ts` | version 3, eight tables; a V3 block proving the canonical order, the one-row-per-pair key, the kind list, the note limit, the defaults, same story and account, and the cascades from a character and a story |
+| `backend/src/server/features/relationships/relationships.schemas.ts` | zod: `CreateRelationshipSchema` (two characters in any order, kind defaults to other, note defaults to empty, a self-pair refused), `UpdateRelationshipSchema` (kind and note only; the pair never changes), `RelationshipIdSchema` |
+| `…/relationships.errors.ts` | `RelationshipError` with `invalid`, `not_found`, `character_not_found`, `already_linked` |
+| `…/relationships.repository.ts` | six static parameterised queries, every read joined to both characters' names; Postgres's refusals translated by constraint: the unique key → "Those two are already linked.", a character key → "Both characters must be in this story." naming the side, the story key → 404 |
+| `…/relationships.service.ts` | validates, sorts the pair into canonical order, calls the repository; an empty list asks `storyExists` afterwards |
+| `…/README.md` | what the folder is and its status |
+| `backend/src/app/api/stories/[id]/relationships/route.ts` | `GET` a story's ties, `POST` one (201, `Location: /api/relationships/:id`) |
+| `backend/src/app/api/relationships/[id]/route.ts` | `GET/PATCH/DELETE /api/relationships/:id` |
+| `frontend/src/lib/relationships.ts` | the API functions; `involves()`, `otherSide()`, `tiesOf()` read a canonical row from one character's side |
+| `frontend/src/lib/relationship-map.ts` | `layoutMap()`: the cast round a circle (first at the top, clockwise), a line per tie with the kind at the midpoint; pure, no React or SVG |
+| `frontend/src/components/RelationshipMap.tsx` | the map on the story page: plain SVG, `aria-hidden`, with the same ties listed in words under it, each name a link to the profile; "a map needs two characters" and "no ties yet" states |
+| `frontend/src/components/RelationshipsSection.tsx` | the ties on a profile: each with its kind and note editable in place (Save enabled only when something changed) and a Remove button; an add form offering only cast members not yet tied; "tied to everyone already" when none are left |
+| `frontend/src/components/CastSection.tsx`, `pages/CharacterPage.tsx` | render the map under the cast, and the ties under the profile |
+| `frontend/src/content/site.ts` | `relationshipKinds`; every word in `relationships` |
+| `frontend/src/test/fake-api.ts` | answers the two relationships routes with the same refusals as the server; `makeRelationship()` |
+| `frontend/e2e/relationships.spec.ts` | two browser journeys (see Verified); `stories.spec.ts` and `characters.spec.ts` answer the ties request |
+
+### The row, and who holds its rules
+
+```mermaid
+erDiagram
+  stories ||--o{ characters : "story_id, account_id"
+  stories ||--o{ character_relationships : "story_id, account_id"
+  characters ||--o{ character_relationships : "character_a, story_id, account_id"
+  characters ||--o{ character_relationships : "character_b, story_id, account_id"
+  character_relationships {
+    uuid id PK
+    uuid account_id FK
+    uuid story_id FK
+    uuid character_a FK "character_a < character_b"
+    uuid character_b FK "UNIQUE with character_a"
+    text kind "family | friend | ally | rival | enemy | lover | mentor | colleague | other"
+    text note "<= 5000"
+  }
+```
+
+The code's share is small on purpose. The **service** sorts the two ids so
+the writer can send the pair either way round. The **repository** turns the
+constraint Postgres names in its refusal into the feature's own words. The
+**pages** read one canonical row from either side with `otherSide()`. The
+rules themselves (one row per pair, no self-relation, same story and
+account) are the table's, so nothing in TypeScript can forget them: the
+schema test proves each one against Postgres, and the repository's
+integration test proves the translation.
+
+**Security built in with the feature**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A tie made across accounts or across stories | both character columns reference `characters (id, story_id, account_id)`; every query has `AND account_id = $n` | `schema.integration.test.ts`, `relationships.repository.integration.test.ts` |
+| SQL injection through a note or an id | parameter binding only; ids must be UUIDs before any query; no template fragments in SQL text (the hygiene test refused the first draft's shared `SELECT` constant, so the text is written out in each query) | repository (six injection strings), schemas, service, `sql-hygiene.test.ts` |
+| Changing the pair through a patch | `UpdateRelationshipSchema` is strict with kind and note only | `relationships.schemas.test.ts`, live curl |
+| Cross-site writes | `guardWrite()` / `refuseStranger()` | both route tests |
+| A name or note rendered as markup, in the drawing or the list | React text nodes only, SVG `<text>` included | `RelationshipMap.test.tsx` |
+| The website calling anything but its own API | `lib/relationships.ts` goes through `lib/api.ts` | `security.test.ts`, `relationships.test.ts` |
+
+**Verified**
+
+- Backend `npm run check`: typecheck, lint with zero warnings, 316 tests
+  (36 files), statements 100 %, branches 98.9 %, functions 100 %, lines
+  100 %. With `TEST_DATABASE_URL` set: the schema test at version 3 with the
+  V3 block (18 tests), and the 11 new repository integration tests
+  (injection strings; the same pair twice, either way round; a character
+  from another story, another account, or nowhere, naming the side; a
+  stranger's row invisible; the tie gone with a character).
+- V3 applied to the Docker database with `npm run db:migrate`
+  (`flyway info`: 1, 2, 3 all Success).
+- The API live, with curl against the running `next dev` on 8457: empty list
+  → 200 `[]`; unknown and malformed story → 404; create → 201 with
+  `Location`, the pair returned in canonical order with both names; the same
+  pair reversed → 400 "Those two are already linked."; a self-pair → 400
+  naming `characterB`; a character from another story → 400 "Both characters
+  must be in this story."; bad kind + unknown key → 400 with two issues; a
+  foreign origin → 403; `text/plain` → 415; an injection string in the note
+  stored as text; the list ordered by the first name; patch kind → 200 with
+  the note kept; `{}` → 400; patching the pair → 400 "Unrecognized key";
+  unknown and malformed id → 404; a stranger's delete → 403; delete → 204,
+  again → 404; deleting a character → its ties gone.
+- Frontend `npm run check`: 194 tests (30 files), statements 97.8 %,
+  branches 89.9 %, functions 98.7 %, lines 99.3 %; the layout proven in
+  Node (even spacing, labels outside the circle on the node's side, every
+  point inside the drawing for 1 to 12 characters, ties to a missing
+  character left out); axe on the map and the ties section with data.
+- In Claude's browser pane against the two dev servers and the real
+  Postgres: a story with Wren and Ash; the map says "No ties yet"; on Wren's
+  profile, Ash offered as the only choice, Rival chosen, a note typed, the
+  tie added (POST 201), the row shown and "Tied to everyone in the cast
+  already."; the story page draws two nodes and one line with "Rival" at
+  the midpoint and lists the tie in words; from Ash's side the same tie reads "Tie with
+  Wren", its kind changed to Friend and saved (PATCH 200, Save disabled
+  again), then removed (DELETE 204) and both the profile and the map say
+  "No ties yet"; at 375 px wide, zero horizontal overflow with the map
+  drawn. The test story was deleted afterwards, so the shelf is as it was.
+- `npm run e2e`: 46 passed, 2 skipped by design, 52 s (phone and desktop),
+  including the two new journeys in `e2e/relationships.spec.ts` (a tie made
+  from a profile, seen from the other side, its kind changed, drawn on the
+  story page as two nodes and a line and listed in words, then removed; axe
+  with real colour contrast on a profile with ties and a story page with a
+  drawn map). The first run found that a wait for the word "Mentor" matched
+  a hidden `<option>`; the journey now waits for the tie row and the drawn
+  line instead.
+
+**Not verified**
+
+- Firefox and Safari.
+- `next build` with the new routes locally (CI's backend job runs it).
+- The live site: unchanged on purpose (`main` is still phase 1).
+- How the drawing looks with a large cast (labels will overlap past a dozen
+  or so names; the list under it stays readable).

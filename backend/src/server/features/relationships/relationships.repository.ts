@@ -110,15 +110,15 @@ export function createRelationshipsRepository(given?: Queryable): RelationshipsR
     },
 
     async get(accountId, id) {
-      const { rows } = await db.query<RelationshipRow>(`SELECT r.id, r.story_id, r.character_a, ca.name AS name_a, r.character_b, cb.name AS name_b,
+      const { rows } = await db.query<RelationshipRow>(
+        `SELECT r.id, r.story_id, r.character_a, ca.name AS name_a, r.character_b, cb.name AS name_b,
                 r.kind, r.note, r.created_at, r.updated_at
            FROM character_relationships r
            JOIN characters ca ON ca.id = r.character_a
            JOIN characters cb ON cb.id = r.character_b
-          WHERE r.id = $1 AND r.account_id = $2`, [
-        id,
-        accountId,
-      ]);
+          WHERE r.id = $1 AND r.account_id = $2`,
+        [id, accountId],
+      );
       return rows[0] ? toRelationship(rows[0]) : null;
     },
 
@@ -131,15 +131,15 @@ export function createRelationshipsRepository(given?: Queryable): RelationshipsR
           [accountId, storyId, input.characterA, input.characterB, input.kind, input.note],
         ),
       );
-      const { rows } = await db.query<RelationshipRow>(`SELECT r.id, r.story_id, r.character_a, ca.name AS name_a, r.character_b, cb.name AS name_b,
+      const { rows } = await db.query<RelationshipRow>(
+        `SELECT r.id, r.story_id, r.character_a, ca.name AS name_a, r.character_b, cb.name AS name_b,
                 r.kind, r.note, r.created_at, r.updated_at
            FROM character_relationships r
            JOIN characters ca ON ca.id = r.character_a
            JOIN characters cb ON cb.id = r.character_b
-          WHERE r.id = $1 AND r.account_id = $2`, [
-        inserted.rows[0]!.id,
-        accountId,
-      ]);
+          WHERE r.id = $1 AND r.account_id = $2`,
+        [inserted.rows[0]!.id, accountId],
+      );
       return toRelationship(rows[0]!);
     },
 
@@ -153,15 +153,15 @@ export function createRelationshipsRepository(given?: Queryable): RelationshipsR
         [id, accountId, patch.kind ?? null, patch.note ?? null],
       );
       if (!updated.rows[0]) return null;
-      const { rows } = await db.query<RelationshipRow>(`SELECT r.id, r.story_id, r.character_a, ca.name AS name_a, r.character_b, cb.name AS name_b,
+      const { rows } = await db.query<RelationshipRow>(
+        `SELECT r.id, r.story_id, r.character_a, ca.name AS name_a, r.character_b, cb.name AS name_b,
                 r.kind, r.note, r.created_at, r.updated_at
            FROM character_relationships r
            JOIN characters ca ON ca.id = r.character_a
            JOIN characters cb ON cb.id = r.character_b
-          WHERE r.id = $1 AND r.account_id = $2`, [
-        id,
-        accountId,
-      ]);
+          WHERE r.id = $1 AND r.account_id = $2`,
+        [id, accountId],
+      );
       return rows[0] ? toRelationship(rows[0]) : null;
     },
 
