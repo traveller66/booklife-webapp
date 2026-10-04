@@ -5,14 +5,14 @@ worlds, timelines and writing goals in one warm, magical place, with tools
 that scaffold creativity, organisation, discipline and refinement. Built for
 one writer first, architected so it can serve many later.
 
-BookLife runs on your own PC today. When it's ready, the same code deploys
-to free hosting (Vercel for the website, a free Postgres host and a free
-Node host for the API). BookLife never calls a paid or closed-source AI
-service while it runs.
+The website is live at https://booklife-webapp.vercel.app on Vercel's free
+plan. The API and database run on your own PC today; when phase 2 needs
+them online, the same code deploys to a free Node host and a free Postgres
+host. BookLife never calls a paid or closed-source AI service while it runs.
 
 | Phase | What | Status |
 | --- | --- | --- |
-| **1** | Polished static website, API skeleton with a health check, Postgres with the first tables | in progress |
+| **1** | Polished static website, API skeleton with a health check, Postgres with the first tables | ✅ done; the site is live |
 | **2** | The writing tools: stories, characters, worldbuilding, goals, notebook, rhyme helper, and more | later |
 | **3** | Hosting on a domain, sign-in, more than one writer | later |
 

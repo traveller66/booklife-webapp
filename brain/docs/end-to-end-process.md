@@ -13,8 +13,9 @@ to the guide with the details.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
 
-**Status (2026-10-03):** phase 1 is built and checked locally; the code is
-on GitHub; CI runs on every push. The website is not on Vercel yet.
+**Status (2026-10-03):** phase 1 is done. The website is live at
+https://booklife-webapp.vercel.app; the API and database run locally; the
+code is on GitHub with CI on every push.
 
 ---
 
@@ -68,10 +69,9 @@ when the tools' own screens need designing.*
       frontend, backend with a real Postgres, migrations, dependency audit,
       secret and code scanning.
       → [github-actions-vercel.md](github-actions-vercel.md)
-- [ ] **11. Deploy the website to Vercel.** Import the repo and set Root
-      Directory = `frontend`. From then on every push to `main` redeploys
-      automatically. Merge `dev` into `main` first, so there is something
-      to deploy.
+- [x] **11. Deploy the website to Vercel.** Done 2026-10-03: imported with
+      Root Directory = `frontend`; every push to `main` redeploys. Verified
+      from outside with curl and the Playwright journeys (build log, step 10).
       → [vercel-hosting.md](vercel-hosting.md)
 
 🎉 End of phase 1: the site is live at `https://<project>.vercel.app`, and

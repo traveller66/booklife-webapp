@@ -3,9 +3,12 @@
 What Vercel is, why it hosts only the website part of BookLife, how to set
 up the project step by step, and how to add your own domain later.
 
-**Status (2026-10-03):** not set up yet. The repo is ready for it
-(`frontend/vercel.json`, the build settings below); the Vercel project is
-yours to create when you want the site online.
+**Status (2026-10-03):** live at https://booklife-webapp.vercel.app. Rick
+imported the repo (Root Directory `frontend`, the detected Vite settings, no
+environment variables) and the first deploy of `main` went straight up.
+Branch addresses such as `booklife-webapp-git-main-….vercel.app` sit behind
+Vercel's own sign-in by default ("Deployment Protection"); the production
+address is the public one.
 
 ---
 

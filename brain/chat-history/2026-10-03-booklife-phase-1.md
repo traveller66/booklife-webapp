@@ -90,8 +90,10 @@ foreign keys; Semgrep not CodeQL because the repo is private.
 3. **Dependabot:** its first three PRs are red for reasons now fixed on
    `dev` (majors ignored; `pull-requests: read` for gitleaks). Close the
    three PRs on GitHub if Dependabot does not close them itself on Monday.
-4. **Vercel:** import the repo with Root Directory `frontend` when Rick
-   wants the site online (`brain/docs/vercel-hosting.md`).
+4. ~~Vercel.~~ Done: Rick imported the repo; the site is live at
+   https://booklife-webapp.vercel.app, verified from outside with curl
+   (headers, routes, assets) and the 26 Playwright journeys (build log,
+   step 10). `main` was fast-forwarded to `335cd38` before the import.
 5. **Phase 2:** My Stories first (`brain/docs/end-to-end-process.md`,
    step 12). The feature-folder contract is in
    `backend/src/server/features/README.md`.

@@ -765,3 +765,54 @@ the lights and the logo's body.
 
 **Not verified:** the two Dependabot fixes, which show on Dependabot's next
 PRs.
+
+---
+
+## Step 10 · The website goes live on Vercel
+
+**Done by Rick** (2026-10-03): signed in to Vercel with GitHub, imported
+`traveller66/booklife-webapp` with **Root Directory `frontend`**, kept the
+detected Vite settings (build `npm run build`, output `dist`), no
+environment variables, Deploy. First deploy of `main` went straight up.
+Production address: **https://booklife-webapp.vercel.app**. Branch
+addresses (`…-git-main-….vercel.app`) sit behind Vercel's own sign-in by
+default, which is why they answer 302 to curl; the production address is
+public.
+
+**Changed in the repo**
+
+| Path | What |
+| --- | --- |
+| `frontend/playwright.config.ts` | `E2E_BASE_URL=<address>` points the journeys at a live site and starts no server, so what is deployed can be checked with the same 28 tests |
+| README, `brain/docs/vercel-hosting.md`, `brain/docs/end-to-end-process.md` | say the site is live, how, and what branch addresses do |
+
+```mermaid
+flowchart LR
+  dev["push to dev"] --> ci["CI (7 jobs)"]
+  ci -- green --> merge["merge dev → main"]
+  merge --> vercel["Vercel Git integration<br/>builds frontend/ · deploys"]
+  vercel --> prod["booklife-webapp.vercel.app<br/>production, public"]
+  dev -. "also" .-> preview["branch address<br/>behind Vercel sign-in"]
+  prod --> checks["checked from outside:<br/>curl headers · routes · assets<br/>Playwright journeys, phone + desktop"]
+```
+
+**Verified from outside, with curl**
+
+- `GET /` → 200 `text/html` with every header `vercel.json` promises:
+  the strict Content-Security-Policy, HSTS, nosniff, DENY framing,
+  the referrer policy, the permissions policy, same-origin opener policy.
+- `/about`, `/rhymes` and `/no-such-page` all → 200 `index.html` (the SPA
+  rewrite), so deep links survive a refresh and the app shows the right
+  page or Not Found.
+- `/forest/phone-720.avif` → 200 `image/avif`, 62 kB; `/favicon.svg` → 200.
+- The page references no other origin at all.
+
+**Verified with the Playwright journeys against the live address:**
+`E2E_BASE_URL=https://booklife-webapp.vercel.app npx playwright test` →
+26 passed, 2 skipped by design, 33 s: every journey, no request off the
+origin, no console errors, axe clean with colour contrast, on a phone and a
+desktop, against what Vercel actually serves.
+
+**Not verified:** a real phone on a real network; Vercel's preview
+addresses for `dev` pushes (behind its sign-in); what happens on the first
+push to `main` that only changes `brain/` (a harmless rebuild, expected).
