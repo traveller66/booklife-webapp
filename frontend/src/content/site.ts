@@ -68,11 +68,11 @@ export const tools: Tool[] = [
     icon: 'book',
     tagline: 'Every draft, saved and within reach',
     summary:
-      'The shelf where your work lives: stories in progress, finished pieces and the ones waiting for their turn. Open any of them in a moment and pick up where you left off.',
+      'The shelf where your work lives, and the editor behind every story on it: chapters and scenes to write in, an outline to shape them, a beat sheet to check the structure, and the cast at hand.',
     features: [
-      'Stories in work, saved and easy to find',
-      'A home for each story: its chapters, scenes, people and places',
-      'Word counts and last-edited dates at a glance',
+      'A book editor for each story: chapters, scenes and the words themselves',
+      'An outline of every scene: what happens, what it is for, where, through whose eyes',
+      'Word counts and page counts as you write, against the length you are aiming for',
       'Snapshots of earlier drafts, so revising is never scary',
     ],
     stage: 'drafting',
@@ -204,6 +204,7 @@ export const stories = {
   loading: 'Fetching the shelf…',
   edited: 'Edited',
   putAway: 'Put away',
+  open: 'Open in the editor',
   unreachable: {
     heading: 'The workshop is out of reach',
     text: 'BookLife could not reach the place your stories are kept. If you run BookLife on your own computer, start the backend and the database and try again. On the public website, stories arrive when the backend goes online.',
@@ -218,6 +219,10 @@ export const stories = {
     statusLabel: 'Status',
     synopsisLabel: 'Synopsis',
     synopsisHint: 'What the story is about, in as many or as few words as you like.',
+    targetLabel: 'Target length, in words',
+    targetHint:
+      'Optional. The length you are aiming for; the beat sheet measures the draft against it until the draft is longer. Leave it empty for no target.',
+    targetInvalid: 'A target is a whole number of words, at least 1.',
     save: 'Save changes',
     saving: 'Saving…',
     saved: 'Saved.',
@@ -350,6 +355,125 @@ export const relationships = {
       submit: 'Add the tie',
       saving: 'Adding…',
     },
+  },
+};
+
+/* ------------------------------------------------------------------ The editor (live) */
+
+/** How tense a scene is, 1 to 5. Keys match the API. */
+export const tensionLabels: Record<1 | 2 | 3 | 4 | 5, string> = {
+  1: 'Calm',
+  2: 'Stirring',
+  3: 'Rising',
+  4: 'Tense',
+  5: 'Crisis',
+};
+
+/** Every word in the book editor: the rail, the manuscript, the writing page and the outline. */
+export const editor = {
+  eyebrow: 'The editor',
+  nav: {
+    label: 'Parts of the book',
+    overview: 'Overview',
+    manuscript: 'Manuscript',
+    outline: 'Outline',
+  },
+  counts: {
+    ofTarget: 'of',
+    targetWord: 'target',
+    noTarget: 'No target length set.',
+  },
+  manuscript: {
+    heading: 'The manuscript',
+    intro:
+      'Chapters, and the scenes inside them, in reading order. Open a scene to write it; move chapters and scenes with the arrows.',
+    loading: 'Opening the manuscript…',
+    empty: 'No chapters yet. Add the first one below, and the book begins.',
+    noScenes: 'No scenes in this chapter yet.',
+    write: 'Write',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    edit: 'Edit',
+    cancel: 'Cancel',
+    save: 'Save',
+    saving: 'Saving…',
+    titleLabel: 'Title',
+    titleHint: 'Optional. An untitled chapter is shown by its number.',
+    summaryLabel: 'Summary',
+    summaryHint: 'What happens in this chapter, in a line or two.',
+    addScene: 'Add a scene',
+    addingScene: 'Adding…',
+    deleteChapter: 'Delete this chapter',
+    deleteScene: 'Delete this scene',
+    confirmChapter: {
+      heading: 'Delete this chapter for good?',
+      text: 'Its scenes, and every word in them, go with it. This cannot be undone.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+    confirmScene: {
+      heading: 'Delete this scene for good?',
+      text: 'Every word in it goes with it. This cannot be undone.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+    add: {
+      heading: 'Add a chapter',
+      titleLabel: 'Title',
+      titleHint: 'Optional. “Chapter 4” is fine until the right one comes.',
+      submit: 'Add the chapter',
+      saving: 'Adding…',
+    },
+  },
+  write: {
+    back: 'The manuscript',
+    loading: 'Opening the scene…',
+    notFound: 'There is no scene at this address. It may have been deleted.',
+    titleLabel: 'Scene title',
+    titleHint: 'Optional.',
+    bodyLabel: 'The scene',
+    bodyHint:
+      'Plain text; a blank line starts a new paragraph. Your words save themselves a moment after you stop typing.',
+    saveNow: 'Save now',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    unsaved: 'Unsaved changes.',
+    previous: 'Previous scene',
+    next: 'Next scene',
+    about: 'About this scene',
+  },
+  outline: {
+    heading: 'The outline',
+    intro:
+      'Every scene as a card: what happens, what it is for, where, through whose eyes, and how tense. Open a card to change it.',
+    loading: 'Opening the outline…',
+    empty: 'Nothing to outline yet. Add a chapter and a scene in the manuscript first.',
+    noScenes: 'No scenes in this chapter yet.',
+    edit: 'Edit',
+    close: 'Close',
+    unsaid: 'Not yet said',
+    nowhere: 'No place yet',
+    noPov: 'No point of view yet',
+    write: 'Write this scene',
+  },
+  /** The form shared by the outline and the writing page. */
+  scene: {
+    summaryLabel: 'What happens',
+    summaryHint: 'The events of the scene, in a few lines.',
+    goalLabel: 'What it is for',
+    goalHint: 'What this scene must do for the story: reveal, turn, raise the stakes.',
+    locationLabel: 'Where',
+    locationHint: 'The place, in a few words.',
+    povLabel: 'Whose eyes',
+    povNone: 'No one in particular',
+    tensionLabel: 'Tension',
+    tensionNone: 'Not yet said',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
   },
 };
 
@@ -487,8 +611,8 @@ export const home = {
   eyebrow: 'A writer’s workshop',
   headline: 'Grow a story from a seed.',
   lede: site.intro,
-  primaryCta: { to: '/about', label: 'See how it works' },
-  secondaryCta: { to: '/stories', label: 'Peek at the tools' },
+  primaryCta: { to: '/stories', label: 'Open your stories' },
+  secondaryCta: { to: '/about', label: 'See how it works' },
   toolsHeading: 'The workshop',
   toolsIntro: 'Six tools to start with. Each one is a small, honest helper, not a ghostwriter.',
   journeyHeading: 'From seed to book',

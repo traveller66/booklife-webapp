@@ -20,6 +20,11 @@ export interface Story {
   kind: StoryKind;
   status: StoryStatus;
   synopsis: string;
+  /** The length aimed for, in words; null when the writer has not said. */
+  targetWords: number | null;
+  /** Counted from the manuscript by the server. */
+  chapterCount: number;
+  wordCount: number;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -38,11 +43,14 @@ export interface StoryPatch {
   kind?: StoryKind;
   status?: StoryStatus;
   synopsis?: string;
+  /** null clears the target. */
+  targetWords?: number | null;
   archived?: boolean;
 }
 
 export const TITLE_MAX = 200;
 export const SYNOPSIS_MAX = 20_000;
+export const TARGET_WORDS_MAX = 10_000_000;
 
 export function listStories(archived = false): Promise<Story[]> {
   const path = archived ? '/api/stories?archived=true' : '/api/stories';
@@ -74,17 +82,40 @@ export interface StoryDraft {
   kind: StoryKind;
   status: StoryStatus;
   synopsis: string;
+  /** As typed: digits, or empty for no target. */
+  targetWords: string;
 }
 
 export function draftOf(story: Story): StoryDraft {
-  return { title: story.title, kind: story.kind, status: story.status, synopsis: story.synopsis };
+  return {
+    title: story.title,
+    kind: story.kind,
+    status: story.status,
+    synopsis: story.synopsis,
+    targetWords: story.targetWords == null ? '' : String(story.targetWords),
+  };
+}
+
+/**
+ * The target as typed, read: null for an empty field, the whole number for
+ * digits in range, and undefined for anything else (the form refuses that
+ * before saving).
+ */
+export function parseTargetWords(text: string): number | null | undefined {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  if (!/^\d+$/.test(trimmed)) return undefined;
+  const value = Number(trimmed);
+  if (value < 1 || value > TARGET_WORDS_MAX) return undefined;
+  return value;
 }
 
 /**
  * What changed between the story as loaded and the form: only those fields
  * are sent, so a save never overwrites something the writer did not touch.
- * The title is trimmed first, as the server would. Returns an empty object
- * when nothing changed.
+ * The title is trimmed first, as the server would; a target that cannot be
+ * read is left out (the form refuses it). Returns an empty object when
+ * nothing changed.
  */
 export function diffStory(story: Story, draft: StoryDraft): StoryPatch {
   const patch: StoryPatch = {};
@@ -93,6 +124,8 @@ export function diffStory(story: Story, draft: StoryDraft): StoryPatch {
   if (draft.kind !== story.kind) patch.kind = draft.kind;
   if (draft.status !== story.status) patch.status = draft.status;
   if (draft.synopsis !== story.synopsis) patch.synopsis = draft.synopsis;
+  const target = parseTargetWords(draft.targetWords);
+  if (target !== undefined && target !== story.targetWords) patch.targetWords = target;
   return patch;
 }
 

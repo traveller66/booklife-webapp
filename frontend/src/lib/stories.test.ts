@@ -5,6 +5,7 @@ import {
   deleteStory,
   diffStory,
   draftOf,
+  parseTargetWords,
   getStory,
   isStoryKind,
   isStoryStatus,
@@ -22,6 +23,9 @@ const story: Story = {
   kind: 'novel',
   status: 'idea',
   synopsis: 'Original.',
+  targetWords: null,
+  chapterCount: 0,
+  wordCount: 0,
   archivedAt: null,
   createdAt: '2026-10-03T20:00:00.000Z',
   updatedAt: '2026-10-03T20:00:00.000Z',
@@ -100,7 +104,13 @@ describe('the stories client', () => {
 describe('draftOf and diffStory', () => {
   it('takes the editable fields and sends back only what changed', () => {
     const draft = draftOf(story);
-    expect(draft).toEqual({ title: 'Mist', kind: 'novel', status: 'idea', synopsis: 'Original.' });
+    expect(draft).toEqual({
+      title: 'Mist',
+      kind: 'novel',
+      status: 'idea',
+      synopsis: 'Original.',
+      targetWords: '',
+    });
     expect(diffStory(story, draft)).toEqual({});
     expect(diffStory(story, { ...draft, title: 'Mist and Light' })).toEqual({ title: 'Mist and Light' });
     expect(diffStory(story, { ...draft, kind: 'short_story', status: 'drafting' })).toEqual({
@@ -114,6 +124,30 @@ describe('draftOf and diffStory', () => {
     const draft = draftOf(story);
     expect(diffStory(story, { ...draft, title: '  Mist  ' })).toEqual({});
     expect(diffStory(story, { ...draft, title: '   ' })).toEqual({ title: '' });
+  });
+});
+
+describe('the target length', () => {
+  it('is read from the field as typed: empty for none, digits for a number, anything else refused', () => {
+    expect(parseTargetWords('')).toBeNull();
+    expect(parseTargetWords('   ')).toBeNull();
+    expect(parseTargetWords('80000')).toBe(80000);
+    expect(parseTargetWords(' 1 ')).toBe(1);
+    for (const bad of ['0', '-5', '1.5', '80,000', 'eighty', '1e5', '10000001']) {
+      expect(parseTargetWords(bad), bad).toBeUndefined();
+    }
+  });
+
+  it('is part of the draft and the diff, and an unreadable one is left out', () => {
+    expect(draftOf(story).targetWords).toBe('');
+    expect(draftOf({ ...story, targetWords: 80000 }).targetWords).toBe('80000');
+    const draft = draftOf(story);
+    expect(diffStory(story, { ...draft, targetWords: '80000' })).toEqual({ targetWords: 80000 });
+    expect(diffStory({ ...story, targetWords: 80000 }, { ...draft, targetWords: '' })).toEqual({
+      targetWords: null,
+    });
+    expect(diffStory({ ...story, targetWords: 80000 }, { ...draft, targetWords: '80000' })).toEqual({});
+    expect(diffStory(story, { ...draft, targetWords: 'lots' })).toEqual({});
   });
 });
 

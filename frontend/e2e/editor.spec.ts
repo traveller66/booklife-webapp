@@ -1,0 +1,367 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { expectClean, expectNoHorizontalScroll, watch } from './helpers';
+
+/**
+ * The book editor in a real browser, on a phone and on a desktop. As with
+ * the other journeys, the site under test is the static production build
+ * with no backend behind it, so the API is answered from a small in-memory
+ * store inside the browser (page.route), with the shapes and statuses the
+ * real routes return. The real backend is covered by its own tests and by
+ * hand against the dev servers.
+ */
+
+interface Story {
+  id: string;
+  worldId: null;
+  title: string;
+  kind: string;
+  status: string;
+  synopsis: string;
+  targetWords: number | null;
+  chapterCount: number;
+  wordCount: number;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Chapter {
+  id: string;
+  storyId: string;
+  position: number;
+  title: string;
+  summary: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Scene {
+  id: string;
+  storyId: string;
+  chapterId: string;
+  position: number;
+  title: string;
+  summary: string;
+  goal: string;
+  location: string;
+  povCharacterId: string | null;
+  tension: number | null;
+  wordCount: number;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const STORY: Story = {
+  id: '00000000-0000-4000-8000-000000000001',
+  worldId: null,
+  title: 'The Mossy Glade',
+  kind: 'childrens_book',
+  status: 'drafting',
+  synopsis: 'A pixie clears the mist.',
+  targetWords: 1000,
+  chapterCount: 0,
+  wordCount: 0,
+  archivedAt: null,
+  createdAt: '2026-10-01T10:00:00.000Z',
+  updatedAt: '2026-10-02T10:00:00.000Z',
+};
+
+const countWords = (text: string) => (text.trim() === '' ? 0 : text.trim().split(/\s+/).length);
+
+async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScenes: Scene[] = []) {
+  const story = { ...STORY };
+  let chapters = [...initialChapters];
+  let scenes = [...initialScenes];
+  let n = 100;
+  const stamp = () => new Date().toISOString();
+  const nextId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
+  const json = (body: unknown, status = 200) => ({
+    status,
+    contentType: 'application/json',
+    body: JSON.stringify(body),
+  });
+  const refuse = (status: number, error: string, path = '') =>
+    json({ error, issues: [{ path, message: error }] }, status);
+  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position;
+  const summaryOf = ({ body, ...rest }: Scene) => {
+    void body;
+    return rest;
+  };
+  const withCounts = () => ({
+    ...story,
+    chapterCount: chapters.length,
+    wordCount: scenes.reduce((sum, s) => sum + s.wordCount, 0),
+  });
+  const tree = () =>
+    chapters.sort(byPosition).map((chapter) => {
+      const own = scenes
+        .filter((s) => s.chapterId === chapter.id)
+        .sort(byPosition)
+        .map(summaryOf);
+      return { ...chapter, scenes: own, wordCount: own.reduce((sum, s) => sum + s.wordCount, 0) };
+    });
+  const nextPosition = (rows: Array<{ position: number }>) => Math.max(0, ...rows.map((r) => r.position)) + 1;
+  const sameSet = (order: unknown, rows: Array<{ id: string }>) =>
+    Array.isArray(order) &&
+    order.length === rows.length &&
+    new Set(order).size === order.length &&
+    rows.every((row) => order.includes(row.id));
+
+  await page.route(/\/api\/(stories|chapters|scenes)(\/.*)?(\?.*)?$/, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const method = request.method();
+    const body = (request.postDataJSON() ?? {}) as Record<string, unknown>;
+    let m: RegExpExecArray | null;
+
+    if (/^\/api\/stories$/.test(path)) return route.fulfill(json({ stories: [withCounts()] }));
+    if ((m = /^\/api\/stories\/([^/]+)$/.exec(path))) {
+      if (m[1] !== story.id) return route.fulfill(json({ error: 'No such story.' }, 404));
+      if (method === 'PATCH') Object.assign(story, body, { updatedAt: stamp() });
+      return route.fulfill(json({ story: withCounts() }));
+    }
+    if (/\/characters$/.test(path)) return route.fulfill(json({ characters: [] }));
+    if (/\/relationships$/.test(path)) return route.fulfill(json({ relationships: [] }));
+    if (/\/manuscript$/.test(path)) return route.fulfill(json({ chapters: tree() }));
+    if ((m = /^\/api\/stories\/([^/]+)\/chapters\/order$/.exec(path))) {
+      if (!sameSet(body.order, chapters))
+        return route.fulfill(
+          refuse(400, 'The order must name every chapter of this story exactly once.', 'order'),
+        );
+      for (const chapter of chapters) chapter.position = (body.order as string[]).indexOf(chapter.id) + 1;
+      return route.fulfill(json({ chapters: tree() }));
+    }
+    if ((m = /^\/api\/stories\/([^/]+)\/chapters$/.exec(path))) {
+      const chapter: Chapter = {
+        id: nextId(),
+        storyId: story.id,
+        position: nextPosition(chapters),
+        title: String(body.title ?? '').trim(),
+        summary: String(body.summary ?? ''),
+        createdAt: stamp(),
+        updatedAt: stamp(),
+      };
+      chapters.push(chapter);
+      return route.fulfill(json({ chapter }, 201));
+    }
+    if ((m = /^\/api\/chapters\/([^/]+)\/scenes\/order$/.exec(path))) {
+      const own = scenes.filter((s) => s.chapterId === m![1]);
+      if (!sameSet(body.order, own))
+        return route.fulfill(
+          refuse(400, 'The order must name every scene of this chapter exactly once.', 'order'),
+        );
+      for (const scene of own) scene.position = (body.order as string[]).indexOf(scene.id) + 1;
+      return route.fulfill(json({ scenes: own.sort(byPosition).map(summaryOf) }));
+    }
+    if ((m = /^\/api\/chapters\/([^/]+)\/scenes$/.exec(path))) {
+      const chapter = chapters.find((c) => c.id === m![1]);
+      if (!chapter) return route.fulfill(json({ error: 'No such chapter.' }, 404));
+      const text = String(body.body ?? '');
+      const scene: Scene = {
+        id: nextId(),
+        storyId: story.id,
+        chapterId: chapter.id,
+        position: nextPosition(scenes.filter((s) => s.chapterId === chapter.id)),
+        title: String(body.title ?? '').trim(),
+        summary: String(body.summary ?? ''),
+        goal: String(body.goal ?? ''),
+        location: String(body.location ?? ''),
+        povCharacterId: null,
+        tension: typeof body.tension === 'number' ? body.tension : null,
+        wordCount: countWords(text),
+        body: text,
+        createdAt: stamp(),
+        updatedAt: stamp(),
+      };
+      scenes.push(scene);
+      return route.fulfill(json({ scene }, 201));
+    }
+    if ((m = /^\/api\/chapters\/([^/]+)$/.exec(path))) {
+      const chapter = chapters.find((c) => c.id === m![1]);
+      if (!chapter) return route.fulfill(json({ error: 'No such chapter.' }, 404));
+      if (method === 'PATCH') {
+        Object.assign(chapter, body, { updatedAt: stamp() });
+        return route.fulfill(json({ chapter }));
+      }
+      if (method === 'DELETE') {
+        chapters = chapters.filter((c) => c.id !== chapter.id);
+        scenes = scenes.filter((s) => s.chapterId !== chapter.id);
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill(json({ chapter }));
+    }
+    if ((m = /^\/api\/scenes\/([^/]+)$/.exec(path))) {
+      const scene = scenes.find((s) => s.id === m![1]);
+      if (!scene) return route.fulfill(json({ error: 'No such scene.' }, 404));
+      if (method === 'PATCH') {
+        Object.assign(scene, body, { updatedAt: stamp() });
+        scene.wordCount = countWords(scene.body);
+        return route.fulfill(json({ scene }));
+      }
+      if (method === 'DELETE') {
+        scenes = scenes.filter((s) => s.id !== scene.id);
+        return route.fulfill({ status: 204 });
+      }
+      return route.fulfill(json({ scene }));
+    }
+    return route.fulfill(json({ error: 'No such route.' }, 404));
+  });
+
+  return {
+    chapters: () => chapters,
+    scenes: () => scenes,
+  };
+}
+
+test.describe('the book editor', () => {
+  test('from the shelf into the editor: a chapter and a scene are made, the scene is written and saves itself, the outline is filled in', async ({
+    page,
+    baseURL,
+  }) => {
+    test.slow(); // a long journey: shelf, manuscript, writing page, outline and back, on a phone too
+    const w = watch(page);
+    const store = await fakeApi(page);
+
+    // The shelf card is the way in.
+    await page.goto('/stories');
+    const card = page
+      .getByRole('region', { name: 'On the shelf' })
+      .getByRole('link', { name: /the mossy glade/i });
+    await expect(card).toContainText('Open in the editor');
+    await expect(card).toContainText('no chapters yet · no words yet');
+    await card.click();
+    await expect(page).toHaveURL(new RegExp(`/stories/${STORY.id}$`));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
+    const rail = page.getByRole('navigation', { name: 'Parts of the book' });
+    await expect(rail.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
+    await expect(rail).toContainText('0% of 1,000 target');
+
+    // The manuscript: empty, then a chapter.
+    await rail.getByRole('link', { name: 'Manuscript' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'The manuscript' })).toBeVisible();
+    await expect(page.getByText('No chapters yet. Add the first one below', { exact: false })).toBeVisible();
+    await page.getByLabel('Title').fill('First Light');
+    await page.getByRole('button', { name: 'Add the chapter' }).click();
+    await expect(page.getByRole('heading', { level: 3, name: 'First Light' })).toBeVisible();
+    await expect(rail).toContainText('1 chapter');
+    expect(store.chapters()).toHaveLength(1);
+
+    // A scene: added, then written. The words save themselves.
+    await page.getByRole('button', { name: 'Add a scene' }).click();
+    await expect(page).toHaveURL(/\/write\/[0-9a-f-]{36}$/);
+    await expect(page.getByText('Chapter 1 · Scene 1')).toBeVisible();
+    await expect(rail.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'page');
+    await page.getByLabel('Scene title').fill('The lane');
+    await page.getByLabel('The scene').fill('The mist came up the lane, and Wren waited for it to lift.');
+    await expect(page.getByText('13 words · 1 page')).toBeVisible();
+    const proseForm = page.getByRole('form', { name: 'The lane' });
+    await expect(proseForm.getByRole('status')).toHaveText(/Unsaved changes.|Saved./);
+    await expect(proseForm.getByRole('status')).toHaveText('Saved.', { timeout: 5000 });
+    expect(store.scenes()[0]).toMatchObject({ title: 'The lane', wordCount: 13 });
+    await expect(rail).toContainText('13 words');
+    await expect(rail).toContainText('1% of 1,000 target');
+
+    // Back in the manuscript, the scene is there with its words; a second scene follows.
+    await page.getByRole('link', { name: 'The manuscript' }).click();
+    const first = page.getByRole('listitem', { name: 'First Light' });
+    await expect(first.getByRole('link', { name: /the lane/i })).toContainText('13 words');
+    await page.getByRole('button', { name: 'Add a scene' }).click();
+    await expect(page.getByText('Chapter 1 · Scene 2')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Previous scene' })).toBeVisible();
+    await page.getByRole('link', { name: 'The manuscript' }).click();
+    await expect(first.getByRole('link')).toHaveCount(2);
+    await first.getByRole('button', { name: 'Move up: Scene 2' }).click();
+    await expect(first.getByRole('link').first()).toContainText('Scene 1');
+    await expect(first.getByRole('link').nth(1)).toContainText('The lane');
+
+    // The outline: the scene's card, edited in place.
+    await rail.getByRole('link', { name: 'Outline' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'The outline' })).toBeVisible();
+    const laneCard = page.getByRole('heading', { level: 4, name: 'The lane' }).locator('..').locator('..');
+    await expect(laneCard).toContainText('Not yet said');
+    await laneCard.getByRole('button', { name: 'Edit: The lane' }).click();
+    await laneCard.getByLabel('What happens').fill('The mist rises and Wren waits.');
+    await laneCard.getByLabel('Tension').selectOption('4');
+    await laneCard.getByRole('button', { name: 'Save' }).click();
+    await expect(laneCard).toContainText('The mist rises and Wren waits.');
+    await expect(laneCard).toContainText('4 · Tense');
+    expect(store.scenes().find((s) => s.title === 'The lane')).toMatchObject({ tension: 4 });
+
+    // Deleting the chapter asks first, and takes its scenes with it.
+    await rail.getByRole('link', { name: 'Manuscript' }).click();
+    await page.getByRole('button', { name: 'Delete this chapter: First Light' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Delete this chapter for good?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Keep it' }).click();
+    await expect(dialog).toBeHidden();
+    expect(store.chapters()).toHaveLength(1);
+    await page.getByRole('button', { name: 'Delete this chapter: First Light' }).click();
+    await dialog.getByRole('button', { name: 'Delete it' }).click();
+    await expect(page.getByText('No chapters yet. Add the first one below', { exact: false })).toBeVisible();
+    expect(store.chapters()).toHaveLength(0);
+    expect(store.scenes()).toHaveLength(0);
+    await expect(rail).toContainText('no chapters yet');
+
+    await expectNoHorizontalScroll(page);
+    expectClean(w, baseURL!);
+  });
+
+  test('the manuscript, the writing page and the outline have no accessibility violations, colour contrast included', async ({
+    page,
+  }) => {
+    // Three pages through axe on a phone takes longer than the default budget on a busy machine.
+    test.slow();
+    const chapter: Chapter = {
+      id: '00000000-0000-4000-8000-000000000010',
+      storyId: STORY.id,
+      position: 1,
+      title: 'First Light',
+      summary: 'In which Wren waits.',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-10-01T10:00:00.000Z',
+    };
+    const scene: Scene = {
+      id: '00000000-0000-4000-8000-000000000011',
+      storyId: STORY.id,
+      chapterId: chapter.id,
+      position: 1,
+      title: 'The lane',
+      summary: 'The mist rises.',
+      goal: 'Set the mood.',
+      location: 'The lane',
+      povCharacterId: null,
+      tension: 4,
+      wordCount: 2,
+      body: 'She waited.',
+      createdAt: '2026-10-01T10:00:00.000Z',
+      updatedAt: '2026-10-01T10:00:00.000Z',
+    };
+    await fakeApi(page, [chapter], [scene]);
+    for (const path of [
+      `/stories/${STORY.id}/manuscript`,
+      `/stories/${STORY.id}/write/${scene.id}`,
+      `/stories/${STORY.id}/outline`,
+    ]) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
+      await expect(page.getByRole('navigation', { name: 'Parts of the book' })).toContainText('1 chapter');
+      if (path.endsWith('/outline')) {
+        await page.getByRole('button', { name: 'Edit: The lane' }).click();
+        await expect(page.getByLabel('What happens')).toBeVisible();
+      }
+      if (path.includes('/write/')) {
+        await expect(page.getByLabel('The scene')).toHaveValue('She waited.');
+      }
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const violations = results.violations.map(
+        (v) => `${v.id} (${v.impact}): ${v.help}\n  ${v.nodes.map((n) => n.target.join(' ')).join('\n  ')}`,
+      );
+      expect(violations, path).toEqual([]);
+      await expectNoHorizontalScroll(page);
+    }
+  });
+});

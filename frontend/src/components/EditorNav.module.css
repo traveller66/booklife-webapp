@@ -1,0 +1,119 @@
+.rail {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.parts {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  overflow-x: auto;
+  border-radius: var(--radius-pill);
+  background: var(--paper-tint);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  scrollbar-width: none;
+}
+
+.parts::-webkit-scrollbar {
+  display: none;
+}
+
+.parts li {
+  flex: 1 0 auto;
+}
+
+.part {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  color: var(--blue-700);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease;
+}
+
+.part:hover {
+  background: var(--sky-100);
+  color: var(--blue-800);
+}
+
+.partActive {
+  background: var(--blue-600);
+  color: var(--on-blue);
+}
+
+.partActive:hover {
+  background: var(--blue-700);
+  color: var(--on-blue);
+}
+
+.counts {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--radius);
+  background: var(--paper-tint);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.counts dd {
+  margin: 0;
+}
+
+.count {
+  font-weight: 700;
+  color: var(--blue-800);
+}
+
+.pages {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.target {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.4rem !important;
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--leaf-700);
+}
+
+.noTarget {
+  margin-top: 0.4rem !important;
+  font-size: var(--step--1);
+  color: var(--ink-muted);
+}
+
+.progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--leaf-700);
+}
+
+@media (min-width: 60rem) {
+  .parts {
+    flex-direction: column;
+    overflow: visible;
+    border-radius: var(--radius);
+  }
+
+  .part {
+    justify-content: flex-start;
+    border-radius: var(--radius-sm);
+  }
+}

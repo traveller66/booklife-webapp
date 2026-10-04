@@ -1,0 +1,33 @@
+.confirm {
+  width: min(100% - 2rem, 28rem);
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.confirm[open] {
+  display: grid;
+  gap: 1rem;
+}
+
+.confirm::backdrop {
+  background: rgba(27, 42, 68, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.confirm h2 {
+  font-size: var(--step-1);
+}
+
+.confirm p {
+  color: var(--ink-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
