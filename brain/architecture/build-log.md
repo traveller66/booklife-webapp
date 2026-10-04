@@ -1051,4 +1051,6 @@ sequenceDiagram
 - Firefox and Safari (the native `<dialog>` and `:has()` are fine in
   current versions, but were not opened).
 - The live site after a merge: by decision there is none until go-live.
-- `next build` with the new routes (the CI backend job runs it).
+- ~~`next build` with the new routes.~~ CI run #16 for `5ba7c1e`: all seven
+  jobs green in 3 m 1 s, the backend job (which runs `next build`) in
+  1 m 14 s and the browser journeys in 2 m 57 s.

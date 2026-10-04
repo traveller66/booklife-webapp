@@ -51,12 +51,12 @@ no backend"; journeys fake the API in the browser so CI stays as it is;
 - Firefox and Safari.
 - `next build` with the new routes locally (CI's backend job runs it).
 - The live site: unchanged on purpose (`main` is still phase 1).
-- CI for commit `5ba7c1e`: not seen from this session (no GitHub CLI on
-  the PC). Look at the Actions tab first thing next time.
+- ~~CI for commit `5ba7c1e`.~~ Seen in Rick's screenshot: run #16, all
+  seven jobs green in 3 m 1 s (browser journeys 2 m 57 s, backend 1 m 14 s).
 
 ## Open / next
 
-1. Watch CI for this push (the e2e job now runs `stories.spec.ts`).
+1. ~~Watch CI for this push.~~ Green: run #16.
 2. **Step 13, Characters:** profiles under a story, then the relationship
    map (a `character_relationships` table, V3). Copy the stories folder.
 3. Go-live (steps 18–20) whenever Rick wants My Stories usable on the live
