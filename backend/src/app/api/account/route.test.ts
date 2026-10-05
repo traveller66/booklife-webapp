@@ -17,6 +17,7 @@ import { dynamic, GET, PATCH, runtime } from './route';
 const account: Account = {
   id: LOCAL_ACCOUNT_ID,
   displayName: 'Local writer',
+  timeZone: 'UTC',
   createdAt: '2026-10-03T20:00:00.000Z',
   updatedAt: '2026-10-03T20:00:00.000Z',
 };
@@ -70,6 +71,14 @@ describe('/api/account', () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ account: { ...account, displayName: 'Natahlia' } });
       expect(service.update).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID, { displayName: 'Natahlia' });
+    });
+
+    it('saves the time zone the website sends', async () => {
+      service.update.mockResolvedValue({ ...account, timeZone: 'Europe/London' });
+      const response = await PATCH(patch({ timeZone: 'Europe/London' }));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ account: { ...account, timeZone: 'Europe/London' } });
+      expect(service.update).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID, { timeZone: 'Europe/London' });
     });
 
     it('runs the write guards first, without touching the service', async () => {

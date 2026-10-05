@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DISPLAY_NAME_MAX, UpdateAccountSchema } from './accounts.schemas';
+import { DISPLAY_NAME_MAX, TIME_ZONE_MAX, UpdateAccountSchema } from './accounts.schemas';
 
 /** Strings an attacker would try. Every one must be either accepted as plain text or refused, never interpreted. */
 const HOSTILE = [
@@ -55,5 +55,46 @@ describe('UpdateAccountSchema', () => {
   it('keeps hostile strings as plain text: a name is just a name', () => {
     for (const text of HOSTILE)
       expect(UpdateAccountSchema.parse({ displayName: text }).displayName).toBe(text.trim());
+  });
+
+  it('takes a time zone by itself or with the name, exactly as the browser gave it', () => {
+    for (const zone of [
+      'Europe/London',
+      'America/Argentina/Buenos_Aires',
+      'America/Port-au-Prince',
+      'Etc/GMT+5',
+      'Etc/GMT-14',
+      'UTC',
+    ]) {
+      expect(UpdateAccountSchema.parse({ timeZone: zone })).toEqual({ timeZone: zone });
+    }
+    expect(UpdateAccountSchema.parse({ displayName: 'Natahlia', timeZone: 'Asia/Kolkata' })).toEqual({
+      displayName: 'Natahlia',
+      timeZone: 'Asia/Kolkata',
+    });
+    expect(UpdateAccountSchema.safeParse({ timeZone: 'x'.repeat(TIME_ZONE_MAX) }).success).toBe(true);
+  });
+
+  it('refuses a time zone of the wrong shape, naming the field: hostile strings never reach the database', () => {
+    for (const bad of [
+      '',
+      ' Europe/London',
+      'Europe/London ',
+      '/etc/passwd',
+      '../../etc/passwd',
+      'Europe/../London',
+      'Europe\\London',
+      'Europe/Lon don',
+      '9/Nine',
+      'x'.repeat(TIME_ZONE_MAX + 1),
+      ...HOSTILE,
+    ]) {
+      const result = UpdateAccountSchema.safeParse({ timeZone: bad });
+      expect(result.success, bad).toBe(false);
+      if (!result.success) expect(result.error.issues[0]?.path).toEqual(['timeZone']);
+    }
+    for (const notAString of [null, 7, ['UTC'], { name: 'UTC' }, true]) {
+      expect(UpdateAccountSchema.safeParse({ timeZone: notAString }).success).toBe(false);
+    }
   });
 });

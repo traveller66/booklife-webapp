@@ -1,12 +1,14 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, type FakeApi } from '../test/fake-api';
 import {
+  browserTimeZone,
   DEFAULT_DISPLAY_NAME,
   getAccount,
   isDefaultName,
   possessive,
   storiesTitle,
   updateAccount,
+  updateTimeZone,
 } from './account';
 
 describe('the account API functions', () => {
@@ -39,6 +41,49 @@ describe('the account API functions', () => {
       kind: 'invalid',
       issues: [{ path: 'displayName', message: 'A name needs at least one letter.' }],
     });
+  });
+});
+
+describe('the time zone', () => {
+  let api: FakeApi;
+
+  afterEach(() => {
+    api?.restore();
+    vi.restoreAllMocks();
+  });
+
+  it('tells the server the zone, and passes its refusal through', async () => {
+    api = fakeApi([]);
+    expect(await updateTimeZone('America/New_York')).toMatchObject({ timeZone: 'America/New_York' });
+    expect(api.calls.at(-1)).toEqual({
+      method: 'PATCH',
+      url: '/api/account',
+      body: { timeZone: 'America/New_York' },
+    });
+    await expect(updateTimeZone('Nowhere/At_All')).rejects.toMatchObject({
+      kind: 'invalid',
+      issues: [{ path: 'timeZone', message: 'That is not a time zone this workshop knows.' }],
+    });
+  });
+
+  it('reads the browser’s zone, or null when it will not say', () => {
+    expect(browserTimeZone()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const says = (timeZone: unknown) =>
+      vi
+        .spyOn(Intl, 'DateTimeFormat')
+        .mockImplementation(
+          () => ({ resolvedOptions: () => ({ timeZone }) }) as unknown as Intl.DateTimeFormat,
+        );
+    says('Pacific/Chatham');
+    expect(browserTimeZone()).toBe('Pacific/Chatham');
+    says('');
+    expect(browserTimeZone()).toBeNull();
+    says(undefined);
+    expect(browserTimeZone()).toBeNull();
+    vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(() => {
+      throw new RangeError('no Intl here');
+    });
+    expect(browserTimeZone()).toBeNull();
   });
 });
 

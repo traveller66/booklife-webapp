@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { BEAT_KEYS } from '../content/beats';
-import { DEFAULT_DISPLAY_NAME, type Account } from '../lib/account';
+import { browserTimeZone, DEFAULT_DISPLAY_NAME, type Account } from '../lib/account';
 import type { StoryBeat } from '../lib/beats';
 import type { Character } from '../lib/characters';
 import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
@@ -202,6 +202,8 @@ export function fakeApi(
     account: {
       id: '00000000-0000-4000-8000-000000000001',
       displayName: DEFAULT_DISPLAY_NAME,
+      // The browser's own zone, so a page test makes no PATCH unless it changes this.
+      timeZone: browserTimeZone() ?? 'UTC',
       createdAt: stamp,
       updatedAt: stamp,
     },
@@ -743,7 +745,21 @@ export function fakeApi(
   const handleAccount = (method: string, body: unknown) => {
     if (method === 'GET') return json({ account: state.account });
     if (method === 'PATCH') {
-      const input = body as { displayName?: unknown };
+      const input = body as { displayName?: unknown; timeZone?: unknown };
+      if (Object.keys(input).length === 1 && 'timeZone' in input) {
+        // The real route checks the shape, then Postgres checks the zone exists.
+        const zone = input.timeZone;
+        if (
+          typeof zone !== 'string' ||
+          !/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(zone) ||
+          zone.startsWith('Nowhere/')
+        )
+          return problem(400, 'That time zone cannot be saved as it is.', [
+            { path: 'timeZone', message: 'That is not a time zone this workshop knows.' },
+          ]);
+        state.account = { ...state.account, timeZone: zone, updatedAt: later };
+        return json({ account: state.account });
+      }
       const name = typeof input.displayName === 'string' ? input.displayName.trim() : '';
       if (Object.keys(input).length !== 1 || typeof input.displayName !== 'string' || name === '')
         return problem(400, 'That name cannot be saved as it is.', [

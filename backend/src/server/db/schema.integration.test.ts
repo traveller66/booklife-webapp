@@ -26,6 +26,7 @@ const TABLES = [
   'chapters',
   'scenes',
   'story_beats',
+  'writing_days',
 ];
 
 describe.skipIf(!url)('the schema', () => {
@@ -71,14 +72,14 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 6', async () => {
+  it('is at Flyway version 7', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('6');
+    expect(rows[0]?.version).toBe('7');
   });
 
-  it('has the eleven tables and nothing else', async () => {
+  it('has the twelve tables and nothing else', async () => {
     const { rows } = await db.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1",
     );
@@ -850,6 +851,238 @@ describe.skipIf(!url)('the schema', () => {
         // End both transactions before cleaning up, whatever happened: the
         // first one ending also frees the second if it is still waiting.
         // (ROLLBACK with nothing open is only a warning.)
+        await one.query('ROLLBACK');
+        await second;
+        await two.query('ROLLBACK');
+        if (owner) await one.query('DELETE FROM accounts WHERE id = $1', [owner]);
+        one.release();
+        two.release();
+        await race.end();
+      }
+    });
+  });
+
+  describe('V7: writing days', () => {
+    /** A scene of the given account's, in a story and chapter of its own. */
+    async function scene(accountId: string, body = '', position = 1): Promise<string> {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [accountId],
+      );
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [accountId, story.rows[0]!.id],
+      );
+      const { rows } = await db.query<{ id: string }>(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position, body) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [accountId, story.rows[0]!.id, chapter.rows[0]!.id, position, body],
+      );
+      return rows[0]!.id;
+    }
+    /** The account's days, as the writer's local dates. */
+    async function days(accountId: string) {
+      const { rows } = await db.query<{ day: string; words_added: number }>(
+        'SELECT day::text AS day, words_added FROM writing_days WHERE account_id = $1 ORDER BY day',
+        [accountId],
+      );
+      return rows;
+    }
+    /** Today where the account's writer is, by the same rule the trigger uses. */
+    async function today(accountId: string): Promise<string> {
+      const { rows } = await db.query<{ today: string }>(
+        'SELECT (now() AT TIME ZONE time_zone)::date::text AS today FROM accounts WHERE id = $1',
+        [accountId],
+      );
+      return rows[0]!.today;
+    }
+    const write = 'UPDATE scenes SET body = $2 WHERE id = $1';
+
+    it('gave accounts a time zone, UTC until the website says, and only a name from the zone list', async () => {
+      const { rows } = await db.query<{ column_default: string; is_nullable: string }>(
+        `SELECT column_default, is_nullable FROM information_schema.columns
+          WHERE table_schema = 'public' AND table_name = 'accounts' AND column_name = 'time_zone'`,
+      );
+      expect(rows[0]).toEqual({ column_default: "'UTC'::text", is_nullable: 'NO' });
+      const writer = await other();
+      for (const zone of ['Europe/London', 'America/New_York', 'Asia/Kolkata', 'Pacific/Chatham', 'UTC']) {
+        await db.query('UPDATE accounts SET time_zone = $2 WHERE id = $1', [writer, zone]);
+      }
+      for (const zone of [
+        'Mars/Olympus_Mons',
+        'UTC+5',
+        'europe/london ',
+        '',
+        'x'.repeat(65),
+        "'; DROP TABLE accounts; --",
+      ]) {
+        await rejects('UPDATE accounts SET time_zone = $2 WHERE id = $1', [writer, zone], /time zone|check/i);
+      }
+      await rejects(
+        "INSERT INTO accounts (display_name, time_zone) VALUES ('N', 'Atlantis/Capital')",
+        [],
+        /time zone/,
+      );
+      // The refusal carries a code and a constraint name the code can translate.
+      await db.query('SAVEPOINT zone');
+      const error = await db
+        .query("UPDATE accounts SET time_zone = 'Nowhere/At_All' WHERE id = $1", [writer])
+        .then(
+          () => null,
+          (caught: unknown) => caught as { code?: string; constraint?: string },
+        );
+      await db.query('ROLLBACK TO SAVEPOINT zone');
+      expect(error).toMatchObject({ code: '23514', constraint: 'accounts_time_zone_known' });
+    });
+
+    it('gave accounts a daily and a weekly target, empty until set and a sensible number of words', async () => {
+      const writer = await other();
+      const { rows } = await db.query(
+        'SELECT daily_word_target, weekly_word_target FROM accounts WHERE id = $1',
+        [writer],
+      );
+      expect(rows[0]).toEqual({ daily_word_target: null, weekly_word_target: null });
+      const set = 'UPDATE accounts SET daily_word_target = $2, weekly_word_target = $3 WHERE id = $1';
+      await db.query(set, [writer, 1, 1]);
+      await db.query(set, [writer, 100000, 700000]);
+      await db.query(set, [writer, null, null]);
+      await rejects(set, [writer, 0, null], /accounts_daily_word_target_check/);
+      await rejects(set, [writer, -500, null], /accounts_daily_word_target_check/);
+      await rejects(set, [writer, 100001, null], /accounts_daily_word_target_check/);
+      await rejects(set, [writer, null, 0], /accounts_weekly_word_target_check/);
+      await rejects(set, [writer, null, 700001], /accounts_weekly_word_target_check/);
+    });
+
+    it('counts the words a scene gains, on the writer’s day, and nothing it loses', async () => {
+      // An account of its own, so whatever the local writer has written today does not count here.
+      const writer = await other();
+      const first = await scene(writer, 'The mist came up the lane.');
+      const day = await today(writer);
+      expect(await days(writer)).toEqual([{ day, words_added: 6 }]);
+      await db.query(write, [first, 'The mist came up the lane, and Wren waited.']); // +3
+      expect(await days(writer)).toEqual([{ day, words_added: 9 }]);
+      await db.query(write, [first, 'Wren waited.']); // -7: nothing taken off
+      expect(await days(writer)).toEqual([{ day, words_added: 9 }]);
+      await db.query(write, [first, 'Wren waited by the gate.']); // +3 again
+      expect(await days(writer)).toEqual([{ day, words_added: 12 }]);
+      // Setting the same body, or anything but the body, adds nothing.
+      await db.query('UPDATE scenes SET body = body WHERE id = $1', [first]);
+      await db.query("UPDATE scenes SET title = 'Gate', tension = 3 WHERE id = $1", [first]);
+      // Nor does a scene with no words, nor a scene going.
+      await scene(writer, '  \n ');
+      await db.query('DELETE FROM scenes WHERE id = $1', [first]);
+      expect(await days(writer)).toEqual([{ day, words_added: 12 }]);
+      // Another account's words are its own.
+      const stranger = await other();
+      await scene(stranger, 'one two');
+      expect(await days(writer)).toEqual([{ day, words_added: 12 }]);
+      expect(await days(stranger)).toEqual([{ day: await today(stranger), words_added: 2 }]);
+    });
+
+    it('puts the words on the day where the writer is', async () => {
+      // Kiritimati is fourteen hours ahead of UTC and Pago Pago eleven
+      // behind, so at any moment their dates are one or two days apart.
+      const writer = await other();
+      await db.query("UPDATE accounts SET time_zone = 'Pacific/Kiritimati' WHERE id = $1", [writer]);
+      const sceneId = await scene(writer, 'one two');
+      const ahead = await today(writer);
+      await db.query("UPDATE accounts SET time_zone = 'Pacific/Pago_Pago' WHERE id = $1", [writer]);
+      await db.query(write, [sceneId, 'one two three four five']);
+      const behind = await today(writer);
+      expect(behind < ahead).toBe(true);
+      expect(await days(writer)).toEqual([
+        { day: behind, words_added: 3 },
+        { day: ahead, words_added: 2 },
+      ]);
+    });
+
+    it('keeps one row per account and day, with no negative words, and goes with its account', async () => {
+      const writer = await other();
+      const insert = 'INSERT INTO writing_days (account_id, day, words_added) VALUES ($1, $2, $3)';
+      await db.query(insert, [writer, '2026-10-05', 100]);
+      await rejects(insert, [writer, '2026-10-05', 5], /writing_days_account_day_key/);
+      await rejects(insert, [writer, '2026-10-06', -1], /check/i);
+      await rejects(insert, [writer, null, 1], /null/i);
+      await db.query(insert, [await other(), '2026-10-05', 5]);
+      await db.query('DELETE FROM accounts WHERE id = $1', [writer]);
+      expect(await days(writer)).toEqual([]);
+    });
+
+    it('names the constraints and triggers the code relies on', async () => {
+      const { rows } = await db.query<{ conname: string }>(
+        `SELECT conname FROM pg_constraint
+          WHERE conname IN ('accounts_time_zone_check', 'accounts_daily_word_target_check',
+                            'accounts_weekly_word_target_check', 'writing_days_account_day_key')
+          ORDER BY conname`,
+      );
+      expect(rows.map((r) => r.conname)).toEqual([
+        'accounts_daily_word_target_check',
+        'accounts_time_zone_check',
+        'accounts_weekly_word_target_check',
+        'writing_days_account_day_key',
+      ]);
+      const triggers = await db.query<{ tgname: string }>(
+        `SELECT tgname FROM pg_trigger
+          WHERE tgname IN ('accounts_time_zone_known', 'scenes_count_words') ORDER BY tgname`,
+      );
+      expect(triggers.rows.map((r) => r.tgname)).toEqual(['accounts_time_zone_known', 'scenes_count_words']);
+    });
+
+    it('counts two saves at once, on the same day, both of them', async () => {
+      // Two connections and committed rows, under an account of its own that
+      // is deleted (with everything it owns) at the end, whatever happens.
+      const race = new Pool({ connectionString: url, max: 3 });
+      const one = await race.connect();
+      const two = await race.connect();
+      let owner: string | undefined;
+      let second: Promise<Error | null> = Promise.resolve(null);
+      try {
+        owner = (
+          await one.query<{ id: string }>("INSERT INTO accounts (display_name) VALUES ('Race') RETURNING id")
+        ).rows[0]!.id;
+        const story = (
+          await one.query<{ id: string }>(
+            "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+            [owner],
+          )
+        ).rows[0]!.id;
+        const chapter = (
+          await one.query<{ id: string }>(
+            'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+            [owner, story],
+          )
+        ).rows[0]!.id;
+        const insert =
+          "INSERT INTO scenes (account_id, story_id, chapter_id, position, body) VALUES ($1, $2, $3, $4, '') RETURNING id";
+        const a = (await one.query<{ id: string }>(insert, [owner, story, chapter, 1])).rows[0]!.id;
+        const b = (await one.query<{ id: string }>(insert, [owner, story, chapter, 2])).rows[0]!.id;
+        const twoPid = (await two.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+
+        await one.query('BEGIN');
+        await two.query('BEGIN');
+        await one.query(write, [a, 'one two three']); // the day's first row, not yet committed
+        second = two.query(write, [b, 'four five']).then(
+          () => null,
+          (caught: unknown) => caught as Error,
+        ); // the same day's row: waits for the first
+        let waited = false;
+        for (let i = 0; i < 50 && !waited; i++) {
+          const { rows } = await race.query<{ wait: string | null }>(
+            'SELECT wait_event_type AS wait FROM pg_stat_activity WHERE pid = $1',
+            [twoPid],
+          );
+          waited = rows[0]?.wait === 'Lock';
+          if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect(waited, 'the second save waits for the first').toBe(true);
+        await one.query('COMMIT');
+        expect(await second).toBeNull();
+        await two.query('COMMIT');
+        const { rows } = await race.query<{ words_added: number }>(
+          'SELECT words_added FROM writing_days WHERE account_id = $1',
+          [owner],
+        );
+        expect(rows).toEqual([{ words_added: 5 }]);
+      } finally {
         await one.query('ROLLBACK');
         await second;
         await two.query('ROLLBACK');

@@ -51,13 +51,23 @@ export async function answerAccount(page: Page, displayName = 'Local writer') {
   let account = {
     id: '00000000-0000-4000-8000-000000000001',
     displayName,
+    timeZone: 'UTC',
     createdAt: '2026-10-01T10:00:00.000Z',
     updatedAt: '2026-10-01T10:00:00.000Z',
   };
   await page.route(/\/api\/account$/, async (route) => {
     const request = route.request();
     if (request.method() === 'PATCH') {
-      const body = request.postDataJSON() as { displayName?: unknown };
+      const body = request.postDataJSON() as { displayName?: unknown; timeZone?: unknown };
+      // The site sends the browser's zone when the account has another one.
+      if (typeof body?.timeZone === 'string') {
+        account = { ...account, timeZone: body.timeZone, updatedAt: new Date().toISOString() };
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ account }),
+        });
+      }
       const name = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
       if (!name)
         return route.fulfill({
@@ -72,7 +82,7 @@ export async function answerAccount(page: Page, displayName = 'Local writer') {
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account }) });
   });
-  return { name: () => account.displayName };
+  return { name: () => account.displayName, timeZone: () => account.timeZone };
 }
 
 /**

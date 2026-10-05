@@ -30,7 +30,7 @@ feature nests under another. Every feature's error extends
 
 | Folder             | Tables                               | Routes                                                                                                                                           |
 | ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `accounts` ✅      | `accounts`                           | `GET/PATCH /api/account` (the current account and its name; sign-in later)                                                                       |
+| `accounts` ✅ | `accounts` | `GET/PATCH /api/account` (the current account, its name and its time zone; sign-in later) |
 | `stories` ✅       | `stories`                            | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id`                                                                                     |
 | `characters` ✅    | `characters`                         | `GET/POST /api/stories/:id/characters`, `GET/PATCH/DELETE /api/characters/:id`                                                                   |
 | `relationships` ✅ | `character_relationships`            | `GET/POST /api/stories/:id/relationships`, `GET/PATCH/DELETE /api/relationships/:id`                                                             |
@@ -39,6 +39,7 @@ feature nests under another. Every feature's error extends
 | `beats` ✅         | `story_beats`                        | `GET /api/stories/:id/beats`, `PUT/DELETE /api/stories/:id/beats/:beat`                                                                          |
 | `worlds` ✅        | `worlds`                             | `GET/POST /api/worlds`, `GET/PATCH/DELETE /api/worlds/:id` (the world and the stories set in it)                                                 |
 | `world-entries` ✅ | `world_entries`                      | `GET/POST /api/worlds/:id/entries`, `GET/PATCH/DELETE /api/entries/:id`                                                                          |
+| `goals` ✅ | `writing_days`, the targets on `accounts` | `GET/PATCH /api/goals` (today, the week, the streak, thirty days; the targets). Postgres writes the days (V7's trigger on `scenes`) |
 | `art`              | `art_assets`                         | upload and list, per story                                                                                                                       |
 | `announcements`    | `announcements`                      | `GET /api/announcements`, write routes for the owner                                                                                             |
 | `donations`        | (later)                              | a link to a free donation page; no money handled here                                                                                            |

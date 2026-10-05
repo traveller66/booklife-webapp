@@ -2,14 +2,17 @@ import { api } from './api';
 import { titleCase } from './text';
 
 /**
- * The current account, as functions: who the workshop belongs to, and the
- * name the shelf is called by. Phase 2 has one account (the seeded local
+ * The current account, as functions: who the workshop belongs to, the
+ * name the shelf is called by, and the time zone the writer's days are
+ * counted in. Phase 2 has one account (the seeded local
  * writer); sign-in later changes which account this is, not these calls.
  */
 
 export interface Account {
   id: string;
   displayName: string;
+  /** Where the writer's days begin and end ('Europe/London'); 'UTC' until the browser has said. */
+  timeZone: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +30,23 @@ export function updateAccount(displayName: string): Promise<Account> {
   return api<{ account: Account }>('/api/account', { method: 'PATCH', body: { displayName } }).then(
     (data) => data.account,
   );
+}
+
+/** Tells the server which zone the writer's days run in. */
+export function updateTimeZone(timeZone: string): Promise<Account> {
+  return api<{ account: Account }>('/api/account', { method: 'PATCH', body: { timeZone } }).then(
+    (data) => data.account,
+  );
+}
+
+/** The zone the browser runs in ('Europe/London'), or null when it will not say. */
+export function browserTimeZone(): string | null {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return typeof zone === 'string' && zone !== '' ? zone : null;
+  } catch {
+    return null;
+  }
 }
 
 /* ------------------------------------------------------------------ pure helpers */
