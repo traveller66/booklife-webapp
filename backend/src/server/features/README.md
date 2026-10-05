@@ -40,6 +40,7 @@ feature nests under another. Every feature's error extends
 | `worlds` ✅        | `worlds`                             | `GET/POST /api/worlds`, `GET/PATCH/DELETE /api/worlds/:id` (the world and the stories set in it)                                                 |
 | `world-entries` ✅ | `world_entries`                      | `GET/POST /api/worlds/:id/entries`, `GET/PATCH/DELETE /api/entries/:id`                                                                          |
 | `goals` ✅ | `writing_days`, the targets on `accounts` | `GET/PATCH /api/goals` (today, the week, the streak, thirty days; the targets). Postgres writes the days (V7's trigger on `scenes`) |
+| `notes` ✅ | `notes` | `GET/POST /api/notes` (search with `q`, filter by `tag` and `storyId`), `GET/PATCH/DELETE /api/notes/:id`, `GET /api/notes/tags` |
 | `art`              | `art_assets`                         | upload and list, per story                                                                                                                       |
 | `announcements`    | `announcements`                      | `GET /api/announcements`, write routes for the owner                                                                                             |
 | `donations`        | (later)                              | a link to a free donation page; no money handled here                                                                                            |

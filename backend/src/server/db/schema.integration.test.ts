@@ -27,6 +27,7 @@ const TABLES = [
   'scenes',
   'story_beats',
   'writing_days',
+  'notes',
 ];
 
 describe.skipIf(!url)('the schema', () => {
@@ -72,14 +73,14 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 7', async () => {
+  it('is at Flyway version 8', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('7');
+    expect(rows[0]?.version).toBe('8');
   });
 
-  it('has the twelve tables and nothing else', async () => {
+  it('has the thirteen tables and nothing else', async () => {
     const { rows } = await db.query<{ table_name: string }>(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1",
     );
@@ -1091,6 +1092,162 @@ describe.skipIf(!url)('the schema', () => {
         two.release();
         await race.end();
       }
+    });
+  });
+
+  describe('V8: notes', () => {
+    const insert =
+      'INSERT INTO notes (account_id, title, body, source, tags) VALUES ($1, $2, $3, $4, $5) RETURNING id';
+    async function note(
+      title: string,
+      body = '',
+      source = '',
+      tags: string[] = [],
+      accountId = LOCAL_ACCOUNT,
+    ) {
+      const { rows } = await db.query<{ id: string }>(insert, [accountId, title, body, source, tags]);
+      return rows[0]!.id;
+    }
+    /** The titles of the account's notes that match `q`, best first, as the repository will ask. */
+    async function find(q: string, accountId = LOCAL_ACCOUNT) {
+      const { rows } = await db.query<{ title: string }>(
+        `SELECT title FROM notes, websearch_to_tsquery('english', $2) AS query
+          WHERE account_id = $1 AND search @@ query
+          ORDER BY ts_rank(search, query) DESC, title`,
+        [accountId, q],
+      );
+      return rows.map((r) => r.title);
+    }
+
+    it('keeps a note to something written, and bounds every text', async () => {
+      await note('Only a title');
+      await note('', 'Only a body');
+      for (const [title, body] of [
+        ['', ''],
+        ['   ', '\n\t '],
+      ]) {
+        await rejects(insert, [LOCAL_ACCOUNT, title, body, '', []], /notes_not_empty/);
+      }
+      await rejects(insert, [LOCAL_ACCOUNT, 'x'.repeat(201), '', '', []], /check/i);
+      await rejects(insert, [LOCAL_ACCOUNT, 'T', 'x'.repeat(50001), '', []], /check/i);
+      await rejects(insert, [LOCAL_ACCOUNT, 'T', '', 'x'.repeat(2001), []], /check/i);
+      await note('x'.repeat(200), 'x'.repeat(50000), 'x'.repeat(2000));
+    });
+
+    it('takes tags only lowercased, trimmed, single-spaced, without commas or repeats, twenty at most', async () => {
+      await note('T', '', '', []);
+      await note('T', '', '', ['dragons', 'old map', 'sea-lore', 'ünïcödé', 'x'.repeat(40)]);
+      await note(
+        'T',
+        '',
+        '',
+        Array.from({ length: 20 }, (_, i) => `tag ${i}`),
+      );
+      for (const tags of [
+        ['Dragons'],
+        [' dragons'],
+        ['dragons '],
+        ['old  map'],
+        ['old\tmap'],
+        ['a,b'],
+        ['dragons', 'dragons'],
+        [''],
+        ['x'.repeat(41)],
+        Array.from({ length: 21 }, (_, i) => `tag ${i}`),
+        [null],
+      ]) {
+        await rejects(insert, [LOCAL_ACCOUNT, 'T', '', '', tags], /notes_tags_check/);
+      }
+    });
+
+    it('keeps the story in the same account, and keeps the note when the story goes', async () => {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      const storyId = story.rows[0]!.id;
+      const { rows } = await db.query<{ id: string }>(
+        "INSERT INTO notes (account_id, story_id, title) VALUES ($1, $2, 'On the story') RETURNING id",
+        [LOCAL_ACCOUNT, storyId],
+      );
+      const theirs = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'Theirs') RETURNING id",
+        [await other()],
+      );
+      await rejects(
+        "INSERT INTO notes (account_id, story_id, title) VALUES ($1, $2, 'Spy')",
+        [LOCAL_ACCOUNT, theirs.rows[0]!.id],
+        /notes_story_fkey/,
+      );
+      await db.query('DELETE FROM stories WHERE id = $1', [storyId]);
+      const kept = await db.query('SELECT story_id FROM notes WHERE id = $1', [rows[0]!.id]);
+      expect(kept.rows).toEqual([{ story_id: null }]);
+    });
+
+    it('finds notes by their words in English, the title counting most, and only the account’s own', async () => {
+      const writer = await other();
+      await note('Dragons of the north', 'Cold scales.', '', [], writer);
+      await note('Harbour', 'A dragon sleeps under the harbour.', '', [], writer);
+      await note('Sources', 'Notes on ships.', 'Dragon lore, chapter 3', [], writer);
+      await note('Unrelated', 'Bread and salt.', '', [], writer);
+      await note('Dragon', 'Someone else’s dragon.', '', [], await other());
+      expect(await find('dragon', writer)).toEqual(['Dragons of the north', 'Harbour', 'Sources']);
+      expect(await find('sleeping dragons', writer)).toEqual(['Harbour']); // word forms, every word
+      expect(await find('"dragon sleeps"', writer)).toEqual(['Harbour']); // a phrase
+      expect(await find('dragon -harbour', writer)).toEqual(['Dragons of the north', 'Sources']);
+      expect(await find('dragon OR bread', writer)).toHaveLength(4);
+      expect(await find('the and of', writer)).toEqual([]); // only stop words
+      expect(await find('drag', writer)).toEqual([]); // not part of a word
+      // Whatever is typed is only ever a query, never a statement or an error.
+      for (const hostile of ["'; DROP TABLE notes; --", '"unclosed', ':* & | !', '<script>', '\\', '((((']) {
+        expect(Array.isArray(await find(hostile, writer)), hostile).toBe(true);
+      }
+      expect(
+        (await db.query('SELECT count(*)::int AS n FROM notes WHERE account_id = $1', [writer])).rows,
+      ).toEqual([{ n: 4 }]);
+    });
+
+    it('keeps the search in step with every change to the text', async () => {
+      const writer = await other();
+      const id = await note('Plain', 'Nothing yet.', '', [], writer);
+      expect(await find('lighthouse', writer)).toEqual([]);
+      await db.query("UPDATE notes SET body = 'A lighthouse keeper.' WHERE id = $1", [id]);
+      expect(await find('lighthouse', writer)).toEqual(['Plain']);
+      await rejects(
+        "UPDATE notes SET search = to_tsvector('x') WHERE id = $1",
+        [id],
+        /only be updated to DEFAULT/i,
+      );
+    });
+
+    it('filters by tag, and names its indexes and constraints', async () => {
+      const writer = await other();
+      await note('A', '', '', ['dragons', 'north'], writer);
+      await note('B', '', '', ['north'], writer);
+      const tagged = await db.query<{ title: string }>(
+        'SELECT title FROM notes WHERE account_id = $1 AND tags @> ARRAY[$2]::text[] ORDER BY title',
+        [writer, 'north'],
+      );
+      expect(tagged.rows.map((r) => r.title)).toEqual(['A', 'B']);
+      const indexes = await db.query<{ indexname: string; indexdef: string }>(
+        "SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'notes' AND indexname LIKE 'notes\\_%\\_idx' ORDER BY 1",
+      );
+      expect(indexes.rows.map((r) => r.indexname)).toEqual([
+        'notes_account_idx',
+        'notes_search_idx',
+        'notes_story_idx',
+        'notes_tags_idx',
+      ]);
+      expect(indexes.rows.find((r) => r.indexname === 'notes_search_idx')?.indexdef).toMatch(/USING gin/);
+      const constraints = await db.query<{ conname: string }>(
+        `SELECT conname FROM pg_constraint WHERE conrelid = 'notes'::regclass
+            AND conname IN ('notes_not_empty', 'notes_tags_check', 'notes_story_fkey') ORDER BY 1`,
+      );
+      expect(constraints.rows.map((r) => r.conname)).toEqual([
+        'notes_not_empty',
+        'notes_story_fkey',
+        'notes_tags_check',
+      ]);
     });
   });
 
