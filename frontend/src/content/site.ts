@@ -105,7 +105,7 @@ export const tools: Tool[] = [
       'A world’s description and its rules, in one place',
       'Places, cultures, factions, creatures and more, nested as deep as you like',
       'Every story set in a world, a click away',
-      'Maps as pictures, once Art Grab can keep them',
+      'A map or a picture for any entry, from Art Grab',
     ],
     stage: 'planning',
     status: 'live',
@@ -116,15 +116,15 @@ export const tools: Tool[] = [
     icon: 'palette',
     tagline: 'Covers, characters and picture-book pages',
     summary:
-      'A place to collect and arrange the pictures a story needs: cover ideas, character portraits and illustrations for children’s books, imported from wherever you make them.',
+      'A place to collect and arrange the pictures a story needs: cover ideas, character portraits, maps and the pages of a picture book, brought in from wherever you make them.',
     features: [
-      'Import images and keep them with the story they belong to',
-      'Cover and character galleries',
-      'Page-by-page layouts for picture books',
+      'Bring in pictures and keep them with the story they belong to',
+      'Covers, character portraits and maps, a click from where they are used',
+      'A picture book’s pages, put in reading order',
       'Open-source generators only, if generation is ever added',
     ],
     stage: 'revision',
-    status: 'coming-soon',
+    status: 'live',
   },
   {
     slug: 'goals',
@@ -659,6 +659,126 @@ export const notebook = {
     saved: 'Saved to your notebook.',
     open: 'Open it',
     close: 'Close',
+  },
+};
+
+/* ------------------------------------------------------------------ Art Grab (live) */
+
+/** What each kind of picture is called. Keys match the API. */
+export const artKinds = {
+  cover: 'Cover',
+  character: 'Character',
+  page: 'Picture-book page',
+  map: 'Map',
+  other: 'Other',
+} as const;
+
+/** Every word on the Art Grab pages, and on the pictures shown elsewhere. */
+export const art = {
+  eyebrow: 'Art Grab',
+  /** /art: every picture, and the way to add one. */
+  list: {
+    back: 'The Workshop',
+    heading: 'Your Pictures',
+    intro:
+      'Covers, character portraits, maps and the pages of a picture book, kept with the stories they belong to. Bring them in from wherever you make them.',
+    loading: 'Opening the portfolio…',
+    empty: 'No pictures yet. Add the first one above.',
+    noMatch: 'No picture matches that.',
+    more: 'Showing the newest 500 pictures.',
+    kindsLabel: 'Kinds',
+    everyKind: 'Every kind',
+    storyLabel: 'Show pictures for',
+    everyStory: 'Every story',
+  },
+  upload: {
+    heading: 'Add a Picture',
+    fileLabel: 'The picture',
+    fileHint:
+      'A PNG, JPEG, WebP or GIF, up to 10 MB. Large pictures are kept at 2,000 pixels on their longest side, and what a camera records about where and when a photo was taken is left out.',
+    drop: 'Or drop a picture here.',
+    chosen: 'Chosen',
+    preview: 'The picture you chose',
+    titleLabel: 'Title',
+    titleHint: 'Optional. Without one, the file’s name is used.',
+    altLabel: 'Description',
+    altHint: 'What the picture shows, in a sentence, for anyone who cannot see it.',
+    kindLabel: 'Kind',
+    storyLabel: 'Story',
+    noStory: 'No story',
+    characterLabel: 'Character',
+    noCharacter: 'No one in particular',
+    submit: 'Add to Art Grab',
+    saving: 'Adding the picture…',
+    added: 'Added to Art Grab.',
+    needsFile: 'Choose a picture first.',
+  },
+  /** The pages of one story's picture book, on /art?story=… */
+  book: {
+    heading: 'The Picture Book',
+    intro: 'This story’s pages, in reading order. Move a page with the arrows.',
+    page: 'Page',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+  },
+  /** /art/:id: one picture. */
+  picture: {
+    back: 'Art Grab',
+    loading: 'Opening the picture…',
+    notFound: 'There is no picture at this address. It may have been deleted.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    delete: 'Delete this picture',
+    openFull: 'Open it at full size',
+    details: 'About the picture',
+    size: 'Size',
+    pixels: 'pixels',
+    file: 'File',
+    added: 'Added',
+    usedHeading: 'Where It Appears',
+    usedEmpty: 'Not shown anywhere else yet. A world entry can show it from its own page.',
+    storyIs: 'Kept with',
+    characterIs: 'Shows',
+    entryIs: 'Shown by',
+    confirm: {
+      heading: 'Delete This Picture for Good?',
+      text: 'This removes the picture and its file. A world entry that shows it will show none. It cannot be brought back.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+  },
+  /** A strip of pictures, on a story's overview and a character's profile. */
+  storyPictures: {
+    heading: 'Pictures for This Story',
+    intro: 'Covers, characters and the pages of a picture book, kept with this story.',
+    empty: 'No pictures with this story yet.',
+  },
+  characterPictures: {
+    heading: 'Pictures',
+    intro: 'Portraits and sketches of this character.',
+    empty: 'No pictures of this character yet.',
+  },
+  strip: {
+    loading: 'Fetching the pictures…',
+    add: 'Add a picture',
+    open: 'Open in Art Grab',
+    more: 'There are more in Art Grab.',
+  },
+  /** A world entry's picture. */
+  entryPicture: {
+    heading: 'The Picture',
+    intro: 'A map, a view, a likeness: one picture from Art Grab for this entry.',
+    label: 'Picture',
+    none: 'No picture',
+    save: 'Show this picture',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    empty: 'Art Grab has no pictures yet.',
+    add: 'Add one in Art Grab',
+    open: 'Open in Art Grab',
   },
 };
 

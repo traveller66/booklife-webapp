@@ -1,0 +1,63 @@
+.card {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  padding: 0.75rem;
+  list-style: none;
+  min-width: 0;
+}
+
+.link {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--blue-800);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.link:hover .title {
+  text-decoration: underline;
+}
+
+/* A square frame, so a gallery of tall and wide pictures lines up. */
+.frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--sky-100);
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.story {
+  color: var(--blue-600);
+  overflow-wrap: anywhere;
+}
+
+.character {
+  overflow-wrap: anywhere;
+}

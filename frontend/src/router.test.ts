@@ -28,6 +28,8 @@ describe('routes', () => {
       'goals',
       'notebook',
       'notebook/:id',
+      'art',
+      'art/:id',
       ':slug',
       '*',
     ]);

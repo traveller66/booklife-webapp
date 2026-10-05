@@ -21,6 +21,8 @@ export interface EntrySummary {
   worldId: string;
   /** The entry it sits inside; null at the top of the world. */
   parentId: string | null;
+  /** The Art Grab picture it shows; null for none. */
+  artAssetId: string | null;
   kind: EntryKind;
   name: string;
   summary: string;
@@ -45,6 +47,8 @@ export interface EntryPatch {
   body?: string;
   /** null moves the entry to the top of the world. */
   parentId?: string | null;
+  /** null shows no picture. */
+  artAssetId?: string | null;
 }
 
 export const ENTRY_NAME_MAX = 120;

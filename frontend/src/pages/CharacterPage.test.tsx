@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
-import { characters as copy, stories } from '../content/site';
+import { art, characters as copy, stories } from '../content/site';
 import type { Character } from '../lib/characters';
 import { fakeApi, makeCharacter, makeStory, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
@@ -26,6 +26,7 @@ describe('CharacterPage', () => {
     await screen.findByRole('heading', { level: 1, name: character.name });
     // The ties section loads after the character; wait for it so later calls are predictable.
     await screen.findByText('Add another character to the cast first', { exact: false });
+    await screen.findByText(art.characterPictures.empty);
     return { character, ...rendered };
   };
 
@@ -52,6 +53,7 @@ describe('CharacterPage', () => {
         `/api/characters/${character.id}`,
         `/api/stories/${story.id}/characters`,
         `/api/stories/${story.id}/relationships`,
+        `/api/art?characterId=${character.id}`,
       ].sort(),
     );
   });

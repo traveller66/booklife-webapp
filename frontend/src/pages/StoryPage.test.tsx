@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { editor, stories as copy } from '../content/site';
+import { art, editor, stories as copy } from '../content/site';
 import { fakeApi, makeChapter, makeScene, makeStory, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
 
@@ -25,6 +25,7 @@ describe('StoryPage', () => {
     await screen.findByRole('heading', { level: 1, name: story.title });
     // The cast and its map load after the story; wait for them so later calls are predictable.
     await screen.findByText('A map needs two characters', { exact: false });
+    await screen.findByText(art.storyPictures.empty);
     return { story, ...rendered };
   };
 
@@ -172,6 +173,7 @@ describe('StoryPage', () => {
         `/api/stories/${story.id}/manuscript`,
         `/api/stories/${story.id}/relationships`,
         '/api/worlds',
+        `/api/art?storyId=${story.id}`,
       ].sort(),
     );
   });

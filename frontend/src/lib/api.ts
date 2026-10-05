@@ -40,10 +40,16 @@ const JSON_TYPE = 'application/json';
 
 /**
  * Calls the site's API and returns the JSON it answered with, or throws an
- * ApiError that says why. A 204 resolves to undefined.
+ * ApiError that says why. A 204 resolves to undefined. A request sends JSON
+ * (`body`) or, for a picture, a form (`form`), whose type and boundary the
+ * browser writes itself; the answer is always JSON.
  */
-export async function api<T>(path: ApiPath, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(
+  path: ApiPath,
+  init: { method?: string; body?: unknown; form?: FormData } = {},
+): Promise<T> {
   if (!path.startsWith('/api/')) throw new ApiError('failed', 'Only BookLife’s own API can be called.');
+  const json = init.form === undefined && init.body !== undefined;
 
   let response: Response;
   try {
@@ -51,9 +57,9 @@ export async function api<T>(path: ApiPath, init: { method?: string; body?: unkn
       method: init.method ?? 'GET',
       headers: {
         accept: JSON_TYPE,
-        ...(init.body !== undefined ? { 'content-type': JSON_TYPE } : {}),
+        ...(json ? { 'content-type': JSON_TYPE } : {}),
       },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      body: init.form ?? (json ? JSON.stringify(init.body) : undefined),
       credentials: 'same-origin',
     });
   } catch {
@@ -95,7 +101,7 @@ function isIssue(value: unknown): value is Issue {
 
 export function kindOf(status: number): ApiFailure {
   if (status === 404) return 'not_found';
-  if (status === 400 || status === 415) return 'invalid';
+  if (status === 400 || status === 411 || status === 413 || status === 415) return 'invalid';
   if (status === 403 || status === 429) return 'refused';
   return 'failed';
 }

@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppShell } from './components/AppShell';
 import { AboutPage } from './pages/AboutPage';
+import { ArtPage } from './pages/ArtPage';
 import { CharacterPage } from './pages/CharacterPage';
 import { CharactersPage } from './pages/CharactersPage';
 import { EntryPage } from './pages/EntryPage';
@@ -14,6 +15,7 @@ import { HomePage } from './pages/HomePage';
 import { NotebookPage } from './pages/NotebookPage';
 import { NotePage } from './pages/NotePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PicturePage } from './pages/PicturePage';
 import { StoriesPage } from './pages/StoriesPage';
 import { StoryPage } from './pages/StoryPage';
 import { ToolPage } from './pages/ToolPage';
@@ -21,9 +23,9 @@ import { WorldPage } from './pages/WorldPage';
 import { WorldsPage } from './pages/WorldsPage';
 
 /**
- * Every page on the site. Tools that are not built yet (/art)
- * share one placeholder component that looks its content up in
- * content/site.ts by the URL's slug. A tool that is live gets its own routes
+ * Every page on the site. A tool that is not built yet shares one
+ * placeholder component that looks its content up in content/site.ts by
+ * the URL's slug (since step 18 every tool in the workshop is built). A tool that is live gets its own routes
  * ahead of that placeholder, at the same address, so links never change.
  * To add a page, add a route here; to add a tool, add an entry in site.ts.
  *
@@ -31,7 +33,8 @@ import { WorldsPage } from './pages/WorldsPage';
  * manuscript, with the views nested under it (step 14b). A character's
  * profile keeps its own page beside it. Worlds (step 15) belong to the
  * writer rather than to a story, so they have addresses of their own, as
- * do the writer's goals (step 16) and the notebook (step 17).
+ * do the writer's goals (step 16), the notebook (step 17) and Art Grab
+ * (step 18).
  */
 export const routes: RouteObject[] = [
   {
@@ -60,6 +63,8 @@ export const routes: RouteObject[] = [
       { path: 'goals', Component: GoalsPage },
       { path: 'notebook', Component: NotebookPage },
       { path: 'notebook/:id', Component: NotePage },
+      { path: 'art', Component: ArtPage },
+      { path: 'art/:id', Component: PicturePage },
       { path: ':slug', Component: ToolPage },
       { path: '*', Component: NotFoundPage },
     ],

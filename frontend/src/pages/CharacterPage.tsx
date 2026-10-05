@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackendNotice } from '../components/BackendNotice';
 import { Icon } from '../components/Icon';
+import { PicturesStrip } from '../components/PicturesStrip';
 import { RelationshipsSection } from '../components/RelationshipsSection';
-import { characterRoles, characters as copy } from '../content/site';
+import { art, characterRoles, characters as copy } from '../content/site';
 import { ApiError, isUnreachable } from '../lib/api';
 import {
   ARC_MAX,
@@ -103,6 +104,14 @@ export function CharacterPage() {
             onDeleted={() => navigate(storyPath)}
           />
           <RelationshipsSection storyId={storyId} characterId={loaded.character.id} />
+          <PicturesStrip
+            id="character-pictures"
+            heading={art.characterPictures.heading}
+            intro={art.characterPictures.intro}
+            empty={art.characterPictures.empty}
+            filter={{ characterId: loaded.character.id }}
+            query={`story=${encodeURIComponent(storyId)}&character=${encodeURIComponent(loaded.character.id)}`}
+          />
         </>
       ) : null}
     </article>

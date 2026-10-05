@@ -3,6 +3,7 @@ import { titleCase } from '../lib/text';
 import { acts, beats } from './beats';
 import {
   about,
+  art,
   characters,
   editor,
   goals,
@@ -39,7 +40,7 @@ function headingsIn(value: unknown, path = ''): Array<[string, string]> {
 
 describe('every title and heading is in title case', () => {
   const found = [
-    ...headingsIn({ stories, characters, relationships, editor, home, about, worlds, goals, notebook }),
+    ...headingsIn({ stories, characters, relationships, editor, home, about, worlds, goals, notebook, art }),
     ...headingsIn({ tools, roadmap, acts }),
     ...beats.map((beat): [string, string] => [`beats.${beat.key}.name`, beat.name]),
     ...home.journey.map((step, i): [string, string] => [`home.journey[${i}].title`, step.title]),
@@ -56,6 +57,7 @@ describe('every title and heading is in title case', () => {
     expect(found.map(([path]) => path)).toContain('worlds.entries.heading');
     expect(found.map(([path]) => path)).toContain('goals.chart.heading');
     expect(found.map(([path]) => path)).toContain('notebook.jot.heading');
+    expect(found.map(([path]) => path)).toContain('art.book.heading');
   });
 
   it.each(found)('%s', (_path, text) => {

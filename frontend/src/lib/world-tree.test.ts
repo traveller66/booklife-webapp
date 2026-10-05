@@ -9,6 +9,7 @@ function entry(name: string, parentId: string | null = null, id = `id-${name}`):
     id,
     worldId: 'w',
     parentId,
+    artAssetId: null,
     kind: 'location',
     name,
     summary: '',

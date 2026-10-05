@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { answerAccount, answerWorlds, expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import {
+  answerAccount,
+  answerArt,
+  answerWorlds,
+  expectClean,
+  expectNoHorizontalScroll,
+  watch,
+} from './helpers';
 
 /**
  * The book editor in a real browser, on a phone and on a desktop. As with
@@ -73,6 +80,7 @@ const countWords = (text: string) => (text.trim() === '' ? 0 : text.trim().split
 async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScenes: Scene[] = []) {
   await answerAccount(page);
   await answerWorlds(page);
+  await answerArt(page);
   const story = { ...STORY };
   let chapters = [...initialChapters];
   let scenes = [...initialScenes];

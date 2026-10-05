@@ -95,6 +95,21 @@ export async function answerWorlds(page: Page, worlds: unknown[] = []) {
   );
 }
 
+/**
+ * Answers GET /api/art (with or without filters) from inside the browser: a
+ * story's overview, a character's profile and a world entry show their
+ * pictures (step 18). None, for the journeys that are not about Art Grab.
+ */
+export async function answerArt(page: Page) {
+  await page.route(/\/api\/art(\?.*)?$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ pictures: [], more: false }),
+    }),
+  );
+}
+
 /** Waits for the forest photograph to have really loaded. */
 export async function expectForestPhoto(page: Page, expectedKey: 'phone' | 'desktop') {
   const img = page.locator('picture img');

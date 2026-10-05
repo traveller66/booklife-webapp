@@ -36,6 +36,18 @@ describe('api', () => {
     expect((init?.headers as Record<string, string>)['content-type']).toBe('application/json');
   });
 
+  it('sends a form as it is, leaving its type and boundary to the browser', async () => {
+    fetchMock.mockResolvedValue(json({ picture: { id: '1' } }, 201));
+    const form = new FormData();
+    form.append('title', 'The Cover');
+    await api('/api/art', { method: 'POST', form, body: { ignored: true } });
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init?.body).toBe(form);
+    expect((init?.headers as Record<string, string>)['content-type']).toBeUndefined();
+    expect((init?.headers as Record<string, string>).accept).toBe('application/json');
+    expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin' });
+  });
+
   it('resolves to undefined on 204', async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     expect(await api('/api/stories/1', { method: 'DELETE' })).toBeUndefined();
@@ -125,6 +137,8 @@ describe('kindOf', () => {
     expect(kindOf(404)).toBe('not_found');
     expect(kindOf(400)).toBe('invalid');
     expect(kindOf(415)).toBe('invalid');
+    expect(kindOf(411)).toBe('invalid');
+    expect(kindOf(413)).toBe('invalid');
     expect(kindOf(403)).toBe('refused');
     expect(kindOf(429)).toBe('refused');
     expect(kindOf(500)).toBe('failed');
