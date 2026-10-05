@@ -47,7 +47,7 @@ describe('AppShell', () => {
 
   it('opens the menu sheet from the Menu button and closes it from its close button', () => {
     const { container } = renderAt('/');
-    const dialog = container.querySelector('dialog')!;
+    const dialog = container.querySelector<HTMLDialogElement>('dialog[aria-label="Menu"]')!;
     expect(dialog).not.toHaveAttribute('open');
     fireEvent.click(screen.getByRole('button', { name: /^menu$/i }));
     expect(dialog).toHaveAttribute('open');
@@ -57,7 +57,7 @@ describe('AppShell', () => {
 
   it('closes the sheet on a tap outside it, but not on a tap inside', () => {
     const { container } = renderAt('/');
-    const dialog = container.querySelector('dialog')!;
+    const dialog = container.querySelector<HTMLDialogElement>('dialog[aria-label="Menu"]')!;
     fireEvent.click(screen.getByRole('button', { name: /^menu$/i }));
     fireEvent.click(within(dialog).getByText('Workshop')); // inside the sheet
     expect(dialog).toHaveAttribute('open');
@@ -68,7 +68,7 @@ describe('AppShell', () => {
   it('closes the sheet and scrolls to the top when the reader navigates', () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     const { container } = renderAt('/');
-    const dialog = container.querySelector('dialog')!;
+    const dialog = container.querySelector<HTMLDialogElement>('dialog[aria-label="Menu"]')!;
     fireEvent.click(screen.getByRole('button', { name: /^menu$/i }));
     fireEvent.click(within(dialog).getByRole('link', { name: 'About' }));
     expect(dialog).not.toHaveAttribute('open');

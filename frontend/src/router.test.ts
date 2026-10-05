@@ -26,6 +26,8 @@ describe('routes', () => {
       'worlds/:id',
       'worlds/:id/entries/:entryId',
       'goals',
+      'notebook',
+      'notebook/:id',
       ':slug',
       '*',
     ]);

@@ -1,0 +1,52 @@
+.card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.1rem 1.3rem;
+  list-style: none;
+  min-width: 0;
+}
+
+.heading {
+  font-size: var(--step-1);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--blue-800);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* The first lines, as written: line breaks kept, three lines at most. */
+.excerpt {
+  color: var(--ink);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meta {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.story {
+  color: var(--blue-600);
+}

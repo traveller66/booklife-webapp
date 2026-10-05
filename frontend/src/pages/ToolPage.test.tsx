@@ -27,7 +27,7 @@ describe('ToolPage', () => {
   });
 
   it('links back to the workshop', () => {
-    renderAt('/notebook');
+    renderAt('/art');
     expect(screen.getByRole('link', { name: /the workshop/i })).toHaveAttribute('href', '/#tools');
   });
 
