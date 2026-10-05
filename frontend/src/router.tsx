@@ -4,6 +4,7 @@ import { AboutPage } from './pages/AboutPage';
 import { CharacterPage } from './pages/CharacterPage';
 import { CharactersPage } from './pages/CharactersPage';
 import { EntryPage } from './pages/EntryPage';
+import { GoalsPage } from './pages/GoalsPage';
 import { BeatsView } from './pages/editor/BeatsView';
 import { ManuscriptView } from './pages/editor/ManuscriptView';
 import { OutlineView } from './pages/editor/OutlineView';
@@ -18,7 +19,7 @@ import { WorldPage } from './pages/WorldPage';
 import { WorldsPage } from './pages/WorldsPage';
 
 /**
- * Every page on the site. Tools that are not built yet (/art, /goals, ...)
+ * Every page on the site. Tools that are not built yet (/art, /rhymes, ...)
  * share one placeholder component that looks its content up in
  * content/site.ts by the URL's slug. A tool that is live gets its own routes
  * ahead of that placeholder, at the same address, so links never change.
@@ -27,7 +28,8 @@ import { WorldsPage } from './pages/WorldsPage';
  * /stories/:id is the book editor: one shell that loads the story and the
  * manuscript, with the views nested under it (step 14b). A character's
  * profile keeps its own page beside it. Worlds (step 15) belong to the
- * writer rather than to a story, so they have addresses of their own.
+ * writer rather than to a story, so they have addresses of their own, as
+ * do the writer's goals (step 16).
  */
 export const routes: RouteObject[] = [
   {
@@ -53,6 +55,7 @@ export const routes: RouteObject[] = [
       { path: 'worlds', Component: WorldsPage },
       { path: 'worlds/:id', Component: WorldPage },
       { path: 'worlds/:id/entries/:entryId', Component: EntryPage },
+      { path: 'goals', Component: GoalsPage },
       { path: ':slug', Component: ToolPage },
       { path: '*', Component: NotFoundPage },
     ],
