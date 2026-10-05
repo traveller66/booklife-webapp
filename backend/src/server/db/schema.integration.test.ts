@@ -71,11 +71,11 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 5', async () => {
+  it('is at Flyway version 6', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('5');
+    expect(rows[0]?.version).toBe('6');
   });
 
   it('has the eleven tables and nothing else', async () => {
@@ -99,9 +99,11 @@ describe.skipIf(!url)('the schema', () => {
       expect(byName.created_at?.data_type, table).toBe('timestamp with time zone');
       expect(byName.updated_at?.data_type, table).toBe('timestamp with time zone');
 
+      // Other BEFORE UPDATE triggers may exist (V6's loop check); exactly one stamps the time.
       const trigger = await db.query(
         `SELECT 1 FROM information_schema.triggers
-          WHERE event_object_table = $1 AND event_manipulation = 'UPDATE' AND action_timing = 'BEFORE'`,
+          WHERE event_object_table = $1 AND event_manipulation = 'UPDATE' AND action_timing = 'BEFORE'
+            AND action_statement = 'EXECUTE FUNCTION set_updated_at()'`,
         [table],
       );
       expect(trigger.rowCount, `${table} has no updated_at trigger`).toBe(1);
@@ -672,6 +674,190 @@ describe.skipIf(!url)('the schema', () => {
       expect((await db.query('SELECT 1 FROM story_beats WHERE story_id = $1', [one.storyId])).rowCount).toBe(
         0,
       );
+    });
+  });
+
+  describe('V6: world entries', () => {
+    async function world(accountId = LOCAL_ACCOUNT): Promise<string> {
+      const { rows } = await db.query<{ id: string }>(
+        "INSERT INTO worlds (account_id, name) VALUES ($1, 'W') RETURNING id",
+        [accountId],
+      );
+      return rows[0]!.id;
+    }
+    async function entry(worldId: string, name: string, parentId: string | null = null): Promise<string> {
+      const { rows } = await db.query<{ id: string }>(
+        "INSERT INTO world_entries (account_id, world_id, parent_id, kind, name) VALUES ($1, $2, $3, 'location', $4) RETURNING id",
+        [LOCAL_ACCOUNT, worldId, parentId, name],
+      );
+      return rows[0]!.id;
+    }
+    const move = 'UPDATE world_entries SET parent_id = $2 WHERE id = $1';
+
+    it('takes the ten kinds and no others, and no longer takes a scene', async () => {
+      const w = await world();
+      const kinds = [
+        'location',
+        'landscape',
+        'culture',
+        'religion',
+        'history',
+        'faction',
+        'creature',
+        'object',
+        'language',
+        'map',
+      ];
+      for (const kind of kinds) {
+        await db.query(
+          'INSERT INTO world_entries (account_id, world_id, kind, name) VALUES ($1, $2, $3, $3)',
+          [LOCAL_ACCOUNT, w, kind],
+        );
+      }
+      for (const kind of ['scene', 'planet', 'LOCATION', '']) {
+        await rejects(
+          'INSERT INTO world_entries (account_id, world_id, kind, name) VALUES ($1, $2, $3, $4)',
+          [LOCAL_ACCOUNT, w, kind, 'N'],
+          /world_entries_kind_check/,
+        );
+      }
+    });
+
+    it('keeps a parent in the same world, on the way in and on a move', async () => {
+      const here = await world();
+      const there = await world();
+      const region = await entry(here, 'Region');
+      await rejects(
+        "INSERT INTO world_entries (account_id, world_id, parent_id, kind, name) VALUES ($1, $2, $3, 'location', 'City')",
+        [LOCAL_ACCOUNT, there, region],
+        /world_entries_parent_fkey/,
+      );
+      const elsewhere = await entry(there, 'Elsewhere');
+      await rejects(move, [elsewhere, region], /world_entries_parent_fkey/);
+      // Inside the same world, the same move is fine.
+      const city = await entry(here, 'City');
+      await db.query(move, [city, region]);
+      // And an entry with something inside it cannot slip into another world.
+      await rejects('UPDATE world_entries SET world_id = $2 WHERE id = $1', [region, there], /foreign key/i);
+    });
+
+    it('refuses a loop however far down, and a parent of its own', async () => {
+      const w = await world();
+      const region = await entry(w, 'Region');
+      const city = await entry(w, 'City', region);
+      const street = await entry(w, 'Street', city);
+      await rejects(move, [region, city], /inside itself/);
+      await rejects(move, [region, street], /inside itself/);
+      await rejects(move, [region, region], /world_entries_not_own_parent/);
+      // The error carries a code and a constraint name the code can translate.
+      await db.query('SAVEPOINT loop');
+      const error = await db.query(move, [region, street]).then(
+        () => null,
+        (caught: unknown) => caught as { code?: string; constraint?: string },
+      );
+      await db.query('ROLLBACK TO SAVEPOINT loop');
+      expect(error).toMatchObject({ code: '23514', constraint: 'world_entries_no_loops' });
+      // Moves that make no loop are fine: up to the top, sideways, back again, and staying put.
+      await db.query(move, [street, null]);
+      await db.query(move, [street, region]);
+      await db.query(move, [city, null]);
+      await db.query(move, [region, city]);
+      await db.query(move, [region, city]);
+      const { rows } = await db.query<{ name: string; parent: string | null }>(
+        `SELECT e.name, p.name AS parent FROM world_entries e LEFT JOIN world_entries p ON p.id = e.parent_id
+          WHERE e.world_id = $1 ORDER BY e.name`,
+        [w],
+      );
+      expect(rows).toEqual([
+        { name: 'City', parent: null },
+        { name: 'Region', parent: 'City' },
+        { name: 'Street', parent: 'Region' },
+      ]);
+    });
+
+    it('goes with its world, and lifts what is inside a deleted entry to the top', async () => {
+      const w = await world();
+      const region = await entry(w, 'Region');
+      const city = await entry(w, 'City', region);
+      await entry(w, 'Street', city);
+      await db.query('DELETE FROM world_entries WHERE id = $1', [region]);
+      const lifted = await db.query('SELECT parent_id FROM world_entries WHERE id = $1', [city]);
+      expect(lifted.rows).toEqual([{ parent_id: null }]);
+      await db.query('DELETE FROM worlds WHERE id = $1', [w]);
+      expect((await db.query('SELECT 1 FROM world_entries WHERE world_id = $1', [w])).rowCount).toBe(0);
+    });
+
+    it('names the constraints the code translates', async () => {
+      const { rows } = await db.query<{ conname: string }>(
+        `SELECT conname FROM pg_constraint
+          WHERE conrelid = 'world_entries'::regclass
+            AND conname IN ('world_entries_world_fkey', 'world_entries_parent_fkey', 'world_entries_not_own_parent')
+          ORDER BY conname`,
+      );
+      expect(rows.map((r) => r.conname)).toEqual([
+        'world_entries_not_own_parent',
+        'world_entries_parent_fkey',
+        'world_entries_world_fkey',
+      ]);
+    });
+
+    it('lets two crossing moves at once make no loop: the second waits, then is refused', async () => {
+      // Needs two connections and committed rows, so it works under an
+      // account of its own and deletes that account (and everything with
+      // it) at the end, whatever happens.
+      const race = new Pool({ connectionString: url, max: 3 });
+      const one = await race.connect();
+      const two = await race.connect();
+      let owner: string | undefined;
+      let second: Promise<Error | null> = Promise.resolve(null);
+      try {
+        owner = (
+          await one.query<{ id: string }>("INSERT INTO accounts (display_name) VALUES ('Race') RETURNING id")
+        ).rows[0]!.id;
+        const w = (
+          await one.query<{ id: string }>(
+            "INSERT INTO worlds (account_id, name) VALUES ($1, 'W') RETURNING id",
+            [owner],
+          )
+        ).rows[0]!.id;
+        const insert =
+          "INSERT INTO world_entries (account_id, world_id, kind, name) VALUES ($1, $2, 'location', $3) RETURNING id";
+        const a = (await one.query<{ id: string }>(insert, [owner, w, 'A'])).rows[0]!.id;
+        const b = (await one.query<{ id: string }>(insert, [owner, w, 'B'])).rows[0]!.id;
+        const twoPid = (await two.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+
+        await one.query('BEGIN');
+        await two.query('BEGIN');
+        await one.query(move, [a, b]); // A inside B, not yet committed
+        second = two.query(move, [b, a]).then(
+          () => null,
+          (caught: unknown) => caught as Error,
+        ); // B inside A: would close the loop
+        let waited = false;
+        for (let i = 0; i < 50 && !waited; i++) {
+          // A third connection looks: inside a transaction the view would not change.
+          const { rows } = await race.query<{ wait: string | null }>(
+            'SELECT wait_event_type AS wait FROM pg_stat_activity WHERE pid = $1',
+            [twoPid],
+          );
+          waited = rows[0]?.wait === 'Lock';
+          if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect(waited, 'the second move waits for the first').toBe(true);
+        await one.query('COMMIT');
+        expect((await second)?.message).toMatch(/inside itself/);
+      } finally {
+        // End both transactions before cleaning up, whatever happened: the
+        // first one ending also frees the second if it is still waiting.
+        // (ROLLBACK with nothing open is only a warning.)
+        await one.query('ROLLBACK');
+        await second;
+        await two.query('ROLLBACK');
+        if (owner) await one.query('DELETE FROM accounts WHERE id = $1', [owner]);
+        one.release();
+        two.release();
+        await race.end();
+      }
     });
   });
 
