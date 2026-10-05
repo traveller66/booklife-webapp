@@ -143,7 +143,7 @@ unlocks:
 
 ## Phase 3: a home of its own (later)
 
-- [ ] **22. Sign-in:** real accounts beside the seeded local one. Every
+- [ ] **22. Sign-in:** real accounts beside the seeded local one (the plan is in the 2026-10-04 go-live session summary, parked by Rick for later). Every
       table already carries `account_id`; this adds sessions and a login
       route, not columns.
 - [ ] **23. Optional custom domain** (about $10–15 a year): see the end of
