@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTool, roadmap, tools } from './site';
+import { about, findTool, home, roadmap, tools } from './site';
 
 describe('site content', () => {
   it('gives every tool a unique, URL-safe slug', () => {
@@ -25,7 +25,18 @@ describe('site content', () => {
     for (const tool of tools) expect(onRoadmap, tool.name).toContain(tool.slug);
   });
 
-  it('describes twenty-three tools in all', () => {
-    expect(roadmap.flatMap((stage) => stage.items)).toHaveLength(23);
+  it('describes twenty-two tools in all, as the About page says', () => {
+    expect(roadmap.flatMap((stage) => stage.items)).toHaveLength(22);
+    expect(about.roadmapIntro).toMatch(/^Twenty-two tools/);
+  });
+
+  it('has six tools in the workshop, as the home page says', () => {
+    expect(tools).toHaveLength(6);
+    expect(home.toolsIntro).toMatch(/^Six tools/);
+  });
+
+  it('no longer has a Rhyme Helper anywhere (Rick, 2026-10-05)', () => {
+    expect(findTool('rhymes')).toBeUndefined();
+    expect(JSON.stringify({ tools, roadmap, about, home })).not.toMatch(/rhyme/i);
   });
 });

@@ -127,22 +127,6 @@ export const tools: Tool[] = [
     status: 'coming-soon',
   },
   {
-    slug: 'rhymes',
-    name: 'Rhyme Helper',
-    icon: 'music',
-    tagline: 'The right word, in the right sound',
-    summary:
-      'Type a word and get rhymes that fit the meaning you’re after. Say what the line needs to mean, or let the helper ask, and it narrows the list to words that actually work.',
-    features: [
-      'Perfect and near rhymes from an open pronouncing dictionary',
-      'Filter by meaning, syllable count and stress',
-      'Works offline: the word lists live in the app',
-      'Save favourites to a story’s notebook',
-    ],
-    stage: 'drafting',
-    status: 'coming-soon',
-  },
-  {
     slug: 'goals',
     name: 'Goals',
     icon: 'target',
@@ -820,7 +804,6 @@ export const roadmap: RoadmapStage[] = [
     items: [
       { name: 'My Stories', blurb: 'Every draft, saved and within reach.', slug: 'stories' },
       { name: 'Goals', blurb: 'Word counts, streaks and progress charts.', slug: 'goals' },
-      { name: 'Rhyme Helper', blurb: 'Rhymes that fit the meaning you need.', slug: 'rhymes' },
       {
         name: 'Thesaurus & Vocabulary',
         blurb: 'Synonyms and phrasing that suit the tone of the scene.',
@@ -883,7 +866,7 @@ export const home = {
   primaryCta: { to: '/stories', label: 'Open your stories' },
   secondaryCta: { to: '/about', label: 'See how it works' },
   toolsHeading: 'The Workshop',
-  toolsIntro: 'Seven tools to start with. Each one is a small, honest helper, not a ghostwriter.',
+  toolsIntro: 'Six tools to start with. Each one is a small, honest helper, not a ghostwriter.',
   journeyHeading: 'From Seed to Book',
   journey: [
     {
@@ -912,9 +895,9 @@ export const about = {
   paragraphs: [
     'Writing a novel asks for creativity, organisation, discipline and refinement, all at once, over months. Most tools help with one of those. BookLife is designed, from research in writing pedagogy, cognitive science and workflow design, to help with all four, in one quiet place.',
     'It is being built for one writer first, with the structure to welcome many later. It runs on a laptop today and on a free website when it is ready.',
-    'And it does its work without artificial intelligence. Rhymes come from a pronouncing dictionary, structure from the templates writers have used for decades, and insight from counting and comparing your own words. Nothing you write is sent anywhere.',
+    'And it does its work without artificial intelligence. Structure comes from the templates writers have used for decades, and insight from counting and comparing your own words. Nothing you write is sent anywhere.',
   ],
   roadmapHeading: 'The Whole Workshop',
   roadmapIntro:
-    'Twenty-three tools, each for a part of the journey. The ones with a page already are linked; the rest are planned.',
+    'Twenty-two tools, each for a part of the journey. The ones with a page already are linked; the rest are planned.',
 };

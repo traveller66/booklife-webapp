@@ -5,13 +5,13 @@ import type { Tool } from '../content/site';
 import { ToolCard } from './ToolCard';
 
 const base: Tool = {
-  slug: 'rhymes',
-  name: 'Rhyme Helper',
-  icon: 'music',
-  tagline: 'The right word, in the right sound',
+  slug: 'art',
+  name: 'Art Grab',
+  icon: 'palette',
+  tagline: 'Covers, characters and picture-book pages',
   summary: 'A summary.',
   features: ['One', 'Two'],
-  stage: 'drafting',
+  stage: 'revision',
   status: 'coming-soon',
 };
 
@@ -26,8 +26,8 @@ function renderCard(tool: Tool) {
 describe('ToolCard', () => {
   it('is one link to the tool, named by the tool', () => {
     renderCard(base);
-    const link = screen.getByRole('link', { name: /rhyme helper/i });
-    expect(link).toHaveAttribute('href', '/rhymes');
+    const link = screen.getByRole('link', { name: /art grab/i });
+    expect(link).toHaveAttribute('href', '/art');
     expect(link).toHaveTextContent(base.tagline);
   });
 

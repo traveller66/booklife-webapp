@@ -36,7 +36,7 @@ describe('accessibility', () => {
     '/worlds',
     '/worlds/3c9e1f2a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
     '/worlds/3c9e1f2a-4b5d-4e6f-8a7b-9c0d1e2f3a4b/entries/8d1e2f3a-4b5c-4d6e-9f0a-1b2c3d4e5f6a',
-    '/rhymes',
+    '/art',
     '/no-such-page',
   ]) {
     it(`${path} has no axe violations`, async () => {

@@ -2045,3 +2045,34 @@ the API answered `/api/goals` about 45 seconds after the push.
 - Midnight itself: the day boundary is proven with two zones a day apart,
   not by waiting for one to turn.
 - Firefox and Safari; a real phone.
+
+## Step 17a · Rhyme Helper taken out
+
+Rick, after Goals went live: "remove rhyme helper from the app". It had
+only ever been a placeholder page and a roadmap item, so nothing in the
+database or the API knew about it.
+
+**Changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/content/site.ts` | the tool, its roadmap item and the About page's line about rhymes removed; the home page says six tools, the About page twenty-two |
+| `frontend/src/content/icons.ts` | `music`, used by nothing else, removed |
+| `frontend/src/content/site.test.ts` | the two counts held to what the pages say; no "rhyme" anywhere in the content |
+| `frontend/src/components/ToolCard.test.tsx`, `pages/ToolPage.test.tsx`, `test/a11y.test.tsx`, `e2e/journeys.spec.ts`, `e2e/a11y.spec.ts` | the placeholder examples now use Art Grab (`/art`); `/rhymes` joins the not-found cases; the home page has six cards |
+| `frontend/src/router.tsx`, `README.md`, `brain/docs/end-to-end-process.md` | the comments and the plan no longer name it; the README's status line brought up to date |
+
+**Verified**
+
+- Frontend `npm run check`: 542 tests (57 files), statements 97.7 %,
+  branches 91.8 %.
+- The whole journey suite against a fresh build: 68 passed, 2 skipped by
+  design (first `journeys.spec.ts` and `a11y.spec.ts` alone: 32 passed,
+  2 skipped, `/art` with real colour contrast on a phone and a desktop).
+- In the browser pane, local: six cards on the home page, "Six tools to
+  start with", the About page at twenty-two with no mention of rhymes,
+  `/rhymes` the not-found page.
+
+**Not verified**
+
+- CI.

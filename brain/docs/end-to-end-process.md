@@ -120,9 +120,10 @@ unlocks:
       targets) and the `goals` feature. 16b, `/goals`: today, the week, the
       streak, thirty days as a chart, the targets. 16c, V7 on Neon first, then
       `main`, live. Build log, step 16.
-- [ ] **17. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
-      bundled, no AI), **Art Grab** (file storage; see the picture note in
-      [backend-hosting-options.md](backend-hosting-options.md)).
+- [ ] **17. Notebook** and **Art Grab** (file storage; see the picture note
+      in [backend-hosting-options.md](backend-hosting-options.md)). Rhyme
+      Helper was planned here and taken out of the app on 2026-10-05 at
+      Rick's request (decision log).
 - [x] **17. Connect the website to the backend** as each tool lands. Done
       with step 12: `frontend/src/lib/api.ts` is the one door, the Vite dev
       server forwards `/api/...` to the backend, and the phase 1 test that

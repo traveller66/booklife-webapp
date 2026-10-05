@@ -505,3 +505,15 @@ words already in scenes (nobody knows which day they were written); a
 chart library (thirty bars and a line are a little SVG, and nothing leaves
 the site); the server's clock or UTC as the writer's day (a writer in
 Chicago would see "today" end at seven in the evening).
+
+## 2026-10-05 · Rhyme Helper is out of the app
+
+At Rick's request, Rhyme Helper is gone: the tool, its placeholder page
+(`/rhymes` is now simply not found), its place on the roadmap, the About
+page's line about rhymes coming from a pronouncing dictionary, and its icon.
+The workshop has six tools and the roadmap twenty-two; `site.test.ts` holds
+both counts to what the pages say, and holds the name out of the content.
+Tests that used it as their example of a placeholder now use Art Grab.
+**Rejected:** keeping it on the roadmap as "planned" (Rick asked for it out
+of the app, not postponed); leaving `/rhymes` to redirect somewhere (nothing
+ever lived there, so there is nothing to keep a link to).

@@ -6,14 +6,14 @@ that scaffold creativity, organisation, discipline and refinement. Built for
 one writer first, architected so it can serve many later.
 
 The website is live at https://booklife-webapp.vercel.app on Vercel's free
-plan. The API and database run on your own PC today; when phase 2 needs
-them online, the same code deploys to a free Node host and a free Postgres
-host. BookLife never calls a paid or closed-source AI service while it runs.
+plan, with the API on Render and the database on Neon, both on free plans;
+the same code runs on your own PC while it is built. BookLife never calls a
+paid or closed-source AI service while it runs.
 
 | Phase | What | Status |
 | --- | --- | --- |
 | **1** | Polished static website, API skeleton with a health check, Postgres with the first tables | ✅ done; the site is live |
-| **2** | The writing tools: stories, characters, worldbuilding, goals, notebook, rhyme helper, and more | 🚧 in progress: My Stories works locally |
+| **2** | The writing tools: stories, characters, worldbuilding, goals, notebook, art, and more | 🚧 in progress: My Stories (with the book editor), Characters, Worldbuilding and Goals are live |
 | **3** | Hosting on a domain, sign-in, more than one writer | later |
 
 ## What's in this repo

@@ -19,7 +19,7 @@ import { WorldPage } from './pages/WorldPage';
 import { WorldsPage } from './pages/WorldsPage';
 
 /**
- * Every page on the site. Tools that are not built yet (/art, /rhymes, ...)
+ * Every page on the site. Tools that are not built yet (/art, /notebook)
  * share one placeholder component that looks its content up in
  * content/site.ts by the URL's slug. A tool that is live gets its own routes
  * ahead of that placeholder, at the same address, so links never change.
