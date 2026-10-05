@@ -1515,3 +1515,98 @@ flowchart LR
   the manuscript with dozens of chapters; nothing paginates yet.
 - Autosave while the backend is away for long: the words stay on screen
   with the refusal shown, but nothing queues them for later.
+
+## Step 20 · Go-live: Neon, Render, and the website talking to the API
+
+Rick said "go live" after step 14. The plan (the database on Neon, the
+backend on Render, the website reaching it through a Vercel rewrite, the
+live database starting empty by his choice, Git integration kept, service
+`booklife-api`, the default rate limit) was presented and approved step by
+step. The account steps were his; the migrations, the configuration, the
+checks and the notes were Claude's. Everything stays at $0.
+
+**Created and changed**
+
+| Path or place | What |
+| --- | --- |
+| Neon project `booklife` (Rick's account) | Postgres 17.11 in `us-east-2`, free plan; connection strings in the git-ignored `backend/.env.neon.local` (`NEON_DIRECT_URL`, `NEON_POOLED_URL`), never in chat or a shell history |
+| Flyway against Neon | run from the Docker image with a small Node runner in the session scratchpad that reads the direct string from that file; V1 to V5 applied in 3.4 s; `info` Success for all five |
+| Render web service `booklife-api` (Rick's account) | free instance, Ohio, branch `main`, root `backend`, build `npm ci --include=dev && npm run build`, start `npm start`, health check `/api/health`; `NODE_ENV=production`, `NODE_VERSION=24`, `DATABASE_URL` (the pooled string), `CORS_ALLOWED_ORIGINS` (the Vercel addresses) |
+| `frontend/vercel.json` | `/api/:path*` → `https://booklife-api.onrender.com/api/:path*`, before the catch-all; the CSP's `connect-src 'self'` unchanged |
+| `frontend/src/test/security.test.ts` | pins both rewrites, and that exactly one leaves the site, to that one https address |
+| `frontend/src/components/BackendNotice.tsx` | `autoRetry`: tries once more by itself after `WAKE_RETRY_MS` (8 s) with "Waking it up: trying again in a moment…"; the four pages pass it only on their first attempt |
+| `frontend/src/content/site.ts` | the "out of reach" words say the workshop sleeps after a quiet spell and takes up to a minute to wake |
+| `frontend/e2e/stories.spec.ts`, `playwright.config.ts` | the out-of-reach journey skips against a live address; a live run gets a 90 s test budget instead of 30 s |
+| `brain/docs/*`, `brain/references/free-tier-limits.md`, `brain/architecture/overview.md` | the three guides say what is set up and where; Render's and Neon's limits re-checked on their own pages today |
+| `main` | `dev` merged in (`455c976`), which deployed the website and rebuilt Render |
+
+### Who talks to whom now
+
+```mermaid
+flowchart LR
+  reader["reader's browser"] -- "https://booklife-webapp.vercel.app" --> vercel["Vercel (static site)"]
+  vercel -- "rewrite /api/:path* (server side, same origin for the browser)" --> render["Render · booklife-api\nNext.js route handlers\nNODE_ENV=production"]
+  render -- "DATABASE_URL (pooled, sslmode=require)" --> neon["Neon · booklife\nPostgres 17 · Flyway v5"]
+  dev["Rick's PC"] -- "Flyway (Docker) with the direct string" --> neon
+  github["GitHub · main"] -- "push" --> vercel
+  github -- "push" --> render
+```
+
+The browser never sees Render's address: every call is to the site's own
+`/api/...`, which Vercel forwards. That is why CORS is not in play, the
+strict Content-Security-Policy stands as it was, and sign-in cookies, when
+they come, will be first-party.
+
+**Security checklist (from the hosting guide), as done**
+
+| Check | Result |
+| --- | --- |
+| No secrets in git | the Neon file is under the `.env.*` ignore rule (`git check-ignore` confirmed); gitleaks ran on the push |
+| `NODE_ENV=production` on the host | set; an unknown route answers plain JSON with no stack, path or hostname |
+| `CORS_ALLOWED_ORIGINS` only our own addresses | a request with `Origin: https://evil.example` got no `Access-Control-Allow-Origin`; the site's own origin got one (and the rewrite makes it moot) |
+| Health check from the host's address | `ok`, `schemaVersion` 5, database latency 2 to 3 ms |
+| The rewrite in place and `/api/health` answering through the site | 30 s after the push to `main` |
+| Rate limiting from outside | a burst of 140 parallel requests: about 120 answered 200, the rest 429 |
+| Security headers on the API through the site | CSP, HSTS, nosniff and the rest present; `Cache-Control: no-store` |
+
+**Verified**
+
+- Neon after Flyway: 12 tables (the 11 plus Flyway's history), one row in
+  the whole database (the seeded "Local writer"); the schema and health
+  tests run against Neon itself, rolled back: 28 passed.
+- Render before the merge (still the step 13 code from `main`): health
+  200 with `schemaVersion` 5; `/api/stories` an empty list.
+- Frontend `npm run check` with the rewrite and the notice: 290 tests,
+  statements 97.0 %, branches 89.8 %, functions 97.1 %, lines 98.5 %.
+  `npm run e2e` locally: 52 passed, 2 skipped, in one run.
+- CI #29 on `5f348e0` green (#28 on `3c9ee80` was cancelled by the next
+  push, as the workflow does).
+- After the merge to `main`: the Vercel deploy live in 30 s (the site's own
+  `/api/health` answering JSON), Render rebuilt in 50 s (a step 14 route
+  answering JSON). A script through the site's own address: health, the
+  `/stories` page, a story created, a target set, a chapter and a scene
+  (13 words counted by Neon's generated column), a beat tied to the scene,
+  the manuscript tree, the shelf; the same rows seen straight in Neon
+  (`stories=1 scenes=1 word_count=13 beats=1`); the story deleted and its
+  rows gone; 404 afterwards. Each call 77 to 153 ms once the host was warm;
+  the first, 2.3 s.
+- The journeys against the live address (`E2E_BASE_URL`): 46 passed on the
+  first run with four phone timeouts at 30 s over the internet; with the
+  90 s budget those four (three axe sweeps and the beat sheet) passed, so
+  every journey passes live, 4 skipped by design (two always, the
+  out-of-reach pair because the live site has a backend now).
+- In Claude's browser pane on the live site: the shelf through the rewrite,
+  and Rick's own first live story, "test", made minutes after the deploy,
+  opened in the editor with the rail and all four parts.
+
+**Not verified**
+
+- Render waking from sleep through the rewrite, and the notice's own retry
+  catching it: the host was awake throughout the checks. The first visit
+  after a quiet quarter of an hour is the real test; if the notice shows
+  and then the shelf appears a few seconds later, it worked.
+- The live site on a phone in hand (only Playwright's phone emulation).
+- Firefox and Safari.
+- Vercel preview deploys talking to the API (the `*.vercel.app` preview
+  origins are in `CORS_ALLOWED_ORIGINS`, but previews build `vercel.json`
+  too, so the rewrite covers them; not tried).
