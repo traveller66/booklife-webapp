@@ -24,8 +24,7 @@ the SQL.
 
 ## Planned folders
 
-Phase 2, in roughly this order. `stories` (step 12), `characters`
-(step 13a) and `relationships` (step 13b) exist; `stories` is the pattern and `characters` shows how a
+Phase 2, in roughly this order. Those marked ✅ exist; `stories` is the pattern and `characters` shows how a
 feature nests under another. Every feature's error extends
 `feature-error.ts` in this folder, so the route layer handles them all alike.
 
@@ -38,7 +37,8 @@ feature nests under another. Every feature's error extends
 | `chapters` ✅      | `chapters`                           | `GET /api/stories/:id/manuscript`, `POST /api/stories/:id/chapters`, `PUT /api/stories/:id/chapters/order`, `GET/PATCH/DELETE /api/chapters/:id` |
 | `scenes` ✅        | `scenes`                             | `POST /api/chapters/:id/scenes`, `PUT /api/chapters/:id/scenes/order`, `GET/PATCH/DELETE /api/scenes/:id`                                        |
 | `beats` ✅         | `story_beats`                        | `GET /api/stories/:id/beats`, `PUT/DELETE /api/stories/:id/beats/:beat`                                                                          |
-| `settings`         | `story_settings` (places and worlds) | nested under a story                                                                                                                             |
+| `worlds` ✅        | `worlds`                             | `GET/POST /api/worlds`, `GET/PATCH/DELETE /api/worlds/:id` (the world and the stories set in it)                                                 |
+| `world-entries` ✅ | `world_entries`                      | `GET/POST /api/worlds/:id/entries`, `GET/PATCH/DELETE /api/entries/:id`                                                                          |
 | `art`              | `art_assets`                         | upload and list, per story                                                                                                                       |
 | `announcements`    | `announcements`                      | `GET /api/announcements`, write routes for the owner                                                                                             |
 | `donations`        | (later)                              | a link to a free donation page; no money handled here                                                                                            |
