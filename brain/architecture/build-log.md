@@ -1651,3 +1651,21 @@ the app and from now on. One commit on `dev` (`351b677`), merged to `main`.
 - The whole suite green in one run after the five fixes (each affected
   file passed alone; CI's run on `351b677` is the one-run proof).
 - The live site after the merge: the deploy was not watched this time.
+
+### 21b · The back links, and the haze pushed further
+
+Rick's second screenshot, of the live shelf: the contrast was still short,
+and the "← The workshop" back link was not in title case. The back link
+sat on the bare photograph, outside any `.mist`, which is why no amount of
+haze reached it.
+
+| Path | What |
+| --- | --- |
+| `frontend/src/styles/global.css` | `.mist::before` raised again, to 0.97 / 0.92 / 0.60 with the blur tightened from 34 px to 26 px, so the haze behind a heading is a soft near-white panel rather than a glow |
+| `frontend/src/pages/StoriesPage.tsx`, `StoryPage.tsx`, `CharacterPage.tsx`, `CharactersPage.tsx`, `editor/WriteView.tsx` | the back links carry `mist` too |
+| `frontend/src/content/site.ts`, `StoriesPage.tsx` | "The Workshop", "The Shelf", "The Story", "The Manuscript" |
+| `frontend/src/content/headings.test.ts` | `back` keys are held to the rule as well |
+
+Verified: frontend check 383 tests green; the whole journey suite in one run,
+52 passed and 2 skipped, axe with real colour contrast included; the local shelf in the browser pane with the
+back link inside the haze.

@@ -56,7 +56,7 @@ export function StoryPage() {
   if (loaded.state !== 'ready') {
     return (
       <article className={`container ${styles.page}`}>
-        <Link to="/stories" className={styles.back}>
+        <Link to="/stories" className={`mist ${styles.back}`}>
           <Icon name="arrowLeft" size={18} />
           {copy.story.back}
         </Link>
@@ -97,7 +97,7 @@ export function StoryPage() {
 
   return (
     <article className={`container ${styles.page}`}>
-      <Link to="/stories" className={styles.back}>
+      <Link to="/stories" className={`mist ${styles.back}`}>
         <Icon name="arrowLeft" size={18} />
         {copy.story.back}
       </Link>

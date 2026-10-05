@@ -68,7 +68,7 @@ export function CharacterPage() {
 
   return (
     <article className={`container ${styles.page}`}>
-      <Link to={storyPath} className={styles.back}>
+      <Link to={storyPath} className={`mist ${styles.back}`}>
         <Icon name="arrowLeft" size={18} />
         {copy.profile.back}
       </Link>

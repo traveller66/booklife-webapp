@@ -90,7 +90,7 @@ export function WriteView() {
 
   return (
     <section className={styles.view} aria-labelledby="write-heading">
-      <Link to={manuscriptPath} className={styles.back}>
+      <Link to={manuscriptPath} className={`mist ${styles.back}`}>
         <Icon name="arrowLeft" size={18} />
         {copy.back}
       </Link>

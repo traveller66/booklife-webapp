@@ -10,14 +10,14 @@ import { about, characters, editor, home, primaryNav, relationships, roadmap, st
  * new heading that breaks it fails this test rather than the eye.
  */
 
-/** Every string under `heading`, `headline`, `eyebrow` or `name` keys, however deep. */
+/** Every string under `heading`, `headline`, `eyebrow`, `name` or `back` keys, however deep. */
 function headingsIn(value: unknown, path = ''): Array<[string, string]> {
   if (typeof value !== 'object' || value === null) return [];
   return Object.entries(value).flatMap(([key, child]) => {
     const here = path ? `${path}.${key}` : key;
     if (
       typeof child === 'string' &&
-      /^(heading|headline|eyebrow|name|toolsHeading|journeyHeading|roadmapHeading)$/.test(key)
+      /^(heading|headline|eyebrow|name|back|toolsHeading|journeyHeading|roadmapHeading)$/.test(key)
     )
       return [[here, child]];
     return headingsIn(child, here);

@@ -44,7 +44,7 @@ export function CharactersPage() {
 
   return (
     <article className={`container ${styles.page}`}>
-      <Link to="/#tools" className={styles.back}>
+      <Link to="/#tools" className={`mist ${styles.back}`}>
         <Icon name="arrowLeft" size={18} />
         The workshop
       </Link>

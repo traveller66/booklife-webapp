@@ -67,9 +67,9 @@ export function StoriesPage() {
 
   return (
     <article className={`container ${styles.page}`}>
-      <Link to="/#tools" className={styles.back}>
+      <Link to="/#tools" className={`mist ${styles.back}`}>
         <Icon name="arrowLeft" size={18} />
-        The workshop
+        The Workshop
       </Link>
 
       <header className={`mist ${styles.head}`}>
