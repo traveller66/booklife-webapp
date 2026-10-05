@@ -1978,16 +1978,18 @@ daily target, a day with one word counts.
 | Cross-site writes, oversized bodies | `guardWrite()` on `PATCH /api/goals` and `/api/account` | the two route tests (403, 415, 400 for broken and for 300 KB JSON) |
 | A 500 telling a stranger about the inside | `publicMessage()` | `goals/route.test.ts` with `NODE_ENV=production` stubbed |
 
-### 16c · Live (waiting)
+### 16c · Live
 
-Not yet. V7 has to reach Neon before `dev` is merged to `main`: the new
-code reads `accounts.time_zone`, so Render on a V6 database would answer
-every `/api/account` with an error (the site would still load, with the
-shelf back to "My Stories"). Claude Code's safety check refused even a
-read-only look at Neon until Rick allows it in chat, as in step 15; the
-Flyway runner is ready (the direct string read from the git-ignored
-`backend/.env.neon.local` and passed to the container only through
-environment variables).
+V7 went to Neon first, minutes before anything of step 16 reached `main`
+this time: the new code reads `accounts.time_zone`, so Render on a V6
+database would have answered every `/api/account` with an error. Claude
+Code's safety check refused the Neon steps twice (a Flyway `info` as
+"Production Reads", the `migrate` as "Production Deploy") until Rick wrote
+out the action in chat: "apply migration V7 to Neon, then merge dev into
+main". Flyway ran from its Docker image with the direct string read from
+the git-ignored `backend/.env.neon.local` and passed only through
+environment variables. `dev` was then merged to `main` (`6e29209`), and
+the API answered `/api/goals` about 45 seconds after the push.
 
 **Verified**
 
@@ -2018,10 +2020,25 @@ environment variables).
   targets removed by hand: the local writer has no days and no targets,
   as before; the zone stays `America/Chicago`.
 
+- The whole journey suite again after the fix: 68 passed, 2 skipped by
+  design.
+- Neon before: version 6, no `writing_days`, one account, `America/Chicago`
+  in its zone list. Neon after Flyway (6 → 7 in 0.6 s): version 7,
+  `writing_days` empty, the three columns on `accounts` (the live writer at
+  UTC with no targets), the three triggers and the four constraints.
+- The live site, through its own address, writing no words: health at
+  `schemaVersion` 7; `/api/goals` with today, a Monday week start, thirty
+  days; the targets set to 750 and 4,000 and put back to none; a target of
+  0 refused (400, on `dailyTarget`); an unknown zone refused by Neon's
+  trigger (400, on `timeZone`) with the zone unchanged; a cross-site
+  write refused (403). The live `/goals` in the browser pane: the page,
+  no console errors, and the live writer's zone set to `America/Chicago`
+  by the pane's first visit, which the page then showed.
+
 **Not verified**
 
-- Anything live: V7 is not on Neon, and `main` has none of step 16.
-- CI on `c1b2646` and `6fe6093`.
+- CI on `c1b2646`, `6fe6093`, the notes and `main`'s merge.
+- The live chart with bars: the live writer has written nothing since V7.
 - Typing in the editor and watching Today change in the browser: the save
   path was driven through the API instead, with the same route and
   trigger.

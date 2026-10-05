@@ -114,12 +114,12 @@ unlocks:
       with its entries as a tree, an entry's page, and The World on a
       story's overview. 15c, V6 on Neon, live. Build log, step 15. Maps are
       words for now; their pictures hang off `art_assets` with Art Grab.
-- [ ] **16. Goals:** built 2026-10-05 on `dev`, not live yet. 16a,
+- [x] **16. Goals:** done 2026-10-05 in three parts. 16a,
       migration V7 (`writing_days`, filled by a trigger on `scenes` with the
       words each save adds, on the writer's own day; the account's zone and
       targets) and the `goals` feature. 16b, `/goals`: today, the week, the
-      streak, thirty days as a chart, the targets. 16c, V7 on Neon, then
-      `main`: waiting for Rick to allow Neon access. Build log, step 16.
+      streak, thirty days as a chart, the targets. 16c, V7 on Neon first, then
+      `main`, live. Build log, step 16.
 - [ ] **17. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
       bundled, no AI), **Art Grab** (file storage; see the picture note in
       [backend-hosting-options.md](backend-hosting-options.md)).
