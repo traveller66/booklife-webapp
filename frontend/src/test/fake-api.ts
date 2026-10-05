@@ -1,8 +1,9 @@
 import { vi } from 'vitest';
 import { BEAT_KEYS } from '../content/beats';
-import { DEFAULT_DISPLAY_NAME, type Account } from '../lib/account';
+import { browserTimeZone, DEFAULT_DISPLAY_NAME, type Account } from '../lib/account';
 import type { StoryBeat } from '../lib/beats';
 import type { Character } from '../lib/characters';
+import type { Goals, WordsOnDay } from '../lib/goals';
 import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
 import type { Relationship } from '../lib/relationships';
 import type { Story } from '../lib/stories';
@@ -13,7 +14,7 @@ import { countWords } from '../lib/words';
 /**
  * A stand-in for the backend, for the page tests: `fetch` is replaced with a
  * function that keeps stories, characters, relationships, chapters, scenes,
- * worlds and their entries in memory and answers like the real routes do (same shapes, same
+ * worlds and their entries, and the writer's goals, in memory and answers like the real routes do (same shapes, same
  * statuses, same refusals). Nothing here touches the network. `fail(...)`
  * makes every call fail in a chosen way.
  */
@@ -32,6 +33,8 @@ export interface FakeApi {
   entries: Entry[];
   /** The one account, the seeded local writer unless a test renames it. */
   account: Account;
+  /** The writer's goals as GET /api/goals answers them (the zone is the account's). */
+  goals: Goals;
   /** Every request made, oldest first. */
   calls: Array<{ method: string; url: string; body?: unknown }>;
   fail(mode: Mode): void;
@@ -171,6 +174,34 @@ export function makeEntry(worldId: string, overrides: Partial<Entry> = {}): Entr
   };
 }
 
+/**
+ * Goals as the server would answer on 7 October 2026 (a Wednesday): no
+ * targets, nothing written, unless the test says otherwise. `words` puts
+ * words on days counted back from today (0 is today).
+ */
+export function makeGoals(overrides: Partial<Goals> = {}, words: Record<number, number> = {}): Goals {
+  const today = overrides.today ?? '2026-10-07';
+  const days: WordsOnDay[] = Array.from({ length: 30 }, (_, i) => {
+    const back = 29 - i;
+    const [y, m, d] = today.split('-').map(Number);
+    const day = new Date(Date.UTC(y!, m! - 1, d! - back)).toISOString().slice(0, 10);
+    return { day, words: words[back] ?? 0 };
+  });
+  const weekStart = '2026-10-05';
+  return {
+    today,
+    timeZone: 'UTC',
+    dailyTarget: null,
+    weeklyTarget: null,
+    todayWords: days[29]!.words,
+    weekStart,
+    weekWords: days.filter((d) => d.day >= weekStart).reduce((sum, d) => sum + d.words, 0),
+    streak: 0,
+    days,
+    ...overrides,
+  };
+}
+
 export interface FakeData {
   stories?: Story[];
   characters?: Character[];
@@ -180,6 +211,7 @@ export interface FakeData {
   beats?: StoryBeat[];
   worlds?: World[];
   entries?: Entry[];
+  goals?: Goals;
 }
 
 export function fakeApi(
@@ -202,9 +234,12 @@ export function fakeApi(
     account: {
       id: '00000000-0000-4000-8000-000000000001',
       displayName: DEFAULT_DISPLAY_NAME,
+      // The browser's own zone, so a page test makes no PATCH unless it changes this.
+      timeZone: browserTimeZone() ?? 'UTC',
       createdAt: stamp,
       updatedAt: stamp,
     },
+    goals: data.goals ?? makeGoals(),
     calls: [],
     fail(mode) {
       failure = mode;
@@ -743,7 +778,21 @@ export function fakeApi(
   const handleAccount = (method: string, body: unknown) => {
     if (method === 'GET') return json({ account: state.account });
     if (method === 'PATCH') {
-      const input = body as { displayName?: unknown };
+      const input = body as { displayName?: unknown; timeZone?: unknown };
+      if (Object.keys(input).length === 1 && 'timeZone' in input) {
+        // The real route checks the shape, then Postgres checks the zone exists.
+        const zone = input.timeZone;
+        if (
+          typeof zone !== 'string' ||
+          !/^[A-Za-z][A-Za-z0-9_+/-]*$/.test(zone) ||
+          zone.startsWith('Nowhere/')
+        )
+          return problem(400, 'That time zone cannot be saved as it is.', [
+            { path: 'timeZone', message: 'That is not a time zone this workshop knows.' },
+          ]);
+        state.account = { ...state.account, timeZone: zone, updatedAt: later };
+        return json({ account: state.account });
+      }
       const name = typeof input.displayName === 'string' ? input.displayName.trim() : '';
       if (Object.keys(input).length !== 1 || typeof input.displayName !== 'string' || name === '')
         return problem(400, 'That name cannot be saved as it is.', [
@@ -759,6 +808,37 @@ export function fakeApi(
     return problem(405, 'Method not allowed.');
   };
 
+  /* ---- goals */
+
+  const handleGoals = (method: string, body: unknown) => {
+    const answer = () => json({ goals: { ...state.goals, timeZone: state.account.timeZone } });
+    if (method === 'GET') return answer();
+    if (method === 'PATCH') {
+      const input = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+      const keys = Object.keys(input);
+      if (keys.length === 0 || keys.some((key) => key !== 'dailyTarget' && key !== 'weeklyTarget'))
+        return nothingToChange();
+      const limits = { dailyTarget: [100_000, 'daily'], weeklyTarget: [700_000, 'weekly'] } as const;
+      const issues = keys.flatMap((key) => {
+        const value = input[key];
+        const [max, what] = limits[key as keyof typeof limits];
+        if (value === null) return [];
+        if (typeof value !== 'number' || !Number.isInteger(value))
+          return [{ path: key, message: `A ${what} target is a whole number of words.` }];
+        if (value < 1) return [{ path: key, message: `A ${what} target is at least one word.` }];
+        if (value > max)
+          return [
+            { path: key, message: `A ${what} target is at most ${max.toLocaleString('en-US')} words.` },
+          ];
+        return [];
+      });
+      if (issues.length > 0) return problem(400, 'Those targets cannot be saved as they are.', issues);
+      state.goals = { ...state.goals, ...(input as Partial<Goals>) };
+      return answer();
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
   const handle = async (method: string, url: string, body: unknown): Promise<Response> => {
     if (failure === 'unreachable') throw new TypeError('Failed to fetch');
     if (failure === 'html')
@@ -768,6 +848,7 @@ export function fakeApi(
     const parsed = new URL(url, 'http://test.local');
     const path = parsed.pathname;
     if (path === '/api/account') return handleAccount(method, body);
+    if (path === '/api/goals') return handleGoals(method, body);
     const id = (match: RegExpExecArray) => decodeURIComponent(match[1]!);
     let m: RegExpExecArray | null;
     if ((m = /^\/api\/stories\/([^/]+)\/characters$/.exec(path))) return handleCast(method, id(m), body);

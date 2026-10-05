@@ -19,8 +19,10 @@ export async function GET() {
 }
 
 /**
- * PATCH /api/account   { displayName }   the name the shelf is called by
- * 200 { account }; 400 with issues when the name is empty or too long.
+ * PATCH /api/account   { displayName?, timeZone? }   the name the shelf is
+ * called by; the zone the writer's days are counted in (the website sends
+ * the browser's). 200 { account }; 400 with issues when the name is empty
+ * or too long, or the zone is not one Postgres knows.
  */
 export async function PATCH(request: NextRequest) {
   const guarded = await guardWrite(request);

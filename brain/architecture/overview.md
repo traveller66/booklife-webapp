@@ -100,7 +100,10 @@ hold the manuscript, with one read that returns the whole tree and one
 statement per reorder; `beats` (step 14c) holds the writer's side of the
 beat sheet. `worlds` and `world-entries` (step 15) are the first features
 that belong to the writer rather than to a story: a world can hold a
-series, and a story points at it. Every feature's error extends
+series, and a story points at it. `goals` (step 16) reads what Postgres
+records: a trigger on `scenes` adds the words each save adds to the
+writer's day, so the feature only reads the days back and sets the two
+targets on the account. Every feature's error extends
 `features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
 
@@ -132,7 +135,7 @@ this: `fetch` appears in that file only, and every address is `/api/...`.
 
 ## The database today
 
-Eleven tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Twelve tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
 without losing its status). V3 added `character_relationships`: one row per
@@ -148,9 +151,14 @@ and the scene it happens in. V6 tightened `world_entries` before anything
 wrote to it: a parent is in the same world (a composite key), a trigger
 refuses a move that would put an entry inside itself, and the kinds are
 place, landscape, culture, religion, history, faction, creature, object,
-language and map. The diagram and every constraint are in
+language and map. V7 added `writing_days` (one row per account and local
+date, the words added that day), a trigger on `scenes` that fills it as
+scenes save, and three columns on `accounts`: `time_zone` (only names
+Postgres knows; the website sets it from the browser) and a daily and a
+weekly word target. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
-[step 13b](build-log.md#step-13b--the-relationship-map) and
-[step 14](build-log.md#step-14--the-book-editor) and
-[step 15](build-log.md#step-15--worldbuilding).
+[step 13b](build-log.md#step-13b--the-relationship-map),
+[step 14](build-log.md#step-14--the-book-editor),
+[step 15](build-log.md#step-15--worldbuilding) and
+[step 16](build-log.md#step-16--goals).

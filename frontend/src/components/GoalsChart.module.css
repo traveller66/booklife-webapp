@@ -1,0 +1,142 @@
+.chart {
+  display: grid;
+  gap: 1rem;
+}
+
+.nothing {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+/* The chart takes the card's width; the SVG is drawn at that width, so the
+   text in it stays at its real size on a phone. The SVG sits out of the
+   flow, so its own width never props the box open before it is measured. */
+.box {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 220px; /* HEIGHT in GoalsChart.tsx */
+}
+
+.svg {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.baseline {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.tick,
+.date {
+  fill: var(--ink-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  fill: var(--blue-500); /* 4.2:1 on the paper: past the 3:1 a shape needs */
+}
+
+.barHovered {
+  fill: var(--blue-700);
+}
+
+.hit {
+  fill: transparent;
+}
+
+.target line {
+  stroke: var(--violet-700); /* 6.5:1 on the paper, and unlike the bars */
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.target text {
+  fill: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.tooltip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--blue-800);
+  color: var(--on-blue);
+  font-size: var(--step--1);
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--shadow-soft);
+}
+
+.totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.totals dt {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
+.totals dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.table summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--blue-700);
+  font-weight: 700;
+}
+
+.table table {
+  width: 100%;
+  max-width: 32rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.table td {
+  text-align: right;
+}
+
+.table thead th {
+  color: var(--blue-800);
+  font-size: var(--step--1);
+}
+
+.table tbody th {
+  font-weight: 600;
+}

@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeApi, type FakeApi } from '../test/fake-api';
 import { useAccount, useStoriesTitle, useToolName } from './account-context';
 import { AccountProvider } from './AccountProvider';
@@ -11,13 +11,20 @@ function Probe() {
   return (
     <div>
       <p data-testid="name">{account?.displayName ?? '(none)'}</p>
+      <p data-testid="zone">{account?.timeZone ?? '(none)'}</p>
       <p data-testid="title">{title}</p>
       <p data-testid="tool">{toolName({ slug: 'stories', name: 'My Stories' })}</p>
       <p data-testid="other">{toolName({ slug: 'goals', name: 'Goals' })}</p>
       <button
         type="button"
         onClick={() =>
-          setAccount({ id: 'x', displayName: 'Natahlia', createdAt: '2026-10-04', updatedAt: '2026-10-04' })
+          setAccount({
+            id: 'x',
+            displayName: 'Natahlia',
+            timeZone: 'UTC',
+            createdAt: '2026-10-04',
+            updatedAt: '2026-10-04',
+          })
         }
       >
         rename
@@ -85,6 +92,128 @@ describe('AccountProvider', () => {
       screen.getByRole('button', { name: 'rename' }).click();
     });
     expect(screen.getByTestId('title')).toHaveTextContent('Natahlia’s Stories');
+  });
+
+  describe('the time zone', () => {
+    /** Makes the browser say it runs in `timeZone` (or say nothing). */
+    function browserIn(timeZone: string | undefined) {
+      vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(
+        () => ({ resolvedOptions: () => ({ timeZone }) }) as unknown as Intl.DateTimeFormat,
+      );
+    }
+    const patches = () => api.calls.filter((c) => c.method === 'PATCH');
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('tells the server the browser’s zone once, when the account has another', async () => {
+      api = fakeApi([]);
+      api.account.timeZone = 'UTC';
+      browserIn('Europe/London');
+      render(
+        <AccountProvider>
+          <Probe />
+        </AccountProvider>,
+      );
+      await waitFor(() => expect(api.account.timeZone).toBe('Europe/London'));
+      expect(patches()).toEqual([
+        { method: 'PATCH', url: '/api/account', body: { timeZone: 'Europe/London' } },
+      ]);
+      expect(screen.getByTestId('zone')).toHaveTextContent('Europe/London');
+    });
+
+    it('says nothing when the zones agree, or the browser will not say', async () => {
+      api = fakeApi([]);
+      api.account.timeZone = 'Europe/London';
+      browserIn('Europe/London');
+      const { unmount } = render(
+        <AccountProvider>
+          <Probe />
+        </AccountProvider>,
+      );
+      await waitFor(() => expect(screen.getByTestId('zone')).toHaveTextContent('Europe/London'));
+      unmount();
+      browserIn(undefined);
+      render(
+        <AccountProvider>
+          <Probe />
+        </AccountProvider>,
+      );
+      await waitFor(() => expect(screen.getByTestId('zone')).toHaveTextContent('Europe/London'));
+      vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(() => {
+        throw new RangeError('no Intl here');
+      });
+      render(
+        <AccountProvider>
+          <Probe />
+        </AccountProvider>,
+      );
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(patches()).toEqual([]);
+    });
+
+    it('keeps the account’s zone when the server refuses the browser’s', async () => {
+      api = fakeApi([]);
+      api.account.timeZone = 'UTC';
+      browserIn('Nowhere/At_All');
+      render(
+        <AccountProvider>
+          <Probe />
+        </AccountProvider>,
+      );
+      await waitFor(() => expect(patches()).toHaveLength(1));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByTestId('zone')).toHaveTextContent('UTC');
+      expect(screen.getByTestId('title')).toHaveTextContent('My Stories');
+    });
+
+    it('drops a late answer once the provider has gone, whichever answer it was', async () => {
+      api = fakeApi([]);
+      api.account.timeZone = 'UTC';
+      browserIn('Asia/Kolkata');
+      // Hold every answer back until the test lets it go.
+      const answered = globalThis.fetch;
+      const held: Array<() => void> = [];
+      vi.stubGlobal(
+        'fetch',
+        (...args: Parameters<typeof fetch>) =>
+          new Promise<Response>((resolve) => held.push(() => resolve(answered(...args)))),
+      );
+      const release = async () => {
+        await act(async () => {
+          held.splice(0).forEach((go) => go());
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+      };
+
+      // The account arrives after the provider has gone: nothing is set, nothing is sent.
+      const first = render(
+        <AccountProvider>
+          <Probe />
+        </AccountProvider>,
+      );
+      first.unmount();
+      await release();
+      expect(patches()).toEqual([]);
+
+      // The zone's answer arrives after the provider has gone: the server has it, the page does not care.
+      const second = render(
+        <AccountProvider>
+          <Probe />
+        </AccountProvider>,
+      );
+      await release(); // the account
+      await waitFor(() => expect(held).toHaveLength(1)); // the PATCH, held
+      second.unmount();
+      await release();
+      expect(patches()).toHaveLength(1);
+      expect(api.account.timeZone).toBe('Asia/Kolkata');
+    });
   });
 
   it('is harmless outside a provider', () => {

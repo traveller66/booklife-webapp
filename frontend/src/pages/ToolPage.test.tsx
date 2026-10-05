@@ -22,7 +22,7 @@ describe('ToolPage', () => {
   });
 
   it('says plainly that a placeholder is coming in phase 2', () => {
-    renderAt('/goals');
+    renderAt('/rhymes');
     expect(screen.getByText(/coming in phase 2/i)).toBeInTheDocument();
   });
 
@@ -32,7 +32,7 @@ describe('ToolPage', () => {
   });
 
   it('shows Not Found for a slug that is not a tool, including lookalikes and path tricks', () => {
-    for (const path of ['/no-such-tool', '/Goals', '/goals%2F..', '/__proto__', '/constructor']) {
+    for (const path of ['/no-such-tool', '/Rhymes', '/rhymes%2F..', '/__proto__', '/constructor']) {
       const { unmount } = renderAt(path);
       expect(screen.getByRole('heading', { level: 1, name: /fluttered off/i }), path).toBeInTheDocument();
       unmount();

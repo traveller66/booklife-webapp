@@ -92,10 +92,10 @@ test.describe('navigation', () => {
 test.describe('addresses', () => {
   test('a deep link survives a refresh (client-side routing on the server)', async ({ page, baseURL }) => {
     const w = watch(page);
-    await page.goto('/goals');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goals');
+    await page.goto('/rhymes');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rhyme Helper');
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Goals');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rhyme Helper');
     expectClean(w, baseURL!);
   });
 

@@ -148,15 +148,15 @@ export const tools: Tool[] = [
     icon: 'target',
     tagline: 'Daily words, weekly habits, a book over time',
     summary:
-      'Daily, weekly and cumulative word-count goals with progress charts and streaks, so the writing habit grows a little stronger every day.',
+      'A daily and a weekly word target, counted from the words you add to your scenes as you write, with a streak and the last thirty days in a chart, so the writing habit grows a little stronger every day.',
     features: [
-      'Daily and weekly word-count targets',
-      'Progress charts and streak tracking',
-      'A gentle nudge when a day is slipping away',
-      'Totals per story and across everything you write',
+      'Daily and weekly word targets, counted as you write',
+      'Today, the week and the streak at a glance',
+      'The last thirty days as a chart',
+      'Your own day: midnight to midnight where you are',
     ],
     stage: 'drafting',
-    status: 'coming-soon',
+    status: 'live',
   },
   {
     slug: 'notebook',
@@ -517,6 +517,78 @@ export const worlds = {
     build: 'Build a new world',
     saving: 'Saving…',
     saved: 'Saved.',
+  },
+};
+
+/* ------------------------------------------------------------------ Goals (live) */
+
+/** Every word on the Goals page. Counts are worded in lib/goals.ts. */
+export const goals = {
+  eyebrow: 'Goals',
+  back: 'The Workshop',
+  heading: 'Your Writing Days',
+  intro:
+    'Every word you add to a scene counts toward today. Set a target for the day and one for the week, and watch the habit grow.',
+  loading: 'Counting the words…',
+  now: 'Where You Stand',
+  today: {
+    heading: 'Today',
+    ofTarget: 'of',
+    noTarget: 'Set a daily target below to see how far along you are.',
+    met: 'Done for today. Anything more is a gift.',
+    toGo: 'to go.',
+  },
+  week: {
+    heading: 'This Week',
+    since: 'since Monday',
+    noTarget: 'Set a weekly target below to measure the week.',
+    met: 'The week’s target is met.',
+    toGo: 'to go this week.',
+  },
+  streak: {
+    heading: 'Streak',
+    unitTarget: 'in a row at your daily target',
+    unitAny: 'in a row with words written',
+    none: 'Write today to start one.',
+    keepGoing: 'Write today to keep it going.',
+    counting: 'Today counts already.',
+  },
+  chart: {
+    heading: 'The Last Thirty Days',
+    intro: 'Words added each day, today on the right.',
+    target: 'Daily target',
+    total: 'In thirty days',
+    best: 'Best day',
+    written: 'Days with words',
+    nothing: 'Nothing written in the last thirty days yet. The first bar is one scene away.',
+    tableToggle: 'Show the days as a table',
+    tableDay: 'Day',
+    tableWords: 'Words added',
+    tableMet: 'Target met',
+    yes: 'Yes',
+    no: 'No',
+  },
+  targets: {
+    heading: 'Your Targets',
+    intro: 'Leave a field empty for no target. A streak counts the days you meet the daily one.',
+    dailyLabel: 'Words a day',
+    dailyHint:
+      '500 a day is a 90,000-word draft in about six months; 1,667 a day is 50,000 words in a month.',
+    weeklyLabel: 'Words a week',
+    weeklyHint: 'A week runs Monday to Sunday.',
+    save: 'Save the targets',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+  },
+  howItCounts: {
+    heading: 'How It Counts',
+    added:
+      'Only words you add count. Cutting words never takes anything away from a day, so revising is safe.',
+    zonePrefix: 'Your days run midnight to midnight,',
+    zoneSuffix: 'time, taken from this browser.',
+    since:
+      'Counting began the day Goals arrived; words written before then are in your stories, not in these days.',
   },
 };
 

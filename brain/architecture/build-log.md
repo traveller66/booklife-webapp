@@ -1908,3 +1908,123 @@ and the mist fix.
   nothing paginates or collapses yet.
 - The live site's new pages by eye: the browser pane was hidden, so only
   the page's text was read.
+
+## Step 16 · Goals
+
+The step the worldbuilding notes left next, planned at the end of that
+session and saved for this one. The plan (16a the record and the API, 16b
+the page, 16c live and the notes; decisions on what counts, whose goals
+they are, whose day it is, and where history starts) was presented again
+with one change: the counting moved from the scenes service into a
+trigger, since Postgres already counts a scene's words itself. Rick said
+"go ahead with all of it".
+
+### 16a · Migration V7, the writer's zone, and the Goals API
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V7__writing_days.sql` | `writing_days` (one row per account and local date, `words_added` never negative, `writing_days_account_day_key` for the upsert, the usual id, timestamps and `updated_at` trigger); `accounts` gains `time_zone` (`'UTC'` until the browser says, 1 to 64 characters), `daily_word_target` (1 to 100 000) and `weekly_word_target` (1 to 700 000), both NULL until set; `accounts_time_zone_known`, a trigger that lets in only a name from `pg_timezone_names` (a CHECK cannot ask, and `AT TIME ZONE` alone would take `EST` or `UTC+5`); `scenes_count_words`, an `AFTER INSERT OR UPDATE OF body` trigger on `scenes` that adds a save's gain in the generated `word_count` to the writer's day, computed as `(now() AT TIME ZONE accounts.time_zone)::date` |
+| `backend/src/server/db/schema.integration.test.ts` | version 7, twelve tables; a V7 block: the zone's default and its refusals (unknown names, POSIX strings, padding, hostile text) with a code and constraint name the code reads, the targets' bounds, words added counted and words cut ignored (a title change, `SET body = body`, an empty scene and a deleted one add nothing), the day where the writer is (Kiritimati and Pago Pago, always one or two dates apart), one row per day, the names, and two saves at once on two connections: the second waits on the first's new row, then both count |
+| `backend/src/server/features/accounts/*`, `app/api/account/route.ts` | `timeZone` on the account; `PATCH /api/account` takes it (shape checked by zod, existence by the trigger, translated to `invalid` on `timeZone`); the update keeps its one statement with `COALESCE` |
+| `backend/src/server/features/goals/*` | schemas (either target or both, whole words in V7's bounds, or null), errors, `goals.days.ts` (pure: days as `YYYY-MM-DD`, weeks from Monday, the thirty days with the gaps filled, `summarize`), repository (four queries: the settings with today in the writer's zone, the days between two dates as text, the streak, the targets), service, README |
+| `backend/src/app/api/goals/route.ts` | `GET /api/goals` (today, the week, the streak, thirty days); `PATCH /api/goals` (the targets), answered with the same picture |
+| `frontend/src/lib/account.ts`, `components/AccountProvider.tsx` | `timeZone` on the account, `updateTimeZone`, `browserTimeZone()`; the provider sends the browser's zone once when the account has another, and keeps the old one if the server refuses |
+| `frontend/src/test/fake-api.ts`, `e2e/helpers.ts` | the account's zone in both fakes; a PATCH of the zone answered |
+
+### Where a day's words come from
+
+```mermaid
+flowchart LR
+  browser["Browser\nIntl time zone"] -- "AccountProvider\nPATCH /api/account { timeZone }\n(once, when it differs)" --> zone[("accounts.time_zone\nonly names Postgres knows")]
+  write["WriteView\nsaves the scene"] -- "PATCH /api/scenes/:id { body }" --> scenes[("scenes.body\nword_count generated")]
+  scenes -- "AFTER UPDATE OF body\nscenes_count_words\nnew − old, when > 0" --> days[("writing_days\naccount, local date, words_added")]
+  zone -. "which date is today" .-> days
+  days -- "GET /api/goals\nsettings · days · streak" --> page["/goals\nGoalsPage"]
+  page -- "PATCH /api/goals\n{ dailyTarget, weeklyTarget }" --> targets[("accounts.daily_word_target\naccounts.weekly_word_target")]
+  targets -- "the streak's threshold" --> page
+```
+
+The streak is one query: each met day plus its rank from the newest is the
+same date along an unbroken run, so the run the newest day belongs to is a
+single group; it counts only while that day is today or yesterday. With no
+daily target, a day with one word counts.
+
+### 16b · The Goals page
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/content/site.ts`, `content/headings.test.ts` | Goals as a live tool (features rewritten to what exists); every word of the page in `goals`, headings in title case and held to it |
+| `frontend/src/lib/goals.ts` | the API functions; pure: days said in full and in short with fixed English names (no locale, no zone), word counts, `progress`, `todayCounts`, `recentTotals`, the targets form (`parseTarget` takes "1,667", refuses "2.5" and "lots"; `targetsPatch` sends only what changed, null to take a target away), `niceScale` (steps of 1, 2, 2.5 or 5 times a power of ten, never under one word, the baseline alone for an empty chart), `column` (a bar's path: 4px top corners, a square foot) |
+| `frontend/src/components/GoalsChart.tsx` | the thirty days in plain SVG drawn at the box's measured width (a `ResizeObserver`; the SVG sits out of the flow so it never props the box open on a phone): bars at most 24px with 2px air between, one baseline, hairline grid, the daily target as a violet line with its number, today and every seventh day named underneath, a tooltip on hover over the whole slot, the totals (thirty days, best day, days with words), and every day in a table under a disclosure, newest first, with whether the target was met |
+| `frontend/src/pages/GoalsPage.tsx` | `/goals`: Today, This Week and Streak as tiles (a large number, a meter whose track is a paler step of its blue, what is left or that it is done), the chart, Your Targets (two fields, errors named per field), How It Counts (only words added, the zone, when counting began); reads the goals again if the site has just told the server a new zone |
+| `frontend/src/router.tsx` | `goals` ahead of the placeholder |
+| `frontend/src/test/fake-api.ts` | `makeGoals()` and `/api/goals` with the real route's refusals |
+| `frontend/e2e/goals.spec.ts`, `e2e/a11y.spec.ts` | two journeys (see Verified); `/goals` joins the colour-contrast sweep |
+| `frontend/src/router.test.ts`, `pages/ToolPage.test.tsx`, `e2e/journeys.spec.ts` | `goals` in the route order; the placeholder and deep-link examples moved to Rhyme Helper (React Router matches without regard to case, so `/Goals` now opens the real page, as `/Worlds` does) |
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A time zone used to inject SQL, or a POSIX string that would shift days oddly | zod allows letters, digits and `_+-/` only, to 64; the trigger allows only names in `pg_timezone_names`; the value is a parameter | `accounts.schemas.test.ts`, the schema test, `accounts.repository.integration.test.ts` (hostile strings refused, the old zone kept) |
+| Another account's words counted, read or targeted | the trigger takes the account from the scene's own row; every goals query names the account | the schema test (a stranger's scene), `goals.repository.integration.test.ts` |
+| Words counted twice, or lost, when two saves land together | one upsert on `writing_days_account_day_key`; the second waits for the first's row | the schema test's two-connection race |
+| Wrong types, fractions, huge or negative targets, unknown keys | the strict zod schema; the table's checks; the form's own parse | the schema, route, service and page tests |
+| Hostile text where a date belongs | dates travel as parameters cast to `date`, and Postgres refuses them | `goals.repository.integration.test.ts` |
+| Cross-site writes, oversized bodies | `guardWrite()` on `PATCH /api/goals` and `/api/account` | the two route tests (403, 415, 400 for broken and for 300 KB JSON) |
+| A 500 telling a stranger about the inside | `publicMessage()` | `goals/route.test.ts` with `NODE_ENV=production` stubbed |
+
+### 16c · Live (waiting)
+
+Not yet. V7 has to reach Neon before `dev` is merged to `main`: the new
+code reads `accounts.time_zone`, so Render on a V6 database would answer
+every `/api/account` with an error (the site would still load, with the
+shelf back to "My Stories"). Claude Code's safety check refused even a
+read-only look at Neon until Rick allows it in chat, as in step 15; the
+Flyway runner is ready (the direct string read from the git-ignored
+`backend/.env.neon.local` and passed to the container only through
+environment variables).
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: typecheck, lint with
+  zero warnings, 765 tests (80 files), statements, functions and lines
+  100 %, branches 99.5 %. Against the Docker Postgres 17: the schema test
+  at version 7 (40 tests, the V7 block and its race included), 9 goals and
+  7 accounts repository tests, rolled back.
+- V7 applied locally with `npm run db:migrate` (6 → 7 in 75 ms); the local
+  API answered `schemaVersion` 7 and the new `/api/goals`.
+- Frontend `npm run check`: 542 tests (57 files), statements 97.7 %,
+  branches 91.8 %, functions 97.6 %, lines 98.9 %; the provider's zone sync
+  at 100 % of its branches.
+- `npm run e2e` after 16a: 62 passed, 2 skipped by design. After 16b, the
+  whole suite: 66 passed and 2 failed (the deep-link journey still used
+  `/goals` as a placeholder); moved to `/rhymes`, `journeys.spec.ts` then
+  passed in full (18). The goals and accessibility journeys together: 18
+  passed, `/goals` with real colour contrast on a phone and a desktop.
+- In the browser pane against the local servers and database: the first
+  page load sent one `PATCH /api/account` and the local writer's zone
+  became `America/Chicago`; `/goals` empty, then with twelve test days
+  added by hand (the streak 4, then 3 once a 500 target made 1 October's
+  180 words fall short), the targets set through the form, the chart at
+  296 px on a phone with no sideways scroll and at 884 px on a desktop, the
+  target line and the tooltip. A script through the local API: a test
+  scene of 12 words made today 12; cut to 2 words, still 12; 5 more, 17;
+  the story deleted, still 17. Then every test row, the 17 words and both
+  targets removed by hand: the local writer has no days and no targets,
+  as before; the zone stays `America/Chicago`.
+
+**Not verified**
+
+- Anything live: V7 is not on Neon, and `main` has none of step 16.
+- CI on `c1b2646` and `6fe6093`.
+- Typing in the editor and watching Today change in the browser: the save
+  path was driven through the API instead, with the same route and
+  trigger.
+- Midnight itself: the day boundary is proven with two zones a day apart,
+  not by waiting for one to turn.
+- Firefox and Safari; a real phone.
