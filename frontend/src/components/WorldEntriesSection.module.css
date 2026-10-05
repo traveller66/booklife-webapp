@@ -1,0 +1,114 @@
+.section {
+  display: grid;
+  gap: 1rem;
+}
+
+.head {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.head h2 {
+  font-size: var(--step-2);
+  font-variation-settings: 'opsz' 144;
+}
+
+.intro {
+  color: var(--ink);
+}
+
+.quiet {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.tree {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+}
+
+.filter {
+  max-width: 16rem;
+}
+
+/* The tree: each level indented under a quiet guide line. */
+.branch {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.branch .branch {
+  margin-top: 0.25rem;
+  margin-left: 0.9rem;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--line);
+}
+
+.flat {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  min-height: 44px;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.entry:hover,
+.entry:focus-visible {
+  background: var(--sky-100);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+  font-weight: 600;
+  color: var(--blue-800);
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  flex-basis: 100%;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  overflow-wrap: anywhere;
+}
+
+.within {
+  display: block;
+  padding-left: 0.6rem;
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+}
+
+.form h3 {
+  font-size: var(--step-1);
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}

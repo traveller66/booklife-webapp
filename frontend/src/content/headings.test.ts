@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { titleCase } from '../lib/text';
 import { acts, beats } from './beats';
-import { about, characters, editor, home, primaryNav, relationships, roadmap, stories, tools } from './site';
+import {
+  about,
+  characters,
+  editor,
+  home,
+  primaryNav,
+  relationships,
+  roadmap,
+  stories,
+  tools,
+  worlds,
+} from './site';
 
 /**
  * Rick's rule from 2026-10-04: every title and heading in the app is in
@@ -26,7 +37,7 @@ function headingsIn(value: unknown, path = ''): Array<[string, string]> {
 
 describe('every title and heading is in title case', () => {
   const found = [
-    ...headingsIn({ stories, characters, relationships, editor, home, about }),
+    ...headingsIn({ stories, characters, relationships, editor, home, about, worlds }),
     ...headingsIn({ tools, roadmap, acts }),
     ...beats.map((beat): [string, string] => [`beats.${beat.key}.name`, beat.name]),
     ...home.journey.map((step, i): [string, string] => [`home.journey[${i}].title`, step.title]),
@@ -40,6 +51,7 @@ describe('every title and heading is in title case', () => {
     expect(found.length).toBeGreaterThan(40);
     expect(found.map(([path]) => path)).toContain('stories.heading');
     expect(found.map(([path]) => path)).toContain('editor.beats.heading');
+    expect(found.map(([path]) => path)).toContain('worlds.entries.heading');
   });
 
   it.each(found)('%s', (_path, text) => {

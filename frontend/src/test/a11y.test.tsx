@@ -18,7 +18,7 @@ async function violationsAt(path: string) {
 }
 
 describe('accessibility', () => {
-  // /stories, /stories/:id, /characters and a profile render their "out of
+  // /stories, /stories/:id, /characters, the worlds pages and a profile render their "out of
   // reach" state here: jsdom
   // has no backend, and a fetch to a relative address fails. The loaded
   // states are checked by the pages' own tests.
@@ -33,6 +33,9 @@ describe('accessibility', () => {
     '/stories/7a4d3c1e-2f3b-4c5d-8e9f-0a1b2c3d4e5f/write/5b2c9d8e-1a2b-4c3d-9e8f-7a6b5c4d3e2f',
     '/stories/7a4d3c1e-2f3b-4c5d-8e9f-0a1b2c3d4e5f/characters/5b2c9d8e-1a2b-4c3d-9e8f-7a6b5c4d3e2f',
     '/characters',
+    '/worlds',
+    '/worlds/3c9e1f2a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
+    '/worlds/3c9e1f2a-4b5d-4e6f-8a7b-9c0d1e2f3a4b/entries/8d1e2f3a-4b5c-4d6e-9f0a-1b2c3d4e5f6a',
     '/rhymes',
     '/no-such-page',
   ]) {

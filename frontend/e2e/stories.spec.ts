@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { answerAccount, expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import { answerAccount, answerWorlds, expectClean, expectNoHorizontalScroll, watch } from './helpers';
 
 /**
  * My Stories in a real browser, on a phone and on a desktop.
@@ -31,6 +31,7 @@ interface Story {
 
 async function fakeApi(page: Page, initial: Story[] = []) {
   await answerAccount(page);
+  await answerWorlds(page);
   let stories = [...initial];
   let n = initial.length;
   const stamp = () => new Date().toISOString();
@@ -159,7 +160,8 @@ test.describe('my stories', () => {
     await page.getByLabel('Status').selectOption('drafting');
     await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade, Revisited');
-    await expect(page.getByRole('status')).toHaveText('Saved.');
+    // The story form's own status line: the world section below has one too.
+    await expect(page.getByRole('form', { name: 'Edit the story' }).getByRole('status')).toHaveText('Saved.');
 
     // Put away, and find it in the other view.
     await page.getByRole('button', { name: 'Put this story away' }).click();

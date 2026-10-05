@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { editor, stories as copy } from '../content/site';
 import { fakeApi, makeChapter, makeScene, makeStory, type FakeApi } from '../test/fake-api';
@@ -11,6 +11,8 @@ import { renderAt } from '../test/render';
  */
 describe('StoryPage', () => {
   let api: FakeApi;
+  /** The story's own form: the world section below it has a status line of its own. */
+  const storyForm = () => within(screen.getByRole('form', { name: 'Edit the story' }));
 
   afterEach(() => {
     api?.restore();
@@ -72,7 +74,7 @@ describe('StoryPage', () => {
     fireEvent.change(screen.getByLabelText(copy.story.statusLabel), { target: { value: 'revising' } });
     fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
     await screen.findByRole('heading', { level: 1, name: 'Mist and Light' });
-    expect(screen.getByRole('status')).toHaveTextContent(copy.story.saved);
+    expect(storyForm().getByRole('status')).toHaveTextContent(copy.story.saved);
     expect(api.calls.at(-1)).toEqual({
       method: 'PATCH',
       url: `/api/stories/${story.id}`,
@@ -84,7 +86,7 @@ describe('StoryPage', () => {
     await open();
     const before = api.calls.length;
     fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(copy.story.nothingToSave));
+    await waitFor(() => expect(storyForm().getByRole('status')).toHaveTextContent(copy.story.nothingToSave));
     expect(api.calls).toHaveLength(before);
   });
 
@@ -113,7 +115,7 @@ describe('StoryPage', () => {
     fireEvent.click(screen.getByRole('button', { name: copy.story.archive }));
     expect(await screen.findByRole('button', { name: copy.story.unarchive })).toBeInTheDocument();
     expect(screen.getByText(copy.story.archivedNote)).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(copy.story.saved);
+    expect(storyForm().getByRole('status')).toHaveTextContent(copy.story.saved);
     expect(screen.getByText(copy.putAway)).toBeInTheDocument();
     expect(api.calls.at(-1)).toEqual({
       method: 'PATCH',
@@ -169,6 +171,7 @@ describe('StoryPage', () => {
         `/api/stories/${story.id}/characters`,
         `/api/stories/${story.id}/manuscript`,
         `/api/stories/${story.id}/relationships`,
+        '/api/worlds',
       ].sort(),
     );
   });

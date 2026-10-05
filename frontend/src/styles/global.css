@@ -137,21 +137,38 @@ ol {
   text-shadow: none;
 }
 
+/* The eyebrow is the smallest text that sits on the photo, so in the mist it
+   takes a darker blue (8.4:1 on the mist's white) and a denser halo of its
+   own, close in around the letters (Rick, 2026-10-05). */
+.mist .eyebrow {
+  color: var(--blue-700);
+  text-shadow:
+    0 0 1px rgba(248, 250, 252, 1),
+    0 0 4px rgba(248, 250, 252, 1),
+    0 0 10px rgba(248, 250, 252, 1),
+    0 0 20px rgba(248, 250, 252, 0.95),
+    0 0 40px rgba(248, 250, 252, 0.8);
+}
+
 .mist::before {
   content: '';
   position: absolute;
   z-index: -1;
-  /* Wide above and below, within the page gutter sideways (so no sideways
-     scroll); the blur carries it softly past that. A long fade and a low
-     peak: a haze, never a shape. */
-  inset: -3.5rem -1rem;
+  /* Wide above and below. On the right it stays within the page gutter (so
+     no sideways scroll); on the left, where text starts and nothing can
+     scroll, it reaches further, so the first words of a line sit in the
+     haze rather than on its edge (2026-10-05). The blur carries it softly
+     past that. A long fade and a low peak: a haze, never a shape. */
+  inset: -4rem -1rem -3.5rem -3.5rem;
   border-radius: 50%;
+  /* Centred a little high and held bright further out (2026-10-05), so the
+     eyebrow at the top of a block sits in the haze, not on its edge. */
   background: radial-gradient(
-    ellipse at 45% 50%,
+    ellipse at 45% 44%,
     rgba(248, 250, 252, 0.97) 0%,
-    rgba(248, 250, 252, 0.92) 45%,
-    rgba(248, 250, 252, 0.6) 76%,
-    rgba(248, 250, 252, 0) 90%
+    rgba(248, 250, 252, 0.93) 55%,
+    rgba(248, 250, 252, 0.7) 80%,
+    rgba(248, 250, 252, 0) 94%
   );
   filter: blur(26px);
   pointer-events: none;

@@ -75,6 +75,16 @@ export async function answerAccount(page: Page, displayName = 'Local writer') {
   return { name: () => account.displayName };
 }
 
+/**
+ * Answers GET /api/worlds from inside the browser: a story's overview asks
+ * for the writer's worlds (step 15). None, unless a journey gives some.
+ */
+export async function answerWorlds(page: Page, worlds: unknown[] = []) {
+  await page.route(/\/api\/worlds$/, (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ worlds }) }),
+  );
+}
+
 /** Waits for the forest photograph to have really loaded. */
 export async function expectForestPhoto(page: Page, expectedKey: 'phone' | 'desktop') {
   const img = page.locator('picture img');

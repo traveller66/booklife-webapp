@@ -95,6 +95,22 @@ export const tools: Tool[] = [
     status: 'live',
   },
   {
+    slug: 'worlds',
+    name: 'Worldbuilding',
+    icon: 'globe',
+    tagline: 'Places, peoples and the rules they live by',
+    summary:
+      'The worlds your stories happen in: their places and landscapes, cultures, faiths and histories, and the laws of magic or technology that hold them together. Entries nest inside each other, so a city sits inside its region, and one world can hold a whole series.',
+    features: [
+      'A world’s description and its rules, in one place',
+      'Places, cultures, factions, creatures and more, nested as deep as you like',
+      'Every story set in a world, a click away',
+      'Maps as pictures, once Art Grab can keep them',
+    ],
+    stage: 'planning',
+    status: 'live',
+  },
+  {
     slug: 'art',
     name: 'Art Grab',
     icon: 'palette',
@@ -374,6 +390,136 @@ export const relationships = {
   },
 };
 
+/* ------------------------------------------------------------------ Worldbuilding (live) */
+
+/** What an entry in a world is. Keys match the API (V6); a location is shown as a place. */
+export const entryKinds = {
+  location: 'Place',
+  landscape: 'Landscape',
+  culture: 'Culture',
+  religion: 'Religion',
+  history: 'History',
+  faction: 'Faction',
+  creature: 'Creature',
+  object: 'Object',
+  language: 'Language',
+  map: 'Map',
+} as const;
+
+/** Every word on the Worldbuilding pages: the worlds, one world, one entry, and a story's world. */
+export const worlds = {
+  eyebrow: 'Worldbuilding',
+  /** /worlds: every world the writer has. */
+  list: {
+    back: 'The Workshop',
+    heading: 'Your Worlds',
+    intro:
+      'The places your stories happen: their lands and peoples, their histories, and the rules they live by. One world can hold a single story or a whole series.',
+    loading: 'Unrolling the maps…',
+    empty: 'No worlds yet. Name the first one above, and start filling it in.',
+    open: 'Open the world',
+    edited: 'Edited',
+  },
+  newWorld: {
+    heading: 'Begin a New World',
+    nameLabel: 'Name',
+    nameHint: 'A working name is fine. You can change it any time.',
+    submit: 'Add the world',
+    saving: 'Adding…',
+  },
+  /** /worlds/:id: one world, what is in it, and the stories set there. */
+  world: {
+    back: 'Your Worlds',
+    loading: 'Opening the world…',
+    notFound: 'There is no world at this address. It may have been deleted.',
+    nameLabel: 'Name',
+    descriptionLabel: 'Description',
+    descriptionHint: 'The look and feel of the place: its size, its weather, what a traveller notices first.',
+    rulesLabel: 'Rules',
+    rulesHint:
+      'How the world works: magic, technology, physics, politics. What is possible here, what it costs, and what is never allowed.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    delete: 'Delete this world',
+    confirm: {
+      heading: 'Delete This World for Good?',
+      text: 'This removes the world and everything in it. Stories set here stay on the shelf, with no world.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+  },
+  entries: {
+    heading: 'What Is in It',
+    intro:
+      'Places, peoples, histories and more. Put an entry inside another to nest it: a city inside a region inside a continent.',
+    loading: 'Gathering what is in it…',
+    empty: 'Nothing here yet. Add the first entry below.',
+    filterLabel: 'Show',
+    allKinds: 'Every kind',
+    noneOfKind: 'Nothing of this kind yet.',
+    within: 'in',
+    add: {
+      heading: 'Add an Entry',
+      nameLabel: 'Name',
+      kindLabel: 'Kind',
+      parentLabel: 'Inside',
+      top: 'Nothing: the top of the world',
+      submit: 'Add to the world',
+      saving: 'Adding…',
+    },
+  },
+  storiesHere: {
+    heading: 'Stories Set Here',
+    empty: 'No story is set in this world yet. Choose it on a story’s overview.',
+    putAway: 'Put away',
+  },
+  /** /worlds/:id/entries/:entryId: one entry. */
+  entry: {
+    back: 'The World',
+    loading: 'Opening the entry…',
+    notFound: 'There is nothing at this address. It may have been deleted.',
+    path: 'Inside',
+    pathLabel: 'Where it sits',
+    nameLabel: 'Name',
+    kindLabel: 'Kind',
+    parentLabel: 'Inside',
+    top: 'Nothing: the top of the world',
+    summaryLabel: 'Summary',
+    summaryHint: 'A line or two: what it is, at a glance.',
+    bodyLabel: 'Notes',
+    bodyHint: 'Everything else: its history, its people, its secrets.',
+    childrenHeading: 'Inside It',
+    childrenEmpty: 'Nothing inside it yet. Add an entry on the world’s page and put it in here.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    delete: 'Delete this entry',
+    confirm: {
+      heading: 'Delete This Entry for Good?',
+      text: 'This removes the entry. Whatever is inside it moves up to the top of the world.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+  },
+  /** The world section on a story's overview. */
+  storyWorld: {
+    heading: 'The World',
+    intro: 'Where this story is set. One world can hold more than one story.',
+    label: 'World',
+    none: 'No world yet',
+    loading: 'Fetching your worlds…',
+    open: 'Open the world',
+    build: 'Build a new world',
+    saving: 'Saving…',
+    saved: 'Saved.',
+  },
+};
+
 /* ------------------------------------------------------------------ The editor (live) */
 
 /** How tense a scene is, 1 to 5. Keys match the API. */
@@ -584,6 +730,7 @@ export const roadmap: RoadmapStage[] = [
       {
         name: 'Worldbuilding Toolkit',
         blurb: 'Settings, cultures, histories and the rules of magic or technology, cross-referenced.',
+        slug: 'worlds',
       },
       {
         name: 'Timeline & Chronology',
@@ -664,7 +811,7 @@ export const home = {
   primaryCta: { to: '/stories', label: 'Open your stories' },
   secondaryCta: { to: '/about', label: 'See how it works' },
   toolsHeading: 'The Workshop',
-  toolsIntro: 'Six tools to start with. Each one is a small, honest helper, not a ghostwriter.',
+  toolsIntro: 'Seven tools to start with. Each one is a small, honest helper, not a ghostwriter.',
   journeyHeading: 'From Seed to Book',
   journey: [
     {
