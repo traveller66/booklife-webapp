@@ -12,10 +12,10 @@ finish, and correct any diagram your work made untrue.
 
 ## System map
 
-BookLife is a monorepo with two apps and a database. In phase 1 everything runs
-on Rick's PC; the website alone can be published to Vercel. Later the API moves
-to a free Node host and the database to a free Postgres host, without changing
-the code's shape.
+BookLife is a monorepo with two apps and a database. Rick's PC runs all three
+while they are built; since go-live (step 20) the same code also runs on free
+hosting: the website on Vercel, the API on Render, the database on Neon. The
+code's shape did not change to get there.
 
 ```mermaid
 flowchart LR
@@ -23,28 +23,28 @@ flowchart LR
     ui["React app<br/>frontend/"]
   end
 
-  subgraph pc["Rick's PC (phase 1)"]
+  subgraph pc["Rick's PC (building)"]
     vite["Vite dev server<br/>:5174"]
     api["Next.js API<br/>backend/ :8457"]
     pg[("Postgres 17<br/>Docker :5434")]
     fw["Flyway<br/>Docker, runs once"]
   end
 
-  subgraph hosted["Free hosting"]
+  subgraph hosted["Free hosting (live since step 20)"]
     vercel["Vercel<br/>static site"]
-    nodehost["Node host<br/>(future)"]
-    pghost[("Hosted Postgres<br/>(future)")]
+    nodehost["Render<br/>booklife-api"]
+    pghost[("Neon<br/>Postgres 17")]
   end
 
-  ui -- "GET /…" --> vite
-  ui -. "GET /api/… (phase 2)" .-> vite
-  vite -. "proxy /api → :8457" .-> api
+  ui -- "GET /…, /api/…" --> vite
+  vite -- "proxy /api → :8457" --> api
   api -- "SQL" --> pg
   fw -- "V1, V2, … .sql" --> pg
 
   vercel -- "serves build of frontend/" --> browser
-  nodehost -. "same backend/ code" .-> pghost
-  fw -. "same .sql files" .-> pghost
+  vercel -- "rewrite /api/…" --> nodehost
+  nodehost -- "same backend/ code, SQL" --> pghost
+  fw -- "same .sql files, Neon first" --> pghost
 ```
 
 **Rules the diagram encodes**
@@ -52,9 +52,10 @@ flowchart LR
 - The website never talks to Postgres. Only the API does.
 - Flyway is the only thing that creates or changes tables. The API only reads
   and writes rows.
-- The same `.sql` files build the local database and, later, the hosted one.
-- Phase 1 makes no API calls at all. The proxy and CORS are wired so phase 2
-  can start without setup work.
+- The same `.sql` files build the local database and the hosted one; a new
+  migration runs on Neon before the code that needs it reaches `main`.
+- The website only ever calls its own `/api/…`: Vite forwards it on the PC,
+  Vercel rewrites it to Render on the live site.
 
 ### Repository layout
 
@@ -1670,6 +1671,25 @@ Verified: frontend check 383 tests green; the whole journey suite in one run,
 52 passed and 2 skipped, axe with real colour contrast included; the local shelf in the browser pane with the
 back link inside the haze.
 
+### 21c · The eyebrow inside the haze (2026-10-05)
+
+Rick's screenshot of the live home page in a wide window: "A writer's
+workshop" sat on the left edge of the mist, its first words over the moss.
+The eyebrow is the smallest text on the photo and it begins every block,
+which is the corner a centred radial haze reaches least. One commit
+(`16c3f6d`), merged to `main` with step 15b.
+
+| Path | What |
+| --- | --- |
+| `frontend/src/styles/global.css` | `.mist::before` reaches further left and up (`inset: -4rem -1rem -3.5rem -3.5rem`; the left side can never cause a sideways scroll, the right still stays inside the gutter), its centre sits a little higher (45% 44%) and it holds bright further out (0.93 to 55%, 0.70 at 80%, clear at 94%); `.mist .eyebrow` takes blue-700 (8.4:1 on the mist's white) and a denser halo of its own, close around the letters |
+| `frontend/src/content/site.ts`, `e2e/journeys.spec.ts` | "Seven tools to start with", now that Worldbuilding is one |
+
+Verified: in the browser pane on the local site at 1024 and 1440 wide (the
+eyebrow inside the haze at both) and on a 375 px phone; no sideways scroll
+at either size; the whole journey suite with axe's real colour contrast,
+62 passed and 2 skipped, in one run. Not verified: the live page by eye
+after the deploy (the pane was hidden by then).
+
 ## Step 22 · The shelf named after the writer
 
 Rick's request at the end of the go-live session: "Natahlia’s Stories"
@@ -1729,3 +1749,162 @@ flowchart LR
 - `npm run e2e`: 54 passed, 2 skipped by design, in one run, with a new journey
   in `stories.spec.ts` that puts a name on the shelf, sees the eyebrow, the
   Workshop menu and the footer follow, and has a blank name refused.
+
+## Step 15 · Worldbuilding
+
+The step the go-live notes left next. V1 made `worlds`, `world_entries`
+(everything inside a world, by kind, nested) and `stories.world_id` on the
+first day, and nothing had written to them since. The plan (15a the
+migration and the API, 15b the pages, 15c live and the notes; decisions on
+the kinds, worlds belonging to the writer, maps as words for now, what a
+delete does, and what is left for later) was presented and Rick said "go",
+then "continue through all of 15". Three commits on `dev`, one per part,
+and the mist fix between them.
+
+### 15a · Migration V6 and the API
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V6__world_entries.sql` | reshapes `world_entries` while it is empty everywhere: the parent key becomes `(parent_id, world_id, account_id)` against a new unique key, so a parent is always in the same world (`world_entries_parent_fkey`, still `SET NULL (parent_id)`); a `BEFORE UPDATE OF parent_id` trigger, `world_entries_no_loops`, walks up from the new parent and refuses a move that would put an entry inside itself, after taking the world's row with `FOR NO KEY UPDATE` so two moves at once cannot cross; the kinds lose `scene` and gain `faction`, `creature`, `object` and `language`; the constraints the code translates are renamed (`world_entries_world_fkey`, `world_entries_not_own_parent`) |
+| `backend/src/server/db/schema.integration.test.ts` | version 6; the updated_at check now names its trigger (V6 adds a second BEFORE UPDATE one); a V6 block: the ten kinds and no others, a parent from another world refused in and on a move, a loop refused near and far with a code and constraint the code can read, the cascades, the constraint names, and a race: two connections cross-move two entries, the second waits on the lock (seen in `pg_stat_activity`) and is then refused. With the lock taken out of the function the race test fails, which is the proof it tests the lock |
+| `backend/src/server/features/worlds/*` | schemas (name 1 to 120 trimmed, description to 20 000, rules to 50 000; V1's limits), errors (`invalid`, `not_found`), repository (six queries; every read counts the entries and the stories with two scalar subqueries; `stories()` lists those set in the world, put-away last), service, README |
+| `backend/src/server/features/world-entries/*` | schemas (the kinds, name, summary to 2 000, body to 100 000, `parentId` a UUID or null), errors (`invalid`, `not_found`, `parent_not_found`, `loop`), repository (the list without the write-ups; create is an `INSERT … SELECT` from the world row, so no row means no such world before the parent key has a say; the two refusals translated by constraint name), service, README |
+| `backend/src/app/api/worlds/route.ts`, `worlds/[id]/route.ts` | `GET/POST /api/worlds`; `GET` (the world and its stories), `PATCH`, `DELETE /api/worlds/:id` |
+| `backend/src/app/api/worlds/[id]/entries/route.ts`, `entries/[id]/route.ts` | `GET/POST /api/worlds/:id/entries`; `GET/PATCH/DELETE /api/entries/:id` |
+| `backend/src/server/features/README.md` | the stale `settings` / `story_settings` row replaced by `worlds` and `world-entries`, both done |
+
+### Where the rules live
+
+```mermaid
+erDiagram
+  accounts ||--o{ worlds : "account_id"
+  worlds ||--o{ world_entries : "world_id, account_id (CASCADE)"
+  world_entries |o--o{ world_entries : "parent_id, world_id, account_id (SET NULL)"
+  worlds |o--o{ stories : "world_id, account_id (SET NULL)"
+  worlds {
+    uuid id PK
+    text name "1..120"
+    text description "<= 20000"
+    text rules "<= 50000"
+  }
+  world_entries {
+    uuid id PK
+    uuid parent_id FK "same world; never itself or below itself (trigger)"
+    text kind "10 kinds (V6)"
+    text name "1..120"
+    text summary "<= 2000"
+    text body "<= 100000"
+    uuid art_asset_id FK "unused until Art Grab"
+  }
+```
+
+As with the manuscript, the code's share is small. The tables hold every
+rule (a parent in the same world, no loops, the kinds, the lengths, what a
+delete clears); the services validate and the repositories translate.
+
+### 15b · Worldbuilding in the browser
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/content/site.ts` | Worldbuilding as a live tool (`slug: 'worlds'`, the globe icon, stage planning); the roadmap's Worldbuilding Toolkit gets its page; `entryKinds` (a location is shown as "Place"); every word of the three pages and of the story's World section, headings in title case |
+| `frontend/src/content/icons.ts`, `headings.test.ts` | `globe`; the new headings held to the rule |
+| `frontend/src/lib/worlds.ts`, `lib/world-entries.ts` | the API functions, the forms' drafts and diffs (only what changed is sent; the top of the world is `''` in a form and `null` on the wire), the counts' wording |
+| `frontend/src/lib/world-tree.ts` | pure: `buildTree` (siblings by name, an entry with a missing parent at the top, a loop shown rather than lost and never walked forever), `flatten` with depths, `descendantsOf`, `possibleParents` (the same rule as V6, so a form never offers a refused move), `pathTo` |
+| `frontend/src/pages/WorldsPage.tsx`, `components/WorldCard.tsx` | `/worlds`: the worlds, newest edit first, each card a link with the first lines of its description and its counts; begin a new one |
+| `frontend/src/pages/WorldPage.tsx`, `components/WorldEntriesSection.tsx` | `/worlds/:id`: the name, description and rules; What Is in It as a tree (nested lists under a guide line), a filter by kind that lists the matches flat with "in The Archipelago › Gont"; Add an Entry with name, kind and Inside (indented by depth; the kind and place stay for the next one); Stories Set Here; delete after a `ConfirmDialog` that says the stories stay |
+| `frontend/src/pages/EntryPage.tsx` | `/worlds/:id/entries/:entryId`: the kind as eyebrow, the path as links ("Where it sits"), name, kind, Inside (`possibleParents`), summary, notes; Inside It; delete that says what moves up; an entry reached under the wrong world is not there |
+| `frontend/src/components/StoryWorldSection.tsx`, `pages/editor/OverviewView.tsx` | The World on a story's overview: no world or one of the writer's, saved the moment it changes (`PATCH /api/stories/:id { worldId }`, the editor's story updated), a link into the chosen world and one to build a new world |
+| `frontend/src/router.tsx` | `worlds`, `worlds/:id`, `worlds/:id/entries/:entryId`, before the placeholder |
+| `frontend/src/test/fake-api.ts` | worlds and entries in memory, with V6's two refusals; a story's `worldId` checked |
+| `frontend/e2e/worlds.spec.ts`, `e2e/helpers.ts` | three journeys (see Verified); `answerWorlds()` for the journeys whose overview now asks for the worlds |
+
+### How the pages fit
+
+```mermaid
+flowchart LR
+  menu["Workshop menu · home card"] --> list["/worlds\nWorldsPage"]
+  list -- "card" --> world
+  subgraph world["/worlds/:id · WorldPage"]
+    load["getWorld + listEntries\n(together)"] --> form["the world's form"]
+    load --> tree["WorldEntriesSection\nbuildTree · filter · add"]
+    load --> here["Stories Set Here"]
+  end
+  tree -- "entry link" --> entry["/worlds/:id/entries/:entryId\nEntryPage\npathTo · possibleParents"]
+  entry -- "path links, Inside It" --> entry
+  here -- "story link" --> overview["/stories/:id overview"]
+  overview -- "StoryWorldSection\nPATCH worldId" --> stories[("stories.world_id")]
+  overview -- "Open the world" --> world
+```
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| An entry put inside another world's entry, or another account's | the composite key `(parent_id, world_id, account_id)`; every query has `AND account_id = $n` | the schema test, `world-entries.repository.integration.test.ts`, the live round trip |
+| A loop that would hang a page or a query | the trigger refuses it in the database, with the world's row locked against a crossing move; the page's tree walks keep a visited set; the form never offers a refused move | the schema test (the race included), the repository test, `world-tree.test.ts`, the journeys |
+| SQL injection through a name, a summary, the rules or an id | parameter binding only; ids must be UUIDs before any query; `sql-hygiene.test.ts` | both repositories (seven injection strings each), the schemas, the services |
+| Cross-site writes, wrong types, unknown keys, oversized bodies | `guardWrite()` / `refuseStranger()` on every write route; strict zod schemas; the tables' checks | the four route tests (403, 415, 400 for broken and for 300 KB JSON), the schema tests |
+| A 500 telling a stranger about the inside | `publicMessage()` answers only the fallback in production | `worlds/route.test.ts` with `NODE_ENV=production` stubbed |
+| Names or notes rendered as markup | React text nodes only; `titleCase()` changes letter case and nothing else | the page tests |
+| The website calling anything but its own API | `lib/worlds.ts` and `lib/world-entries.ts` build every address as a full `/api/…` path, ids through `encodeURIComponent` | `security.test.ts`, the lib tests (`../stories` stays an escaped id) |
+
+### 15c · Live
+
+V6 went to Neon at 02:58 UTC, read-only checks first (Neon at version 5,
+no worlds, no entries). Rick had merged 15a to `main` as PR #9 a few
+minutes before, so Render ran code that expected V6 against a V5 database
+for those minutes. Nothing a visitor could reach used it: the site had no
+worlds pages yet, and the new routes were the only code touching the
+changed table. `dev` was then merged to `main` again (`146520a`) with 15b
+and the mist fix.
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: typecheck, lint with
+  zero warnings, 705 tests (74 files), statements, functions and lines
+  100 %, branches 99.4 %. Against the Docker Postgres 17: the schema test
+  at version 6 (33 tests, the V6 block and the race), 7 worlds and 9
+  world-entries repository tests, rolled back.
+- V6 applied locally with `npm run db:migrate`; it was then edited once
+  before any commit (the self-parent case left to the check constraint, so
+  the old test's "check" message still holds) and re-applied by rewinding
+  the local database by hand; it had run nowhere else.
+- Frontend `npm run check`: 489 tests (54 files), statements 97.5 %,
+  branches 91.1 %, functions 97.4 %, lines 98.8 %; axe in jsdom on all
+  three pages loaded, and on their out-of-reach states.
+- `npm run e2e`: 62 passed and 2 skipped by design, in one run, with the
+  three worldbuilding journeys on a phone and a desktop: a world begun from
+  the list and opened from its card; rules saved, a region and a town
+  inside it, axe with real colour contrast, the town's path, the region
+  unable to move inside its own town, the region deleted and the town at
+  the top; a story set in a world from its overview and listed by the
+  world. `/worlds` joined the colour-contrast sweep.
+- In the browser pane against the local servers and database: a test
+  world, an entry, one nested inside it, a culture; the tree with its
+  guide line; Gont's Inside offering only the top; The Kargs' path and
+  indented choices. The test world deleted afterwards (0 worlds, 0
+  entries); Rick's stories untouched.
+- Neon after Flyway: V6 Success, the five constraints and the
+  `world_entries_no_loops` trigger present. The live API: `schemaVersion`
+  6. The site carried the new pages 40 s after the push. A script through
+  the site's own address: two test worlds, an entry and one inside it, a
+  loop refused by the trigger, a parent from the other world refused by
+  the key, the dropped `scene` kind refused, the counts, a delete lifting
+  the town; both test worlds deleted and none left. The live `/worlds` page
+  in the browser pane, reading the live API.
+
+**Not verified**
+
+- CI on the three pushes (`2ee3fee`, `8a7ac89`, the notes) and on `main`'s
+  merges: not looked at.
+- `next build` with the new routes locally (CI's backend job runs it; Render
+  built 15a without complaint, since its health answered).
+- Firefox and Safari; a real phone.
+- A world with hundreds of entries: the tree renders every one, and
+  nothing paginates or collapses yet.
+- The live site's new pages by eye: the browser pane was hidden, so only
+  the page's text was read.

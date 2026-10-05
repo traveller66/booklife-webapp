@@ -1,6 +1,6 @@
 # How BookLife is put together
 
-Present tense: this describes the repo as it stands today (2026-10-04). When
+Present tense: this describes the repo as it stands today (2026-10-05). When
 it stops being true, fix it here and log the change in
 [decision-log.md](decision-log.md). The step-by-step story of how it got this
 way, with diagrams, is [build-log.md](build-log.md).
@@ -98,7 +98,9 @@ another, and its parent is checked by the database (the composite foreign
 key), not by a query before every write. `chapters` and `scenes` (step 14a)
 hold the manuscript, with one read that returns the whole tree and one
 statement per reorder; `beats` (step 14c) holds the writer's side of the
-beat sheet. Every feature's error extends
+beat sheet. `worlds` and `world-entries` (step 15) are the first features
+that belong to the writer rather than to a story: a world can hold a
+series, and a story points at it. Every feature's error extends
 `features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
 
@@ -107,7 +109,8 @@ beat sheet. Every feature's error extends
 Since step 14, `/stories/:id` is the book editor: `pages/StoryPage.tsx` is a
 shell that loads the story and the manuscript tree once and hands both to
 the view the address names through React Router's outlet context
-(`pages/editor/context.ts`): the overview (the story form and the cast),
+(`pages/editor/context.ts`): the overview (the story form, the world it is
+set in, and the cast),
 the manuscript (chapters and scenes), a scene to write
 (`/stories/:id/write/:sceneId`), the outline and the beat sheet. The views
 change what they must and hand the result back, so the rail
@@ -141,8 +144,13 @@ renumbers), the scene's prose in `body` with `word_count` as a generated
 column Postgres keeps itself, a point-of-view character held to the same
 story by a composite key, and `stories.target_words`. V5 added
 `story_beats`: one row per story and beat (fifteen keys), the writer's note
-and the scene it happens in. The diagram and every constraint are in
+and the scene it happens in. V6 tightened `world_entries` before anything
+wrote to it: a parent is in the same world (a composite key), a trigger
+refuses a move that would put an entry inside itself, and the kinds are
+place, landscape, culture, religion, history, faction, creature, object,
+language and map. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
 [step 13b](build-log.md#step-13b--the-relationship-map) and
-[step 14](build-log.md#step-14--the-book-editor).
+[step 14](build-log.md#step-14--the-book-editor) and
+[step 15](build-log.md#step-15--worldbuilding).

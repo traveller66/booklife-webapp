@@ -8,12 +8,13 @@ to the guide with the details.
 
 - **Phase 1** is now: a polished static website, plus the backend and
   database running locally.
-- **Phase 2** is now: the writing tools, one at a time. My Stories is built.
+- **Phase 2** is now: the writing tools, one at a time. My Stories, Characters,
+  the book editor and Worldbuilding are built.
 - **Phase 3** is later: hosting on a domain, sign-in, more than one writer.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
 
-**Status (2026-10-04):** phases 1 and 2 (steps 12 to 14) are built, and
+**Status (2026-10-05):** phase 1 and phase 2 steps 12 to 15 are built, and
 go-live is done: the website at https://booklife-webapp.vercel.app talks to
 the API on Render (`https://booklife-api.onrender.com`), which talks to the
 Neon database. The code is on GitHub with CI on every push.
@@ -31,7 +32,7 @@ Neon database. The code is on GitHub with CI on every push.
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
   - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "5"` (V1 to V5 applied).
+    `"schemaVersion": "6"` (V1 to V6 applied).
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -107,8 +108,12 @@ unlocks:
       (`story_beats`) and the beat sheet: fifteen beats in three acts with
       explanations and examples on hover, the writer's notes, and a check of
       where each beat's scene falls. Build log, step 14.
-- [ ] **15. Worldbuilding:** worlds and entries by kind, nested; maps hang
-      off `art_assets`.
+- [x] **15. Worldbuilding:** done 2026-10-05 in three parts. 15a, migration
+      V6 (a parent in the same world, no loops, the kinds settled) and the
+      `worlds` and `world-entries` features. 15b, `/worlds`, a world's page
+      with its entries as a tree, an entry's page, and The World on a
+      story's overview. 15c, V6 on Neon, live. Build log, step 15. Maps are
+      words for now; their pictures hang off `art_assets` with Art Grab.
 - [ ] **16. Goals:** word counts exist since step 14; this adds targets per
       day and week, streaks and charts.
 - [ ] **17. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
