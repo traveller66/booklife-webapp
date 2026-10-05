@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { CastSection } from '../../components/CastSection';
 import { Icon } from '../../components/Icon';
+import { StoryWorldSection } from '../../components/StoryWorldSection';
 import { stories as copy, storyKinds, storyStatuses } from '../../content/site';
 import { describeError } from '../../lib/describe-error';
 import {
@@ -27,7 +28,7 @@ import styles from './OverviewView.module.css';
  * it is and where it stands, write the synopsis, set the length aimed for,
  * put it away or bring it back, or delete it for good (after a
  * confirmation). Only the fields that changed are sent on save. Below the
- * story, its cast and the relationship map.
+ * story, the world it is set in, then its cast and the relationship map.
  */
 export function OverviewView() {
   const { story, setStory, onDeleted } = useEditor();
@@ -35,6 +36,7 @@ export function OverviewView() {
     <>
       {story.archivedAt ? <p className={`mist ${styles.quiet}`}>{copy.story.archivedNote}</p> : null}
       <StoryForm key={story.id} story={story} onSaved={setStory} onDeleted={onDeleted} />
+      <StoryWorldSection story={story} onSaved={setStory} />
       <CastSection storyId={story.id} />
     </>
   );

@@ -46,6 +46,8 @@ export interface StoryPatch {
   /** null clears the target. */
   targetWords?: number | null;
   archived?: boolean;
+  /** The world it is set in; null takes it out of any world. */
+  worldId?: string | null;
 }
 
 export const TITLE_MAX = 200;

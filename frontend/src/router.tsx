@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell';
 import { AboutPage } from './pages/AboutPage';
 import { CharacterPage } from './pages/CharacterPage';
 import { CharactersPage } from './pages/CharactersPage';
+import { EntryPage } from './pages/EntryPage';
 import { BeatsView } from './pages/editor/BeatsView';
 import { ManuscriptView } from './pages/editor/ManuscriptView';
 import { OutlineView } from './pages/editor/OutlineView';
@@ -13,6 +14,8 @@ import { NotFoundPage } from './pages/NotFoundPage';
 import { StoriesPage } from './pages/StoriesPage';
 import { StoryPage } from './pages/StoryPage';
 import { ToolPage } from './pages/ToolPage';
+import { WorldPage } from './pages/WorldPage';
+import { WorldsPage } from './pages/WorldsPage';
 
 /**
  * Every page on the site. Tools that are not built yet (/art, /goals, ...)
@@ -23,7 +26,8 @@ import { ToolPage } from './pages/ToolPage';
  *
  * /stories/:id is the book editor: one shell that loads the story and the
  * manuscript, with the views nested under it (step 14b). A character's
- * profile keeps its own page beside it.
+ * profile keeps its own page beside it. Worlds (step 15) belong to the
+ * writer rather than to a story, so they have addresses of their own.
  */
 export const routes: RouteObject[] = [
   {
@@ -46,6 +50,9 @@ export const routes: RouteObject[] = [
       },
       { path: 'stories/:id/characters/:characterId', Component: CharacterPage },
       { path: 'characters', Component: CharactersPage },
+      { path: 'worlds', Component: WorldsPage },
+      { path: 'worlds/:id', Component: WorldPage },
+      { path: 'worlds/:id/entries/:entryId', Component: EntryPage },
       { path: ':slug', Component: ToolPage },
       { path: '*', Component: NotFoundPage },
     ],

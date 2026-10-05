@@ -6,12 +6,14 @@ import type { Character } from '../lib/characters';
 import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
 import type { Relationship } from '../lib/relationships';
 import type { Story } from '../lib/stories';
+import type { Entry, EntrySummary } from '../lib/world-entries';
+import type { StoryInWorld, World } from '../lib/worlds';
 import { countWords } from '../lib/words';
 
 /**
  * A stand-in for the backend, for the page tests: `fetch` is replaced with a
- * function that keeps stories, characters, relationships, chapters and
- * scenes in memory and answers like the real routes do (same shapes, same
+ * function that keeps stories, characters, relationships, chapters, scenes,
+ * worlds and their entries in memory and answers like the real routes do (same shapes, same
  * statuses, same refusals). Nothing here touches the network. `fail(...)`
  * makes every call fail in a chosen way.
  */
@@ -25,6 +27,9 @@ export interface FakeApi {
   chapters: Chapter[];
   scenes: Scene[];
   beats: StoryBeat[];
+  worlds: World[];
+  /** Entries with their write-ups; the list route leaves the write-ups out, as the real one does. */
+  entries: Entry[];
   /** The one account, the seeded local writer unless a test renames it. */
   account: Account;
   /** Every request made, oldest first. */
@@ -135,6 +140,37 @@ export function makeScene(chapter: Chapter, overrides: Partial<Scene> = {}): Sce
   };
 }
 
+export function makeWorld(overrides: Partial<World> = {}): World {
+  const id = nextId();
+  return {
+    id,
+    name: `World ${counter}`,
+    description: '',
+    rules: '',
+    entryCount: 0,
+    storyCount: 0,
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...overrides,
+  };
+}
+
+export function makeEntry(worldId: string, overrides: Partial<Entry> = {}): Entry {
+  const id = nextId();
+  return {
+    id,
+    worldId,
+    parentId: null,
+    kind: 'location',
+    name: `Entry ${counter}`,
+    summary: '',
+    body: '',
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...overrides,
+  };
+}
+
 export interface FakeData {
   stories?: Story[];
   characters?: Character[];
@@ -142,6 +178,8 @@ export interface FakeData {
   chapters?: Chapter[];
   scenes?: Scene[];
   beats?: StoryBeat[];
+  worlds?: World[];
+  entries?: Entry[];
 }
 
 export function fakeApi(
@@ -159,6 +197,8 @@ export function fakeApi(
     chapters: [...(data.chapters ?? [])],
     scenes: [...(data.scenes ?? [])],
     beats: [...(data.beats ?? [])],
+    worlds: [...(data.worlds ?? [])],
+    entries: [...(data.entries ?? [])],
     account: {
       id: '00000000-0000-4000-8000-000000000001',
       displayName: DEFAULT_DISPLAY_NAME,
@@ -247,6 +287,10 @@ export function fakeApi(
       if (patch.targetWords !== undefined && patch.targetWords !== null && !(patch.targetWords >= 1))
         return problem(400, 'That change cannot be saved as it is.', [
           { path: 'targetWords', message: 'A target is at least one word.' },
+        ]);
+      if (patch.worldId && !state.worlds.some((w) => w.id === patch.worldId))
+        return problem(400, 'That world does not exist.', [
+          { path: 'worldId', message: 'That world does not exist.' },
         ]);
       const { archived, ...fields } = patch;
       Object.assign(story, fields, { updatedAt: later });
@@ -569,6 +613,131 @@ export function fakeApi(
     return problem(405, 'Method not allowed.');
   };
 
+  /* ---- worlds and what is inside them (15) */
+
+  const worldWithCounts = (world: World): World => ({
+    ...world,
+    entryCount: state.entries.filter((e) => e.worldId === world.id).length,
+    storyCount: state.stories.filter((s) => s.worldId === world.id).length,
+  });
+  const storiesIn = (worldId: string): StoryInWorld[] =>
+    state.stories
+      .filter((s) => s.worldId === worldId)
+      .sort((a, b) => Number(a.archivedAt !== null) - Number(b.archivedAt !== null))
+      .map((s) => ({ id: s.id, title: s.title, status: s.status, archived: s.archivedAt !== null }));
+  const entrySummary = (entry: Entry): EntrySummary => {
+    const { body, ...summary } = entry;
+    void body;
+    return summary;
+  };
+  const byEntryName = (a: Entry, b: Entry) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+  const noName = (what: string, message: string) =>
+    problem(400, `That ${what} cannot be saved as it is.`, [{ path: 'name', message }]);
+  /** The database's two rules for a parent (V6), as the real routes report them. */
+  const parentRefusal = (entryId: string | null, worldId: string, parentId: string | null) => {
+    if (parentId === null) return null;
+    if (!state.entries.some((e) => e.id === parentId && e.worldId === worldId))
+      return problem(400, 'That entry is not in this world.', [
+        { path: 'parentId', message: 'That entry is not in this world.' },
+      ]);
+    for (
+      let at: string | null = parentId;
+      at !== null;
+      at = state.entries.find((e) => e.id === at)?.parentId ?? null
+    ) {
+      if (at === entryId)
+        return problem(400, 'An entry cannot sit inside itself, or inside anything it holds.', [
+          { path: 'parentId', message: 'An entry cannot sit inside itself, or inside anything it holds.' },
+        ]);
+    }
+    return null;
+  };
+
+  const handleWorlds = (method: string, id: string | undefined, body: unknown) => {
+    if (!id && method === 'GET') return json({ worlds: state.worlds.map(worldWithCounts) });
+    if (!id && method === 'POST') {
+      const input = body as Partial<World>;
+      const name = typeof input.name === 'string' ? input.name.trim() : '';
+      if (!name) return noName('world', 'A world needs a name.');
+      const world = makeWorld({ name, description: input.description ?? '', rules: input.rules ?? '' });
+      state.worlds.unshift(world);
+      return json({ world }, 201);
+    }
+    const world = id ? state.worlds.find((w) => w.id === id) : undefined;
+    if (!world) return problem(404, 'No such world.');
+    if (method === 'GET') return json({ world: worldWithCounts(world), stories: storiesIn(world.id) });
+    if (method === 'PATCH') {
+      const patch = body as Partial<World>;
+      if (Object.keys(patch).length === 0) return nothingToChange();
+      if (patch.name !== undefined && patch.name.trim() === '')
+        return noName('change', 'A world needs a name.');
+      Object.assign(world, patch, { updatedAt: later });
+      if (patch.name !== undefined) world.name = patch.name.trim();
+      return json({ world: worldWithCounts(world) });
+    }
+    if (method === 'DELETE') {
+      state.worlds = state.worlds.filter((w) => w.id !== id);
+      state.entries = state.entries.filter((e) => e.worldId !== id);
+      for (const story of state.stories) if (story.worldId === id) story.worldId = null;
+      return new Response(null, { status: 204 });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleEntries = (method: string, worldId: string, body: unknown) => {
+    if (!state.worlds.some((w) => w.id === worldId)) return problem(404, 'No such world.');
+    if (method === 'GET')
+      return json({
+        entries: state.entries
+          .filter((e) => e.worldId === worldId)
+          .sort(byEntryName)
+          .map(entrySummary),
+      });
+    if (method === 'POST') {
+      const input = body as Partial<Entry>;
+      const name = typeof input.name === 'string' ? input.name.trim() : '';
+      if (!name) return noName('entry', 'An entry needs a name.');
+      const parentId = input.parentId ?? null;
+      const refused = parentRefusal(null, worldId, parentId);
+      if (refused) return refused;
+      const entry = makeEntry(worldId, {
+        name,
+        kind: input.kind ?? 'location',
+        parentId,
+        summary: input.summary ?? '',
+        body: input.body ?? '',
+      });
+      state.entries.push(entry);
+      return json({ entry }, 201);
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleEntry = (method: string, id: string, body: unknown) => {
+    const entry = state.entries.find((e) => e.id === id);
+    if (!entry) return problem(404, 'No such entry.');
+    if (method === 'GET') return json({ entry });
+    if (method === 'PATCH') {
+      const patch = body as Partial<Entry>;
+      if (Object.keys(patch).length === 0) return nothingToChange();
+      if (patch.name !== undefined && patch.name.trim() === '')
+        return noName('change', 'An entry needs a name.');
+      if (patch.parentId !== undefined) {
+        const refused = parentRefusal(entry.id, entry.worldId, patch.parentId);
+        if (refused) return refused;
+      }
+      Object.assign(entry, patch, { updatedAt: later });
+      if (patch.name !== undefined) entry.name = patch.name.trim();
+      return json({ entry });
+    }
+    if (method === 'DELETE') {
+      state.entries = state.entries.filter((e) => e.id !== id);
+      for (const child of state.entries) if (child.parentId === id) child.parentId = null;
+      return new Response(null, { status: 204 });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
   /* ---- the account */
 
   const handleAccount = (method: string, body: unknown) => {
@@ -617,6 +786,10 @@ export function fakeApi(
     if ((m = /^\/api\/scenes\/([^/]+)$/.exec(path))) return handleScene(method, id(m), body);
     if ((m = /^\/api\/relationships\/([^/]+)$/.exec(path))) return handleTie(method, id(m), body);
     if ((m = /^\/api\/characters\/([^/]+)$/.exec(path))) return handleCharacter(method, id(m), body);
+    if ((m = /^\/api\/worlds\/([^/]+)\/entries$/.exec(path))) return handleEntries(method, id(m), body);
+    if ((m = /^\/api\/entries\/([^/]+)$/.exec(path))) return handleEntry(method, id(m), body);
+    const worlds = /^\/api\/worlds(?:\/([^/]+))?$/.exec(path);
+    if (worlds) return handleWorlds(method, worlds[1] ? decodeURIComponent(worlds[1]) : undefined, body);
     const stories = /^\/api\/stories(?:\/([^/]+))?$/.exec(path);
     if (stories)
       return handleStories(

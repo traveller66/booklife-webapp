@@ -22,6 +22,9 @@ describe('routes', () => {
       'stories/:id',
       'stories/:id/characters/:characterId',
       'characters',
+      'worlds',
+      'worlds/:id',
+      'worlds/:id/entries/:entryId',
       ':slug',
       '*',
     ]);
