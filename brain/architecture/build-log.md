@@ -2214,3 +2214,118 @@ build's, then push again or redeploy from the Vercel dashboard.
   story page; the journeys use the About page).
 - A notebook with thousands of notes: the list stops at 200 and the search
   uses the index, but neither was timed.
+
+## Step 18 · Art Grab
+
+The last tool in the workshop. The plan (18a the database and the API, 18b
+the pages, 18c notes and live) was presented with one decision for Rick:
+where the picture files live. Cloudflare R2 asks for a card before it can
+be switched on; Backblaze B2 needs a new account and a secret; Postgres
+needs neither. Rick said "no go ahead" (no, he would not do any of it
+himself; go ahead), taken as option A: pictures in Postgres, on Neon when
+live. See the decision log and `../references/free-tier-limits.md`.
+
+### 18a · Migration V9, sharp, and the API
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V9__art.sql` | `art_assets` settled before its first row: `mime_type` only PNG, JPEG, WebP or GIF (`art_assets_mime_type_check`, never SVG); width and height required, at most 20 000 each; `character_id` held to the picture's story and account (`art_assets_character_fkey`, `SET NULL (character_id)`) and only with a story (`art_assets_character_needs_story`); `page_position` for a picture-book page, set by the trigger `art_assets_place_page` (a new page at the end of its book after locking the story's row; none for anything else), held by `art_assets_page_check` and the deferred `art_assets_story_page_key`. `art_files`: the kept image (to 25 MB) and its thumbnail (to 1 MB), keyed by the picture, deleted with it (`art_files_asset_fkey`). Two V1 keys renamed: `art_assets_story_fkey`, `world_entries_art_fkey` |
+| `backend/package.json` | `sharp` (Apache-2.0, libvips LGPL), already the image tool's |
+| `backend/src/server/features/art/*` | `art.images.ts` (the first bytes must say PNG, JPEG, WebP or GIF and sharp must agree; the header read without a pixel limit and refused over 40 megapixels with its own message; turned upright, shrunk to 2000 px, written as WebP 85, which drops EXIF and GPS; a 400 px WebP thumbnail; SHA-256 of what is kept; sharp's cache off, one picture at a time), schemas (the upload's text fields, a change, the list's filters, the page order, `titleFromFileName`), errors, repository (the picture and its file in one statement; the world entries that show it as JSON; moving to another story lets go of the character unless one is named; three refusals translated by name), service, README |
+| `backend/src/app/api/art/…`, `stories/[id]/pages/order` | `GET/POST /api/art`, `GET/PATCH/DELETE /api/art/:id`, `GET /api/art/:id/image` and `/thumbnail`, `PUT /api/stories/:id/pages/order` |
+| `backend/src/server/http/guards.ts`, `write-guards.ts` | `MAX_UPLOAD_BYTES` (10 MB), `isFormRequest`, `declaredLength`, `readCapped` (counts what arrives and stops at the first byte over); `guardUpload`: 403, 415, 411, 413 by what is declared and by what arrives, then the form parsed with one file named `file` and each field once (400 otherwise) |
+| `backend/src/server/http/responses.ts`, `security-headers.ts`, `proxy.ts` | `picture()`: every security header, the CSP with `sandbox` added, `Cache-Control: private, max-age=31536000, immutable`. The proxy's headers win over the route's, so for a picture read it leaves `Cache-Control` and the CSP to the route; picture reads spend from a rate-limit bucket of their own |
+| `backend/src/server/features/world-entries/*` | `artAssetId` on an entry, set and cleared by a change; another account's picture refused as `art_not_found` |
+| `backend/src/server/db/schema.integration.test.ts` | version 9, fourteen tables; a V9 block, with a two-connection race for two pages added to one book at once; `art_files` named as the one table without an id or timestamps of its own |
+
+### Where a picture goes
+
+```mermaid
+flowchart LR
+  form["/art · Add a Picture\nchosen or dropped\nfileProblem() first\nblob: preview"] -- "POST /api/art\nmultipart, 10 MB" --> guard["guardUpload\n403 · 415 · 411 · 413 · 400"]
+  guard --> images["art.images.ts\nfirst bytes = sharp's format\n≤ 40 MP · upright · ≤ 2000 px WebP\nthumbnail 400 px · SHA-256"]
+  images --> one["one INSERT … WITH"]
+  one --> assets[("art_assets\nkind · title · alt\nstory · character\npage_position (trigger)")]
+  one --> files[("art_files\nimage · thumbnail\nCASCADE")]
+  card["gallery card, strip, book page"] -- "GET /api/art/:id/thumbnail\nown rate bucket" --> files
+  full["/art/:id, an entry's picture"] -- "GET /api/art/:id/image" --> files
+  files -- "private, a year, immutable\nCSP … sandbox · nosniff" --> card
+  entry[("world_entries.art_asset_id\nSET NULL")] --> assets
+```
+
+### 18b · Art Grab in the browser
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/lib/api.ts` | `api(path, { form })`: a `FormData` body, its type and boundary left to the browser; 411 and 413 read as `invalid` |
+| `frontend/src/lib/art.ts` | the API functions (an upload leaves empty fields out, and a character without a story); `pictureSrc`; pure: `fileProblem`, `formatBytes`, `titleFromFileName`, `fitInside`, `altOf`, `stripOrder`, the edit form's draft and diff (the character goes with the story) |
+| `frontend/src/content/site.ts` | Art Grab live, its features rewritten to what exists; `artKinds`; every word in `art`; Worldbuilding's map line |
+| `frontend/src/pages/ArtPage.tsx` | `/art`: Add a Picture (file field and drop zone, preview, title, description, kind, story, the story's cast), kind chips and "Show pictures for" in the address, the gallery, The Picture Book when a story is chosen; `?story=` and `?character=` fill in the form |
+| `frontend/src/pages/PicturePage.tsx` | `/art/:id`: the picture whole with its size and file size, the fields (only what changed sent; a put-away story kept as a choice), Where It Appears (story, character, world entries), delete after asking |
+| `frontend/src/components/PictureCard.tsx`, `PicturesStrip.tsx`, `PictureBook.tsx`, `EntryPictureSection.tsx` | a gallery card (thumbnail lazy, its space kept, the description as its alt or none beside its title); Pictures for This Story and a character's Pictures (eight at most, covers first, the name the strip is about left off); the book's pages with arrows (shown at once, put back if refused); a world entry's picture, maps first in the choice |
+| `frontend/src/pages/editor/OverviewView.tsx`, `CharacterPage.tsx`, `EntryPage.tsx`, `router.tsx` | the strips and the entry's picture wired in; `art` and `art/:id` ahead of the placeholder |
+| `frontend/vercel.json`, `src/test/security.test.ts` | `img-src 'self' data: blob:` for the preview |
+| `frontend/src/test/fake-api.ts` | `makePicture()`, the art routes (an upload read from the form), the page order, an entry's picture |
+| `frontend/src/pages/ToolPage.test.tsx` | no tool is unbuilt now: the placeholder is tested with a made-up Sketchbook mocked into the content |
+| `frontend/e2e/art.spec.ts`, `helpers.ts` and five older specs | two journeys; `answerArt()` for the journeys that open pages which now ask for pictures |
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A script dressed as a picture (SVG, HTML named `.png`, a GIF header before a script, a PNG signature before a JPEG) | the first bytes and sharp must agree on PNG, JPEG, WebP or GIF; the bytes kept are sharp's WebP, never what was sent; V9 refuses any other type; served with `nosniff`, `Content-Disposition: inline` and a CSP of `default-src 'none'` plus `sandbox` | `art.images.test.ts`, the schema test, the image route test |
+| A decompression bomb or a huge file | 40 megapixels judged from the header before decoding, sharp's own limit on the decode; 10 MB by Content-Length and by the bytes that arrive, the read stopped at the first byte over | `art.images.test.ts` (a header claiming 100 000 × 100 000), `guards.test.ts` (an endless stream), `write-guards.test.ts` (a body lying about its length) |
+| Where and when a photo was taken, leaked | re-encoding drops EXIF and GPS | `art.images.test.ts` (a JPEG with GPS in, none out); the scripted run |
+| A form that is not one: no length, two files, a field twice, an unknown field, a `__proto__` field | `guardUpload` and the strict schema | `write-guards.test.ts`, `art.schemas.test.ts` |
+| A picture kept by Vercel's CDN, which caches what it proxies (projects made after April 2026) | `Cache-Control: private` on the bytes; `no-store` on every JSON answer and every error | the route tests; a production build's headers |
+| Thumbnails using up the rate limit | picture reads spend from their own bucket | `proxy.test.ts` |
+| Another account's picture, story or character read, served, linked or reordered | every query names the account; the story, character, file and entry keys are composite | the repository and world-entries tests against Postgres |
+| SQL injection in a title, a description, a filter or a file name | parameters only; ids UUIDs first; `sql-hygiene.test.ts` | seven hostile strings stored and read back |
+| A cross-site upload, change or delete | `guardUpload`, `guardWrite`, `refuseStranger` | the route tests and the scripted run (403) |
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: 945 tests (96 files);
+  statements 99.9 %, branches 99.4 %, functions and lines 100 %. Against
+  the Docker Postgres 17: the schema test at version 9 with the V9 block
+  and its race, 11 art repository tests, the world entries' picture.
+- V9 applied locally (`docker compose run --rm flyway migrate`). A script
+  through the local API, on `next dev` and again on a production build
+  (`next build`, `next start` on 8458): a 3000 × 1500 JPEG with GPS kept as
+  a 2000 × 1000 WebP with no EXIF and a 400 × 200 thumbnail; the picture's
+  `Cache-Control` and CSP as the route sets them (the first run showed the
+  proxy overwriting them, which is how that was found); three pages
+  numbered 1 to 3 and reordered; a missing page refused; SVG, HTML named
+  `.png`, a truncated JPEG, an unknown field, a stranger's story, 11 MB, a
+  cross-site delete and a JSON post all refused; nothing left after.
+- Frontend `npm run check`: 674 tests (68 files), statements 97.9 %,
+  branches 92.3 %, functions 97.6 %, lines 99.0 %; three full runs in a row
+  without a failure once the page tests waited for the new requests.
+- `npm run e2e`: 78 passed, 2 skipped by design: on a phone and a desktop,
+  a picture chosen (a text file refused first), previewed, added, its
+  thumbnail drawn, axe with real colour contrast, opened, renamed, deleted;
+  a story's picture book reordered.
+- In the browser pane against the local servers, with sharp's real output:
+  the gallery (six pictures, square frames, a 1600 × 2400 cover kept at
+  1333 × 2000), a page moved in the book, a picture's page, the strip on a
+  story's overview and on a character's profile, a world entry's map; no
+  console errors. The test story, character, world and pictures deleted
+  after (no pictures or files left).
+
+**Not verified**
+
+- CI, and anything live yet: V9 is not on Neon and `main` is not merged
+  (18c, on Rick's words).
+- Whether Vercel's rewrite takes a 10 MB upload: its limits page names a
+  120-second proxy timeout and no body limit for external rewrites. To be
+  tried live.
+- sharp's speed and memory on Render's free instance (0.1 CPU, 512 MB): a
+  large upload may take several seconds there.
+- Firefox, Safari, a real phone; dragging a file in a real browser (only
+  the drop event in jsdom).
+- An animated GIF keeps only its first frame (by design; not tried in a
+  browser).

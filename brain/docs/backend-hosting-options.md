@@ -62,13 +62,18 @@ The numbers and their check dates live in
 compromise is Render's wake-up after idle time; the website can show
 "Waking up the workshop…" while it waits.
 
-### Where the pictures will live
+### Where the pictures live
 
-`art_assets` records a file's `storage_key`, size, type and hash; it does
-not hold the bytes. Phase 1 keeps files on your PC's disk. When hosted, the
-free choice is **Cloudflare R2** (10 GB free, no egress fees, S3-compatible)
-or a Neon-adjacent bucket; the backend writes the file there and the row in
-Postgres. Decide when the Art Grab tool is built, and check the limits then.
+Since step 18 (2026-10-05), in Postgres: `art_assets` describes a picture
+and `art_files` holds its bytes (the picture as sharp kept it, and a
+thumbnail), on the Docker database locally and on Neon when hosted. No
+bucket, no extra account, no extra environment variable on Render. sharp
+runs inside the backend on Render's free instance (0.1 CPU, 512 MB), one
+picture at a time with its cache off, so a large upload may take a few
+seconds there. `storage_key` (`art_files/<id>`) leaves room to move the
+bytes to a bucket later; the alternatives weighed (Cloudflare R2, which
+asks for a card; Backblaze B2) are in
+[../references/free-tier-limits.md](../references/free-tier-limits.md).
 
 ---
 

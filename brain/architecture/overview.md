@@ -64,7 +64,8 @@ faked repository, repositories against a real Postgres.
   paid or closed-source AI service. If a feature truly needs it, a free
   open-source option is proposed first.
 - **Nothing leaves the site.** Fonts and photographs ship with the website;
-  the CSP allows the site's own origin only. A reader's words go to
+  the CSP allows the site's own origin only (and `blob:` images, for a
+  picture shown before it is uploaded). A reader's words go to
   BookLife's own API and nowhere else.
 - **Flyway owns the schema.** Migrations live in `backend/db/migration/V*__*.sql`
   and run via the `flyway/flyway:11` container. Application code never
@@ -105,7 +106,13 @@ records: a trigger on `scenes` adds the words each save adds to the
 writer's day, so the feature only reads the days back and sets the two
 targets on the account. `notes` (step 17) is the Notebook: a note belongs
 to the writer and may be tied to a story; Postgres keeps its search index
-from the text, so the feature only queries it. Every feature's error extends
+from the text, so the feature only queries it. `art` (step 18) is Art
+Grab: the only feature that takes a file. An upload is a multipart form
+read by `http/write-guards.ts`'s `guardUpload`, opened by sharp in
+`art.images.ts` and kept as sharp writes it (WebP, 2000 px at most, a
+thumbnail), the picture and its bytes saved in one statement; the bytes
+come back from `/api/art/:id/image` and `/thumbnail` through
+`http/responses.ts`'s `picture()`, kept privately by the browser. Every feature's error extends
 `features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
 
@@ -134,10 +141,14 @@ treats an answer that is not JSON as "no backend here" (a static host serves
 `index.html` for every path), so the live site shows a calm "out of reach"
 notice instead of an error. Two tests in `src/test/security.test.ts` hold
 this: `fetch` appears in that file only, and every address is `/api/...`.
+A picture is the one request that is not JSON: `api(path, { form })`
+sends a `FormData` (the browser writes its type), and the answer is JSON
+as always. Pictures are shown by `<img>` from `/api/art/:id/...` on the
+same origin, through `lib/art.ts`'s `pictureSrc`.
 
 ## The database today
 
-Thirteen tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Fourteen tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
 without losing its status). V3 added `character_relationships`: one row per
@@ -160,11 +171,17 @@ Postgres knows; the website sets it from the browser) and a daily and a
 weekly word target. V8 added `notes`: a title or a body, a source, clean
 tags (a checked list), one optional story that only clears the link when
 it goes, and a generated English `tsvector` over the title, body and
-source with a GIN index for search. The diagram and every constraint are in
+source with a GIN index for search. V9 settled `art_assets` before its
+first row (PNG, JPEG, WebP or GIF only; a size; a character held to the
+picture's story; a picture-book page's place set by a trigger that locks
+the story) and added `art_files`, the bytes of each picture and its
+thumbnail, keyed by the picture and deleted with it: the one table with
+no id or timestamps of its own. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
 [step 13b](build-log.md#step-13b--the-relationship-map),
 [step 14](build-log.md#step-14--the-book-editor),
 [step 15](build-log.md#step-15--worldbuilding),
-[step 16](build-log.md#step-16--goals) and
-[step 17](build-log.md#step-17--notebook).
+[step 16](build-log.md#step-16--goals),
+[step 17](build-log.md#step-17--notebook) and
+[step 18](build-log.md#step-18--art-grab).

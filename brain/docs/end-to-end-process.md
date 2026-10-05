@@ -9,12 +9,13 @@ to the guide with the details.
 - **Phase 1** is now: a polished static website, plus the backend and
   database running locally.
 - **Phase 2** is now: the writing tools, one at a time. My Stories, Characters,
-  the book editor and Worldbuilding are built.
+  the book editor, Worldbuilding, Goals, the Notebook and Art Grab are built.
 - **Phase 3** is later: hosting on a domain, sign-in, more than one writer.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
 
-**Status (2026-10-05):** phase 1 and phase 2 steps 12 to 15 are built, and
+**Status (2026-10-05):** phase 1 and phase 2 steps 12 to 18 are built (every
+tool in the workshop; Art Grab, step 18, waits for V9 on Neon to go live), and
 go-live is done: the website at https://booklife-webapp.vercel.app talks to
 the API on Render (`https://booklife-api.onrender.com`), which talks to the
 Neon database. The code is on GitHub with CI on every push.
@@ -32,7 +33,7 @@ Neon database. The code is on GitHub with CI on every push.
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
   - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "8"` (V1 to V8 applied).
+    `"schemaVersion": "9"` (V1 to V9 applied).
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -113,7 +114,7 @@ unlocks:
       `worlds` and `world-entries` features. 15b, `/worlds`, a world's page
       with its entries as a tree, an entry's page, and The World on a
       story's overview. 15c, V6 on Neon, live. Build log, step 15. Maps are
-      words for now; their pictures hang off `art_assets` with Art Grab.
+      words; since step 18 an entry can show a picture from Art Grab.
 - [x] **16. Goals:** done 2026-10-05 in three parts. 16a,
       migration V7 (`writing_days`, filled by a trigger on `scenes` with the
       words each save adds, on the writer's own day; the account's zone and
@@ -123,8 +124,11 @@ unlocks:
 - [x] **17. Notebook** (done 2026-10-05: 17b migration V8 and the
       `notes` feature, 17c `/notebook`, a note's page, Jot in the header;
       17d, V8 on Neon first, then `main`, live) and
-      **Art Grab**, still to come (file storage; see the picture note in
-      [backend-hosting-options.md](backend-hosting-options.md)). Rhyme
+      **Art Grab**, step 18 (2026-10-05): 18a migration V9 (`art_files`
+      beside `art_assets`, pictures kept in Postgres), sharp and the API;
+      18b `/art`, a picture's page, the picture book, pictures on a
+      story, a character and a world entry; 18c notes, then V9 on Neon
+      and `main` on Rick's words. Build log, step 18. Rhyme
       Helper was planned here and taken out of the app on 2026-10-05 at
       Rick's request (decision log).
 - [x] **17. Connect the website to the backend** as each tool lands. Done
@@ -175,6 +179,6 @@ unlocks:
 | Vercel Hobby (website) | Free; non-commercial, donations allowed |
 | Render free (backend) | Free; sleeps when idle |
 | Neon free (database) | Free; 0.5 GB |
-| Cloudflare R2 (pictures, later) | Free up to 10 GB |
+| Pictures (Art Grab) | Free: kept in Neon's 0.5 GB, beside the writing |
 | Docker Desktop | Free for personal use |
 | **Custom domain** | **~$10–15 a year:** the only paid item, and optional |

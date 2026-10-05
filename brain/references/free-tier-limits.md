@@ -74,17 +74,56 @@ workspace, so neither should be kept awake by a pinger or a frequent cron.
 - Gives a **pooled** connection string (hostname contains `-pooler`) for the
   app and a **direct** one for migrations. Use the direct one with Flyway.
 
-BookLife's data is text. A finished novel is around 0.5 MB; a thousand of
-them would fit. Images are the one thing that could grow, which is why
-`art_assets` records files rather than storing them: the bytes will live in
-object storage (see
-[../docs/backend-hosting-options.md](../docs/backend-hosting-options.md)).
+BookLife's data is mostly text. A finished novel is around 0.5 MB; a
+thousand of them would fit. Pictures are the one thing that grows: since
+step 18 they live here too, in `art_files`, each shrunk to 2000 px and
+written as WebP (typically 100 to 400 KB, plus a thumbnail of about 10 to
+30 KB), so roughly a thousand pictures fill what is left. Every picture
+viewed for the first time is read from Neon through Render, which counts
+against the 5 GB of transfer a month; a browser keeps each one a year
+after that. Should the pictures outgrow Neon, `storage_key` lets them move
+to a bucket (see "Picture storage" below).
 
 **Source:** Neon's pricing and free-plan pages (https://neon.com/pricing,
 https://neon.com/faqs/free-plan-limits-and-quotas), **checked 2026-10-04**
 before provisioning: 0.5 GB storage and 100 compute-hours per project,
 scale-to-zero after 5 idle minutes, 5 GB of public network transfer per
 project per month, pooling (PgBouncer) on every plan, up to 100 projects.
+
+## Picture storage: what was weighed for Art Grab
+
+**Checked:** 2026-10-05, before step 18. Postgres on Neon was chosen
+(decision log); these are the alternatives as they stood.
+
+- **Cloudflare R2:** 10 GB-month of storage, 1 million Class A and 10
+  million Class B operations a month, no charge for downloads (Cloudflare's
+  own pricing page, https://developers.cloudflare.com/r2/pricing/). The
+  pricing page does not say whether a card is needed; third-party pages
+  from 2026 (costbench.com, nubbo.app) say Cloudflare asks for a payment
+  method before R2 can be switched on, and charges past the free tier.
+  *Inferred, not observed:* the card requirement was not seen in
+  Cloudflare's dashboard.
+- **Backblaze B2:** the first 10 GB free, no card to sign up, free
+  downloads up to three times the average stored each month (1 GB a day on
+  the free account). *From third-party pages only* (freetier.co,
+  websiterating.com); Backblaze's own page was not read.
+- **Render's disk:** not an option; the free instance's filesystem is lost
+  on every redeploy, restart and spin-down (https://render.com/docs/free).
+
+Two facts about the path a picture takes, from Vercel's own pages:
+
+- **Uploads through the rewrite:** Vercel's limits page
+  (https://vercel.com/docs/limits, updated 2026-09-16) gives a proxied
+  request (a rewrite to an external origin) 120 seconds; it names no body
+  size limit for rewrites (the 4.5 MB limit there is for Vercel Functions,
+  which BookLife does not use). *Not observed:* a 10 MB upload through the
+  live site.
+- **Caching through the rewrite:** "Vercel honors cache-control …
+  headers from upstream servers on external rewrites", by default for
+  projects created on or after 6 April 2026 (BookLife's was created
+  2026-10-03) (https://vercel.com/docs/rewrites, updated 2026-08-11). The
+  API marks pictures `private` and everything else `no-store`, so
+  nothing of a writer's is kept on Vercel's CDN.
 
 ## Unsplash: the photographs
 

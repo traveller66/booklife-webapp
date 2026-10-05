@@ -540,3 +540,58 @@ leaves the site); tags as their own table (a checked array is enough for
 one writer and keeps a note one row); linking notes to characters and
 places now (a later step if wanted); a web clipper (it would mean fetching
 other sites).
+
+## 2026-10-05 · Art Grab keeps pictures in Postgres, re-encoded by sharp
+
+Rick chose, from three, to keep the bytes in Postgres: `art_files` (V9)
+holds the picture as kept and its thumbnail, one row per picture, apart
+from `art_assets` so a list never reads a file it does not show. It needs
+no new account, no card and no new secret, works the same on the PC and on
+Neon, is tested against the real database, and a picture's file goes in
+the same statement that deletes the picture. Neon's 0.5 GB is the limit,
+shared with the writing: at a few hundred kilobytes a picture, about a
+thousand pictures. `storage_key` still says where the bytes are
+(`art_files/<id>`), so moving them to a bucket later is a copy, not a
+redesign. Every upload is opened by sharp and kept as sharp writes it,
+never as sent: its first bytes and sharp must agree on PNG, JPEG, WebP or
+GIF (never SVG), 40 megapixels at most judged from the header, 10 MB at
+most; turned upright, shrunk to 2000 px on its longest side, written as
+WebP (which drops what a camera records about where and when), with a
+400 px thumbnail. The bytes are served by the API at `/api/art/:id/image`
+and `/thumbnail` on the site's own origin, so the website's CSP needs only
+`blob:` added (for the preview before sending); they are kept `private`
+by the browser for a year, since a picture never changes at its address,
+and never by Vercel's CDN. **Rejected:** Cloudflare R2 (10 GB, no download
+fees, but a card must be on file before it can be switched on, and use
+past the free tier is charged: against the free-tier rule); Backblaze B2
+(10 GB with no card, but a new account, a secret on Render and a stand-in
+for local work, for a need one writer does not have yet); Render's disk
+(lost on every spin-down); keeping files as sent (a script, a polyglot or
+a GPS position would be kept with them); keeping full size (print quality
+is not this tool's job, and it would fill Neon).
+
+## 2026-10-05 · Art Grab's smaller choices
+
+`art_files` has no id or timestamps of its own: it is the bytes of one
+picture, keyed by the picture's id and written once, and the schema test
+names it as the one exception. A character in a picture is held to the
+picture's story by a composite key, and moving the picture to another
+story lets go of the character unless the change names one. A
+picture-book page's place is set by the database (`art_assets_place_page`
+locks the story's row, so two pages added at once both get a place) and
+reordered in one statement, as chapters are; this step puts pages in
+order only, with no text on the page and no spreads. A world entry shows
+one picture through V1's `art_asset_id`; deleting the picture only clears
+it. The proxy's headers win over a route's in Next.js, so for a picture
+read it leaves `Cache-Control` and the CSP to the route; picture reads
+spend from a rate-limit bucket of their own, so a gallery's thumbnails
+cannot use up what the rest of the site needs. Beside its title (a card,
+a book page) a picture's alt text is its description alone, empty when
+there is none, so a screen reader does not read the name twice; standing
+alone it falls back to the title. With every tool built, the placeholder
+page stays for tools added later, and is tested with one made up for its
+test. **Rejected:** a separate `book_pages` table (a page is a picture of
+kind `page`; a table would split one thing in two); counting thumbnail
+requests against the same rate limit (a first visit to a full gallery
+would lock the writer out for a minute); deleting the placeholder page
+(adding a tool in `site.ts` should still give it a page).
