@@ -79,8 +79,28 @@ between its parts so a screen reader hears "Gont Place", not "GontPlace".
    time, because a PR merge on GitHub raced the Neon step. The order that
    keeps the rule is: Neon first (Claude can run it once Rick has said go;
    Claude Code asks for permission the first time), then any merge.
-4. Next on the list: **step 16, Goals** (targets per day and week, streaks,
-   charts; word counts exist since step 14), or sign-in (parked, plan in
-   the go-live summary). Worldbuilding's own later steps if wanted: maps as
+4. Next on the list: **step 16, Goals**, or sign-in (parked, plan in the
+   go-live summary). Worldbuilding's own later steps if wanted: maps as
    pictures (with Art Grab), links between entries, a scene's "Where"
    pointing at a place.
+
+## Proposed at the end, not yet approved: step 16, Goals
+
+Presented to Rick at the end of the session; he asked to save for a new
+session before saying "go". Start the next session from this.
+
+- **16a:** migration V7 (Neon first) records words written per day as each
+  scene saves: the scenes service adds the save's positive word delta to a
+  per-account, per-day row (an upsert). The account gains a daily and a
+  weekly word target and the writer's timezone (taken from the browser).
+  Goals API: read today, the week, the streak and the last 30 days; set the
+  targets. Tests at every layer, as always.
+- **16b:** the Goals page at `/goals` (replacing the placeholder): today
+  against the daily target, the week against the weekly one, the streak
+  (days in a row the daily target was met), and a 30-day bar chart in plain
+  SVG, no chart library. Journeys on a phone and a desktop.
+- **16c:** live, a scripted round trip with its own rows, notes.
+- **Decisions he can overrule:** only words added count (deleting words
+  does not undo a day); goals belong to the writer, not to each story; a
+  day is the writer's own local day; history starts the day it ships (no
+  backfill from existing scenes).
