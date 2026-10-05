@@ -58,7 +58,8 @@ describe('StoryCard', () => {
 
   it('shows a hostile title as text, never as markup', () => {
     renderCard({ ...story, title: '<img src=x onerror=alert(1)> & <b>bold</b>' });
-    expect(screen.getByText('<img src=x onerror=alert(1)> & <b>bold</b>')).toBeInTheDocument();
+    // Shown in title case, still as text: the first letter of each word, nothing interpreted.
+    expect(screen.getByText('<Img Src=x Onerror=alert(1)> & <B>bold</b>')).toBeInTheDocument();
     expect(document.querySelector('img, b')).toBeNull();
   });
 });

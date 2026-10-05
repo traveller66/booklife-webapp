@@ -47,7 +47,7 @@ describe('EditorNav', () => {
     renderNav(`/stories/${story.id}/outline`);
     const nav = screen.getByRole('navigation', { name: 'Parts of the book' });
     const links = nav.querySelectorAll('a');
-    expect([...links].map((a) => a.textContent)).toEqual(['Overview', 'Manuscript', 'Outline', 'Beat sheet']);
+    expect([...links].map((a) => a.textContent)).toEqual(['Overview', 'Manuscript', 'Outline', 'Beat Sheet']);
     expect(links[3]).toHaveAttribute('href', `/stories/${story.id}/beats`);
     expect(links[0]).toHaveAttribute('href', `/stories/${story.id}`);
     expect(links[1]).toHaveAttribute('href', `/stories/${story.id}/manuscript`);

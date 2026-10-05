@@ -42,17 +42,17 @@ export interface Beat {
 
 export const acts: Record<Act, { name: string; intro: string }> = {
   1: {
-    name: 'Act one · The world as it is',
+    name: 'Act One · The World as It Is',
     intro:
       'The first quarter: who this is, what they want, and the moment that will not let them stay as they are.',
   },
   2: {
-    name: 'Act two · The world turned over',
+    name: 'Act Two · The World Turned Over',
     intro:
       'The long middle: a new situation, its pleasures and its price, a turn at the centre, and the fall that follows.',
   },
   3: {
-    name: 'Act three · The world remade',
+    name: 'Act Three · The World Remade',
     intro:
       'The last fifth: the lesson understood, the final test, and a last look that shows what has changed.',
   },
@@ -62,7 +62,7 @@ export const beats: Beat[] = [
   {
     key: 'opening_image',
     act: 1,
-    name: 'Opening image',
+    name: 'Opening Image',
     place: { from: 0, to: 1 },
     explanation:
       'The first picture the reader sees: a snapshot of the hero and their world before anything changes. It sets the tone and, quietly, shows the flaw or the lack the story will work on. The final image will answer it.',
@@ -73,7 +73,7 @@ export const beats: Beat[] = [
   {
     key: 'theme_stated',
     act: 1,
-    name: 'Theme stated',
+    name: 'Theme Stated',
     place: { from: 1, to: 5 },
     explanation:
       'Early on, someone says what the story is really about, usually in passing and usually to the hero, who does not yet understand it. It is a seed, not a sermon; the ending proves it true.',
@@ -119,7 +119,7 @@ export const beats: Beat[] = [
   {
     key: 'break_into_two',
     act: 1,
-    name: 'Break into two',
+    name: 'Break into Two',
     place: { from: 20, to: 25 },
     explanation:
       'The hero chooses, and steps into a new world: a journey, a job, a marriage, a quest. The choice is theirs this time. Act one ends here, about a quarter of the way through the book.',
@@ -130,7 +130,7 @@ export const beats: Beat[] = [
   {
     key: 'b_story',
     act: 2,
-    name: 'B story',
+    name: 'B Story',
     place: { from: 25, to: 30 },
     explanation:
       'A second thread begins, usually a relationship, that carries the theme while the main plot carries the action: a friend, a love, a mentor, a rival. It gives the hero someone to talk to about what they are learning.',
@@ -141,7 +141,7 @@ export const beats: Beat[] = [
   {
     key: 'fun_and_games',
     act: 2,
-    name: 'Fun and games',
+    name: 'Fun and Games',
     place: { from: 30, to: 50 },
     explanation:
       'The promise of the premise: the scenes the reader came for. The hero explores the new world, tries their hand, wins a little, meets its people. The stakes are real but the mood is lighter; the trouble is still at a distance.',
@@ -164,7 +164,7 @@ export const beats: Beat[] = [
   {
     key: 'bad_guys_close_in',
     act: 2,
-    name: 'Bad guys close in',
+    name: 'Bad Guys Close In',
     place: { from: 55, to: 75 },
     explanation:
       'The opposition regroups and presses. Outside, the enemy gains ground; inside, the hero’s own flaw and the cracks in their team do the damage. Things get worse in steps, each one tightening the screw.',
@@ -175,7 +175,7 @@ export const beats: Beat[] = [
   {
     key: 'all_is_lost',
     act: 2,
-    name: 'All is lost',
+    name: 'All Is Lost',
     place: { from: 70, to: 75 },
     explanation:
       'The lowest point. The hero loses what they thought they needed, and often something or someone dies, literally or not. It is the mirror of the midpoint: if that was a false victory, this is the real defeat.',
@@ -186,7 +186,7 @@ export const beats: Beat[] = [
   {
     key: 'dark_night_of_the_soul',
     act: 2,
-    name: 'Dark night of the soul',
+    name: 'Dark Night of the Soul',
     place: { from: 75, to: 80 },
     explanation:
       'The hero sits with the loss. This is the quiet after the blow, where they feel the full weight of it and, somewhere in the dark, find the thing they had been told at the start and never understood.',
@@ -198,7 +198,7 @@ export const beats: Beat[] = [
   {
     key: 'break_into_three',
     act: 3,
-    name: 'Break into three',
+    name: 'Break into Three',
     place: { from: 80, to: 85 },
     explanation:
       'With the lesson learned, the hero sees the answer, often with help from the B story, and chooses to act. The two threads of the book come together. Act three begins.',
@@ -220,7 +220,7 @@ export const beats: Beat[] = [
   {
     key: 'final_image',
     act: 3,
-    name: 'Final image',
+    name: 'Final Image',
     place: { from: 99, to: 100 },
     explanation:
       'The last picture, matching the first and showing how much has changed. It is proof, not explanation: the reader sees the difference in a single scene.',

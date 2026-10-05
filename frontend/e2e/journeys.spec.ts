@@ -15,7 +15,7 @@ test.describe('home', () => {
     const w = watch(page);
     await page.goto('/');
     await expect(page).toHaveTitle('BookLife');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a story from a seed.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a Story from a Seed.');
     const workshop = page.getByRole('region', { name: 'The workshop' });
     await expect(workshop.getByRole('link')).toHaveCount(6);
     await expectForestPhoto(page, info.project.name === 'phone' ? 'phone' : 'desktop');
@@ -35,7 +35,7 @@ test.describe('home', () => {
     await expect(page.getByText('Coming in phase 2')).toBeVisible();
     await page.getByRole('link', { name: /the workshop/i }).click();
     await expect(page).toHaveURL(/\/#tools$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a story from a seed.');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a Story from a Seed.');
     expectClean(w, baseURL!);
   });
 });
@@ -71,7 +71,7 @@ test.describe('navigation', () => {
     await expect(nav.getByRole('link', { name: 'Characters' })).toBeVisible();
     await nav.getByRole('link', { name: 'Characters' }).click();
     // Characters is live (step 13a): its page is the way in to a story's cast.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Whose story?');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Whose Story?');
   });
 
   test('the menu sheet closes on Escape and on a tap outside', async ({ page }, info) => {

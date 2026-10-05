@@ -185,11 +185,11 @@ export const storyStatuses = {
 /** Every word on the My Stories pages. */
 export const stories = {
   eyebrow: 'My Stories',
-  heading: 'The shelf',
+  heading: 'The Shelf',
   intro:
     'Every story you have, newest edit first. Start a new one, or open one and pick up where you left off.',
   newStory: {
-    heading: 'Start a new story',
+    heading: 'Start a New Story',
     titleLabel: 'Title',
     titleHint: 'A working title is fine. You can change it any time.',
     kindLabel: 'What kind of story is it?',
@@ -206,7 +206,7 @@ export const stories = {
   putAway: 'Put away',
   open: 'Open in the editor',
   unreachable: {
-    heading: 'The workshop is out of reach',
+    heading: 'The Workshop Is Out of Reach',
     text: 'BookLife could not reach the place your stories are kept. On the website, the workshop sleeps after a quiet spell and takes up to a minute to wake. If you run BookLife on your own computer, start the backend and the database.',
     waking: 'Waking it up: trying again in a moment…',
     retry: 'Try again',
@@ -233,7 +233,7 @@ export const stories = {
     archivedNote: 'This story is put away: kept, but off the shelf.',
     delete: 'Delete this story',
     confirm: {
-      heading: 'Delete this story for good?',
+      heading: 'Delete This Story for Good?',
       text: 'This removes the story and everything kept with it. If you only want it out of the way, put it away instead; that keeps it.',
       cancel: 'Keep it',
       confirm: 'Delete it',
@@ -257,12 +257,12 @@ export const characters = {
   eyebrow: 'Characters',
   /** The cast section on a story page. */
   cast: {
-    heading: 'The cast',
+    heading: 'The Cast',
     intro: 'Who is in this story. Open a profile, or add someone new.',
     loading: 'Gathering the cast…',
     empty: 'No one yet. Add the first character below.',
     add: {
-      heading: 'Add a character',
+      heading: 'Add a Character',
       nameLabel: 'Name',
       nameHint: 'A first name or a nickname is fine. You can change it any time.',
       roleLabel: 'Role',
@@ -272,7 +272,7 @@ export const characters = {
   },
   /** /characters: the way in, since every character belongs to a story. */
   pick: {
-    heading: 'Whose story?',
+    heading: 'Whose Story?',
     intro: 'Characters live with their story. Open one to meet its cast, or to add someone new.',
     loading: 'Fetching the shelf…',
     empty: 'There are no stories yet. Start one on the shelf, and its cast can gather there.',
@@ -299,7 +299,7 @@ export const characters = {
     nothingToSave: 'Nothing has changed.',
     delete: 'Delete this character',
     confirm: {
-      heading: 'Delete this character for good?',
+      heading: 'Delete This Character for Good?',
       text: 'This removes the profile. The story keeps everything else.',
       cancel: 'Keep them',
       confirm: 'Delete them',
@@ -327,7 +327,7 @@ export const relationshipKinds = {
 export const relationships = {
   /** The map, under the cast on a story page. */
   map: {
-    heading: 'The relationship map',
+    heading: 'The Relationship Map',
     intro: 'Who matters to whom. Open a profile to tie two characters together.',
     loading: 'Tracing the ties…',
     needTwo: 'A map needs two characters. Add another above.',
@@ -350,7 +350,7 @@ export const relationships = {
     remove: 'Remove',
     removing: 'Removing…',
     add: {
-      heading: 'Tie to someone',
+      heading: 'Tie to Someone',
       withLabel: 'With',
       noteHint: 'Optional. For a one-way tie such as a mentor, say which way.',
       submit: 'Add the tie',
@@ -372,13 +372,13 @@ export const tensionLabels: Record<1 | 2 | 3 | 4 | 5, string> = {
 
 /** Every word in the book editor: the rail, the manuscript, the writing page and the outline. */
 export const editor = {
-  eyebrow: 'The editor',
+  eyebrow: 'The Editor',
   nav: {
     label: 'Parts of the book',
     overview: 'Overview',
     manuscript: 'Manuscript',
     outline: 'Outline',
-    beats: 'Beat sheet',
+    beats: 'Beat Sheet',
   },
   counts: {
     ofTarget: 'of',
@@ -386,7 +386,7 @@ export const editor = {
     noTarget: 'No target length set.',
   },
   manuscript: {
-    heading: 'The manuscript',
+    heading: 'The Manuscript',
     intro:
       'Chapters, and the scenes inside them, in reading order. Open a scene to write it; move chapters and scenes with the arrows.',
     loading: 'Opening the manuscript…',
@@ -408,21 +408,21 @@ export const editor = {
     deleteChapter: 'Delete this chapter',
     deleteScene: 'Delete this scene',
     confirmChapter: {
-      heading: 'Delete this chapter for good?',
+      heading: 'Delete This Chapter for Good?',
       text: 'Its scenes, and every word in them, go with it. This cannot be undone.',
       cancel: 'Keep it',
       confirm: 'Delete it',
       deleting: 'Deleting…',
     },
     confirmScene: {
-      heading: 'Delete this scene for good?',
+      heading: 'Delete This Scene for Good?',
       text: 'Every word in it goes with it. This cannot be undone.',
       cancel: 'Keep it',
       confirm: 'Delete it',
       deleting: 'Deleting…',
     },
     add: {
-      heading: 'Add a chapter',
+      heading: 'Add a Chapter',
       titleLabel: 'Title',
       titleHint: 'Optional. “Chapter 4” is fine until the right one comes.',
       submit: 'Add the chapter',
@@ -447,7 +447,7 @@ export const editor = {
     about: 'About this scene',
   },
   outline: {
-    heading: 'The outline',
+    heading: 'The Outline',
     intro:
       'Every scene as a card: what happens, what it is for, where, through whose eyes, and how tense. Open a card to change it.',
     loading: 'Opening the outline…',
@@ -462,7 +462,7 @@ export const editor = {
   },
   /** The beat sheet: three acts, fifteen beats, the writer's notes and the placement check. */
   beats: {
-    heading: 'The beat sheet',
+    heading: 'The Beat Sheet',
     intro:
       'Fifteen turns a three-act story takes, and where each usually falls in the book. Say what happens at each one in your story and pick the scene it happens in; the sheet then says whether it lands where readers expect it. Hover over, or press, the question mark on any beat for what it is and an example.',
     loading: 'Opening the beat sheet…',
@@ -643,14 +643,14 @@ export const roadmap: RoadmapStage[] = [
 /* ------------------------------------------------------------------ home page */
 
 export const home = {
-  eyebrow: 'A writer’s workshop',
-  headline: 'Grow a story from a seed.',
+  eyebrow: 'A Writer’s Workshop',
+  headline: 'Grow a Story from a Seed.',
   lede: site.intro,
   primaryCta: { to: '/stories', label: 'Open your stories' },
   secondaryCta: { to: '/about', label: 'See how it works' },
-  toolsHeading: 'The workshop',
+  toolsHeading: 'The Workshop',
   toolsIntro: 'Six tools to start with. Each one is a small, honest helper, not a ghostwriter.',
-  journeyHeading: 'From seed to book',
+  journeyHeading: 'From Seed to Book',
   journey: [
     {
       title: 'Plant',
@@ -680,7 +680,7 @@ export const about = {
     'It is being built for one writer first, with the structure to welcome many later. It runs on a laptop today and on a free website when it is ready.',
     'And it does its work without artificial intelligence. Rhymes come from a pronouncing dictionary, structure from the templates writers have used for decades, and insight from counting and comparing your own words. Nothing you write is sent anywhere.',
   ],
-  roadmapHeading: 'The whole workshop',
+  roadmapHeading: 'The Whole Workshop',
   roadmapIntro:
     'Twenty-three tools, each for a part of the journey. The ones with a page already are linked; the rest are planned.',
 };

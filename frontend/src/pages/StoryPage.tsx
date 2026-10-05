@@ -8,6 +8,7 @@ import { ApiError, isUnreachable } from '../lib/api';
 import { describeError } from '../lib/describe-error';
 import { getManuscript, type ManuscriptChapter } from '../lib/manuscript';
 import { getStory, type Story } from '../lib/stories';
+import { titleCase } from '../lib/text';
 import { timeAgo } from '../lib/time';
 import type { EditorContext, ManuscriptState } from './editor/context';
 import styles from './StoryPage.module.css';
@@ -103,7 +104,7 @@ export function StoryPage() {
 
       <header className={`mist ${styles.head}`}>
         <span className="eyebrow">{editor.eyebrow}</span>
-        <h1>{story.title}</h1>
+        <h1>{titleCase(story.title)}</h1>
         <p className={styles.meta}>
           <span className="pill">{storyKinds[story.kind]}</span>
           <span className="pill pill--blue">{storyStatuses[story.status]}</span>

@@ -1610,3 +1610,44 @@ they come, will be first-party.
 - Vercel preview deploys talking to the API (the `*.vercel.app` preview
   origins are in `CORS_ALLOWED_ORIGINS`, but previews build `vercel.json`
   too, so the rewrite covers them; not tried).
+
+## Step 21 · Title case everywhere, and a brighter mist
+
+Rick's two requests after go-live, sent mid-session with a screenshot of
+the live editor's heading over the forest: the mist behind headings and
+names needed more contrast, and every title and heading should be in title
+case with only the unimportant words (a, the, of…) left lower-case, across
+the app and from now on. One commit on `dev` (`351b677`), merged to `main`.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/lib/text.ts` | `titleCase()`: capitalises every word except the small ones (`SMALL_WORDS`: articles, conjunctions, short prepositions), which stay lower-case unless they begin or end the title or follow a separator (a colon, a dash, a middle dot); a word spelt with a capital inside it (BookLife, AI) is left alone; hyphenated words capitalise each part; whitespace, punctuation and quotes stay where they were |
+| `frontend/src/content/site.ts`, `content/beats.ts` | 36 heading strings rewritten by a script running the same rule: "The Shelf", "Start a New Story", "The Workshop Is Out of Reach", "Delete This Story for Good?", "Act One · The World as It Is", "Dark Night of the Soul", "Beat Sheet"… |
+| `frontend/src/content/headings.test.ts` | the rule, held: every `heading`, `headline`, `eyebrow` and `name` in the content, the nav labels, the journey titles and the fifteen beat names must equal their own `titleCase()`; 60-odd cases, one per heading, so a new heading that breaks the rule names itself |
+| `frontend/src/lib/manuscript.ts` | `chapterLabel()` and `sceneLabel()` return the typed title in title case, so every view that names a chapter or a scene follows; the stored text stays as typed |
+| `frontend/src/components/StoryCard.tsx`, `pages/StoryPage.tsx`, `pages/editor/BeatsView.tsx` | the story's title on the card and in the editor's heading, and the scene pick list, through the same function |
+| `frontend/src/styles/global.css` | `.mist::before`: the white radial gradient's stops raised from 0.56 / 0.38 / 0.12 to 0.88 / 0.74 / 0.30, so the haze behind a heading is a good deal brighter while still fading to nothing at the edge |
+| `CLAUDE.md` | the rule in the working agreements |
+| tests and journeys | expectations brought up to the new casing; where a test typed a lower-case or hostile title, it now expects the cased text and still proves it is text, not markup ("<Img Src=x Onerror=alert(1)>" with no `img` in the page) |
+
+**Verified**
+
+- Frontend `npm run check`: 380 tests (43 files), statements 97.0 %,
+  branches 90.0 %, functions 97.1 %, lines 98.5 %. The new `text.test.ts`
+  covers the small words, the ends of a title, separators, words spelt on
+  purpose, hyphens, quotes and idempotence.
+- `npm run e2e`: the full suite ran with five journeys still expecting
+  the old casing; those five expectations were brought up and the editor
+  and stories journeys rerun: 14 passed (the beat sheet journey marked
+  `test.slow()` for the phone, as the long editor journey is).
+- In the browser pane on the local site: the shelf with the brighter mist
+  behind "The Shelf", "Start a New Story", and Rick's "huhuhu" shown as
+  "Huhuhu" while the database still holds "huhuhu".
+
+**Not verified**
+
+- The whole suite green in one run after the five fixes (each affected
+  file passed alone; CI's run on `351b677` is the one-run proof).
+- The live site after the merge: the deploy was not watched this time.

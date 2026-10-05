@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { stories, storyKinds, storyStatuses } from '../content/site';
 import type { Story } from '../lib/stories';
+import { titleCase } from '../lib/text';
 import { timeAgo } from '../lib/time';
 import { describeChapters, describeWords } from '../lib/words';
 import { Icon } from './Icon';
@@ -16,7 +17,7 @@ export function StoryCard({ story, now }: { story: Story; now?: Date }) {
   return (
     <li className={`card ${styles.card}`}>
       <Link to={`/stories/${story.id}`} className={styles.link}>
-        <span className={styles.title}>{story.title}</span>
+        <span className={styles.title}>{titleCase(story.title)}</span>
         <span className={styles.meta}>
           <span className="pill">{storyKinds[story.kind]}</span>
           <span className="pill pill--blue">{storyStatuses[story.status]}</span>

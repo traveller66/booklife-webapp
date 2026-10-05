@@ -41,9 +41,9 @@ describe('BeatsView', () => {
     const { story } = book();
     await open(story.id);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Act one · The world as it is',
-      'Act two · The world turned over',
-      'Act three · The world remade',
+      'Act One · The World as It Is',
+      'Act Two · The World Turned Over',
+      'Act Three · The World Remade',
     ]);
     const names = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent);
     expect(names).toEqual(sheet.map((b) => b.name));
@@ -68,7 +68,7 @@ describe('BeatsView', () => {
     const pick = within(card('Catalyst')).getByLabelText(copy.sceneLabel) as HTMLSelectElement;
     expect([...pick.options].map((o) => o.textContent)).toEqual([
       copy.sceneNone,
-      'Chapter 1 · Scene 1 · The lane',
+      'Chapter 1 · Scene 1 · The Lane',
       'Chapter 1 · Scene 2',
     ]);
   });
@@ -90,7 +90,7 @@ describe('BeatsView', () => {
     expect(within(catalyst).getByText(/Early by 5 points/)).toHaveTextContent(
       'the scene falls at 5% of the book, before the usual 10%. Measured against your target length.',
     );
-    expect(within(catalyst).getByRole('link', { name: 'One · The lane' })).toHaveAttribute(
+    expect(within(catalyst).getByRole('link', { name: 'One · The Lane' })).toHaveAttribute(
       'href',
       `/stories/${story.id}/write/${a.id}`,
     );
@@ -121,7 +121,7 @@ describe('BeatsView', () => {
     ]);
     await open(story.id);
     // Scene 1's middle at 5%: late for the opening image (0–1%)? Yes, by 4 points.
-    expect(within(card('Opening image')).getByText(/Late by 4 points/)).toBeInTheDocument();
+    expect(within(card('Opening Image')).getByText(/Late by 4 points/)).toBeInTheDocument();
     // Scene 2's middle is at 10 + 20 = 30%: late for the catalyst (10–12%).
     expect(within(card('Catalyst')).getByText(/Late by 18 points/)).toHaveTextContent('falls at 30%');
     expect(within(card('Catalyst')).getByLabelText(copy.noteLabel)).toHaveValue('Late.');
@@ -141,7 +141,7 @@ describe('BeatsView', () => {
       },
     ]);
     await open(story.id);
-    expect(within(card('Fun and games')).getByText(/On time/)).toHaveTextContent('falls at 30% of the book');
+    expect(within(card('Fun and Games')).getByText(/On time/)).toHaveTextContent('falls at 30% of the book');
   });
 
   it('says when nothing changed, shows the server’s refusal, and clears a beat', async () => {

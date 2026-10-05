@@ -41,7 +41,7 @@ describe('ManuscriptView', () => {
     expect(within(first).getByText('In which Wren waits.')).toBeInTheDocument();
     expect(within(first).getByText('4 words')).toBeInTheDocument();
     const links = within(first).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['The lane3 words', 'Scene 21 word']);
+    expect(links.map((l) => l.textContent)).toEqual(['The Lane3 words', 'Scene 21 word']);
     expect(links[0]).toHaveAttribute('href', `/stories/${story.id}/write/${a.id}`);
     expect(links[1]).toHaveAttribute('href', `/stories/${story.id}/write/${b.id}`);
     expect(
@@ -88,13 +88,13 @@ describe('ManuscriptView', () => {
       url: `/api/stories/${story.id}/chapters/order`,
       body: { order: [two.id, one.id] },
     });
-    fireEvent.click(screen.getByRole('button', { name: `${copy.moveDown}: The lane` }));
+    fireEvent.click(screen.getByRole('button', { name: `${copy.moveDown}: The Lane` }));
     await waitFor(() =>
       expect(
         within(screen.getByRole('listitem', { name: 'One' }))
           .getAllByRole('link')
           .map((l) => l.textContent),
-      ).toEqual(['Scene 11 word', 'The lane3 words']),
+      ).toEqual(['Scene 11 word', 'The Lane3 words']),
     );
     expect(api.calls).toContainEqual({
       method: 'PUT',
@@ -137,14 +137,14 @@ describe('ManuscriptView', () => {
     const { story, one, a } = book();
     await open(story.id);
     await screen.findByRole('heading', { level: 3, name: 'One' });
-    fireEvent.click(screen.getByRole('button', { name: `${copy.deleteScene}: The lane` }));
+    fireEvent.click(screen.getByRole('button', { name: `${copy.deleteScene}: The Lane` }));
     const dialog = screen.getByRole('dialog', { name: copy.confirmScene.heading });
     expect(dialog).toHaveAttribute('open');
     fireEvent.click(within(dialog).getByRole('button', { name: copy.confirmScene.cancel }));
     expect(dialog).not.toHaveAttribute('open');
     expect(api.scenes.map((s) => s.id)).toContain(a.id);
 
-    fireEvent.click(screen.getByRole('button', { name: `${copy.deleteScene}: The lane` }));
+    fireEvent.click(screen.getByRole('button', { name: `${copy.deleteScene}: The Lane` }));
     fireEvent.click(within(dialog).getByRole('button', { name: copy.confirmScene.confirm }));
     await waitFor(() => expect(screen.queryByRole('link', { name: /the lane/i })).not.toBeInTheDocument());
     expect(api.calls).toContainEqual({ method: 'DELETE', url: `/api/scenes/${a.id}` });
@@ -187,9 +187,9 @@ describe('ManuscriptView', () => {
     });
     await open(story.id);
     expect(
-      await screen.findByRole('heading', { level: 3, name: '<img src=x onerror=alert(1)>' }),
+      await screen.findByRole('heading', { level: 3, name: '<Img Src=x Onerror=alert(1)>' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /<b>b<\/b>/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /<b>b<\/b>/i })).toBeInTheDocument();
     expect(document.querySelector('main img, main b')).toBeNull();
   });
 

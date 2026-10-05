@@ -404,3 +404,23 @@ first attempt, so a backend that is truly away shows the notice once and
 waits for the button. **Rejected:** a pinger to keep Render awake (it would
 burn the 750 free hours BookLife and SpaceLife share, and is the kind of
 thing free tiers forbid); retrying forever (a page that never settles).
+
+## 2026-10-04 · Titles and headings in title case; the mist brightened
+
+Rick's rule, for the whole app and from now on: every title and heading is
+in title case, with only the small words (a, the, of, and, the short
+prepositions) lower-case. It is applied in two places so it can never
+drift: the heading strings in `frontend/src/content/` are written in title
+case and `content/headings.test.ts` holds every `heading`, `headline`,
+`eyebrow` and `name` to `lib/text.ts`'s `titleCase()`; and a title the
+writer typed (a story, a chapter, a scene) is shown through the same
+function while the stored text stays exactly as typed, so "huhuhu" is
+"Huhuhu" on the shelf and "huhuhu" in the database. People's names are not
+titles and are left alone. Separators (a colon, a dash, a middle dot) start
+a new title, so "Act One · The World as It Is" works. At the same time the
+"mist" behind headings over the forest photograph was brightened (the
+radial gradient's peaks from 0.56 to 0.88) for contrast, at Rick's
+request. **Rejected:** CSS `text-transform: capitalize` (it capitalises
+"The" and "Of" alike, and the rule is about which words); title-casing the
+stored text (the writer's spelling is theirs; a display rule can be changed
+later without touching data).

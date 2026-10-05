@@ -143,7 +143,7 @@ function sceneOption(chapters: ManuscriptChapter[], scene: SceneSummary): string
   const place = locateScene(chapters, scene.id);
   if (!place) return sceneLabel(scene, 0);
   return `Chapter ${place.chapterIndex + 1} · Scene ${place.sceneIndex + 1}${
-    scene.title.trim() ? ` · ${scene.title}` : ''
+    scene.title.trim() ? ` · ${sceneLabel(scene, place.sceneIndex)}` : ''
   }`;
 }
 
