@@ -424,3 +424,21 @@ request. **Rejected:** CSS `text-transform: capitalize` (it capitalises
 "The" and "Of" alike, and the rule is about which words); title-casing the
 stored text (the writer's spelling is theirs; a display rule can be changed
 later without touching data).
+
+## 2026-10-04 · The shelf is named after the writer, before there is sign-in
+
+Rick wants "Natahlia’s Stories" rather than "My Stories", from whoever is
+signed in. Sign-in is phase 3, but the seeded account already has a
+`display_name`, so the name can be the writer's now: an `accounts` feature
+(`GET /api/account`, `PATCH /api/account` with a name of 1 to 80
+characters), loaded once by the site's shell (`AccountProvider`) and read
+by every place the tool is named (the shelf's eyebrow, the Workshop menus,
+the footer, the home page card) through `storiesTitle()`, which puts the
+possessive and the title case on it. A small "Your name" line on the shelf
+sets it. While the account still has the seeded name, or has not loaded,
+or the backend is away, the label stays "My Stories", so nothing waits on
+it and a static site is not wrong. Sign-in later changes which account
+`current-account.ts` answers with, not any of this. **Rejected:** keeping
+the name in the browser only (it would differ between devices and be lost
+with the cache); a settings page (one field does not need a page);
+blocking the shelf on the account request (a label is not worth a wait).

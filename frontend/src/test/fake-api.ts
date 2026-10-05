@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import { BEAT_KEYS } from '../content/beats';
+import { DEFAULT_DISPLAY_NAME, type Account } from '../lib/account';
 import type { StoryBeat } from '../lib/beats';
 import type { Character } from '../lib/characters';
 import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
@@ -24,6 +25,8 @@ export interface FakeApi {
   chapters: Chapter[];
   scenes: Scene[];
   beats: StoryBeat[];
+  /** The one account, the seeded local writer unless a test renames it. */
+  account: Account;
   /** Every request made, oldest first. */
   calls: Array<{ method: string; url: string; body?: unknown }>;
   fail(mode: Mode): void;
@@ -156,6 +159,12 @@ export function fakeApi(
     chapters: [...(data.chapters ?? [])],
     scenes: [...(data.scenes ?? [])],
     beats: [...(data.beats ?? [])],
+    account: {
+      id: '00000000-0000-4000-8000-000000000001',
+      displayName: DEFAULT_DISPLAY_NAME,
+      createdAt: stamp,
+      updatedAt: stamp,
+    },
     calls: [],
     fail(mode) {
       failure = mode;
@@ -560,6 +569,27 @@ export function fakeApi(
     return problem(405, 'Method not allowed.');
   };
 
+  /* ---- the account */
+
+  const handleAccount = (method: string, body: unknown) => {
+    if (method === 'GET') return json({ account: state.account });
+    if (method === 'PATCH') {
+      const input = body as { displayName?: unknown };
+      const name = typeof input.displayName === 'string' ? input.displayName.trim() : '';
+      if (Object.keys(input).length !== 1 || typeof input.displayName !== 'string' || name === '')
+        return problem(400, 'That name cannot be saved as it is.', [
+          { path: 'displayName', message: 'A name needs at least one letter.' },
+        ]);
+      if (name.length > 80)
+        return problem(400, 'That name cannot be saved as it is.', [
+          { path: 'displayName', message: 'A name is at most 80 characters.' },
+        ]);
+      state.account = { ...state.account, displayName: name, updatedAt: later };
+      return json({ account: state.account });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
   const handle = async (method: string, url: string, body: unknown): Promise<Response> => {
     if (failure === 'unreachable') throw new TypeError('Failed to fetch');
     if (failure === 'html')
@@ -568,6 +598,7 @@ export function fakeApi(
 
     const parsed = new URL(url, 'http://test.local');
     const path = parsed.pathname;
+    if (path === '/api/account') return handleAccount(method, body);
     const id = (match: RegExpExecArray) => decodeURIComponent(match[1]!);
     let m: RegExpExecArray | null;
     if ((m = /^\/api\/stories\/([^/]+)\/characters$/.exec(path))) return handleCast(method, id(m), body);

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import { answerAccount, expectClean, expectNoHorizontalScroll, watch } from './helpers';
 
 /**
  * The relationship map in a real browser, on a phone and on a desktop,
@@ -65,6 +65,7 @@ const ASH = character(12, 'Ash');
 const MOSS = character(13, 'Moss');
 
 async function fakeApi(page: Page) {
+  await answerAccount(page);
   const characters = [WREN, ASH, MOSS];
   let relationships: Relationship[] = [];
   let n = 100;

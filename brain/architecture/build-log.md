@@ -1669,3 +1669,63 @@ haze reached it.
 Verified: frontend check 383 tests green; the whole journey suite in one run,
 52 passed and 2 skipped, axe with real colour contrast included; the local shelf in the browser pane with the
 back link inside the haze.
+
+## Step 22 · The shelf named after the writer
+
+Rick's request at the end of the go-live session: "Natahlia’s Stories"
+rather than "My Stories", from whoever is signed in. Sign-in is phase 3,
+but the seeded account already has a name, so the name is the writer's
+from today, and sign-in later only changes whose account it is. The plan
+was presented and Rick said "go".
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/src/server/features/accounts/*` | schemas (`displayName`, 1 to 80 characters, trimmed; V1's limit), errors (`invalid`, `not_found`), repository (two queries: read the account, change its name), service, README |
+| `backend/src/app/api/account/route.ts` | `GET` the current account; `PATCH` its name, behind the write guards |
+| `frontend/src/lib/account.ts` | the API functions; `possessive()` ("Natahlia’s", "James’"), `isDefaultName()` (the seeded "Local writer" counts as none), `storiesTitle()` ("Natahlia’s Stories" through `titleCase()`, "My Stories" until there is a name) |
+| `frontend/src/components/AccountProvider.tsx`, `account-context.ts` | the account loaded once for the whole site, and the hooks every label reads: `useAccount()`, `useStoriesTitle()`, `useToolName()` (the hooks in their own file, as React's fast refresh wants a component file to export only components) |
+| `frontend/src/components/AppShell.tsx`, `ToolCard.tsx`, `pages/StoriesPage.tsx`, `pages/StoryPage.tsx` | the provider around the shell; the Workshop menu, the phone sheet, the footer, the home page card and the shelf's eyebrow all say the writer's shelf |
+| `frontend/src/components/YourName.tsx` | the line on the shelf: "This shelf has no name yet. Put your name on it", or "Writing as Natahlia. Change your name"; a small form with the one field; a blank name refused on the spot, the server's refusal shown otherwise |
+| `frontend/src/content/site.ts` | the words (`stories.you`) |
+| `frontend/src/test/fake-api.ts`, `e2e/helpers.ts` | `/api/account` answered in the unit fakes and in every journey's fake (`answerAccount()`); a static host's 404 for it allowed by default, since every page now asks |
+| `backend/src/server/features/README.md` | `accounts` done |
+
+### Where the name flows
+
+```mermaid
+flowchart LR
+  db["accounts.display_name\n(Neon / local Postgres)"] -- "GET /api/account" --> provider["AccountProvider\n(once, in the shell)"]
+  provider --> ctx["account-context\nuseStoriesTitle · useToolName"]
+  ctx --> menu["Workshop menu · phone sheet · footer"]
+  ctx --> card["home page card"]
+  ctx --> shelf["shelf eyebrow"]
+  form["YourName (the shelf)"] -- "PATCH /api/account" --> db
+  form -- setAccount --> provider
+```
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A name rendered as markup, in a heading, a menu or a card | React text nodes only; `titleCase()` only changes letter case | `account.test.ts`, `YourName.test.tsx` (a `<b>` name shows as text) |
+| Another account renamed | the route names the account from `current-account.ts`; the SQL takes the id as a parameter and changes one row | `accounts.repository.integration.test.ts` (a second account untouched) |
+| Cross-site writes, wrong types, oversized names, unknown keys | `guardWrite()`; the strict zod schema; the table's own `CHECK` | the route, schema and integration tests |
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: 577 tests (62 files),
+  statements and lines 100 %, branches 99.3 %; 5 repository tests against
+  the Docker Postgres 17, rolled back (the seeded account keeps its name).
+- Frontend `npm run check`: 399 tests (46 files), statements 97.2 %,
+  branches 90.3 %, functions 97.1 %, lines 98.6 %.
+- In the browser pane on the local site against the real backend: the
+  shelf said "This shelf has no name yet"; "Natahlia" typed and saved
+  (PATCH 200); the eyebrow and all three menu links read "Natahlia’s
+  Stories" at once, "Writing as Natahlia. Change your name. Saved." under
+  the heading. The local account's name was put back to "Local writer"
+  afterwards.
+- `npm run e2e`: 54 passed, 2 skipped by design, in one run, with a new journey
+  in `stories.spec.ts` that puts a name on the shelf, sees the eyebrow, the
+  Workshop menu and the footer follow, and has a blank name refused.

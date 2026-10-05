@@ -26,7 +26,9 @@ describe('CharactersPage (the way in)', () => {
     expect(links[0]).toHaveAttribute('href', `/stories/${mist.id}`);
     expect(links[1]).toHaveAttribute('href', `/stories/${glade.id}`);
     expect(screen.queryByText('Put away')).not.toBeInTheDocument();
-    expect(api.calls).toEqual([{ method: 'GET', url: '/api/stories' }]);
+    expect(api.calls.filter((c) => c.url !== '/api/account')).toEqual([
+      { method: 'GET', url: '/api/stories' },
+    ]);
   });
 
   it('points to the shelf when there are no stories yet', async () => {
