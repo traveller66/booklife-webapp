@@ -15,7 +15,8 @@ to the guide with the details.
   ready to put data features online, usually alongside phase 3.
 
 **Status (2026-10-05):** phase 1 and phase 2 steps 12 to 18 are built (every
-tool in the workshop; Art Grab, step 18, waits for V9 on Neon to go live), and
+tool in the workshop), and so is phase 3's sign-in for the owner and family
+(step 22). Art Grab and sign-in wait for V9 and V10 on Neon to go live, and
 go-live is done: the website at https://booklife-webapp.vercel.app talks to
 the API on Render (`https://booklife-api.onrender.com`), which talks to the
 Neon database. The code is on GitHub with CI on every push.
@@ -33,7 +34,7 @@ Neon database. The code is on GitHub with CI on every push.
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
   - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "9"` (V1 to V9 applied).
+    `"schemaVersion": "10"` (V1 to V10 applied).
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -160,9 +161,13 @@ unlocks:
 
 ## Phase 3: a home of its own (later)
 
-- [ ] **22. Sign-in:** real accounts beside the seeded local one (the plan is in the 2026-10-04 go-live session summary, parked by Rick for later). Every
-      table already carries `account_id`; this adds sessions and a login
-      route, not columns.
+- [x] **22. Sign-in:** built 2026-10-05 (build log, step 23), not yet
+      live. 23a migration V10 (emails, scrypt passwords, an owner,
+      `sessions`, `invites`), the `auth` and `family` features, every
+      route keyed by the session; 23b Sign In, Join, Reset and the owner's
+      Family page. The first registration claims the seeded writer; family
+      members join by an invite link the owner sends. Live waits for V9 and
+      V10 on Neon, then `main`, on Rick's words.
 - [ ] **23. Optional custom domain** (about $10–15 a year): see the end of
       [vercel-hosting.md](vercel-hosting.md).
 - [ ] **24. Donations, if ever:** a link to a free donation page on a

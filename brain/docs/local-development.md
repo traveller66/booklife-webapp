@@ -110,7 +110,11 @@ npm run db:logs
    happens.
 3. **Terminal 1, the backend:** `npm run dev:backend`
 4. **Terminal 2, the frontend:** `npm run dev:frontend`
-5. Open **http://localhost:5174**.
+5. Open **http://localhost:5174**. Since step 23 the tools ask you to sign
+   in. The very first time, **Sign in** offers "Make This Workshop Yours":
+   the account you make there claims the local workshop and every story
+   already in it, and becomes the owner. Family members join with an invite
+   link from the **Family** page.
 
 In VS Code, the split-terminal button runs both side by side. Each dev
 server keeps running and reloads when you save a file. Press **Ctrl+C** in a
@@ -124,11 +128,11 @@ Open http://localhost:8457/api/health. You should see:
 {
   "status": "ok",
   "service": "booklife-backend",
-  "checks": { "database": { "status": "up", "latencyMs": 3, "schemaVersion": "9" } }
+  "checks": { "database": { "status": "up", "latencyMs": 3, "schemaVersion": "10" } }
 }
 ```
 
-- `"schemaVersion": "9"` means Flyway applied every migration in `backend/db/migration`, V1 to V9.
+- `"schemaVersion": "10"` means Flyway applied every migration in `backend/db/migration`, V1 to V10.
 - `"status": "degraded"` with HTTP 503 means the backend can't reach the
   database. The `error` field says why: usually Docker isn't running, or
   `backend/.env.local` is missing.

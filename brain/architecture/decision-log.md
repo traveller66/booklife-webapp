@@ -595,3 +595,47 @@ kind `page`; a table would split one thing in two); counting thumbnail
 requests against the same rate limit (a first visit to a full gallery
 would lock the writer out for a minute); deleting the placeholder page
 (adding a tool in `site.ts` should still give it a page).
+
+## 2026-10-05 · Sign-in: email and password kept by BookLife, family by invite
+
+Rick wants "a few family members" to work on their own stuff. Email and
+password are kept by BookLife itself: passwords hashed with Node's own
+scrypt (N 2^15, r 8, p 1: 32 MiB, affordable one at a time on Render's free
+512 MB; the cost travels in each hash, so it can rise later), sessions as
+random 256-bit tokens in an `HttpOnly`, `SameSite=Lax`, `Path=/api` cookie
+for thirty days (`Secure` in production, not on http://localhost), only
+their SHA-256 stored. The first person to register claims the seeded writer
+and the work in it, and is the owner; after that, joining takes an invite
+link the owner makes and sends by hand (used once, within a week), and a
+forgotten password is a reset link from the owner, which also signs that
+person out everywhere. No email is ever sent. Every route calls
+`authenticate()` before reading a body, so a stranger's request costs one
+indexed lookup at most and a 10 MB upload is never read. The proxy allows
+ten sign-in attempts a minute per address, gives each signed-in person an
+allowance of their own and a household (one address) five people's worth.
+The owner can, by making a reset link, take over a family member's
+account; that is inherent in "the owner looks after the family", and the
+reset signs the person out, so they would notice. **Rejected:** sign-in
+through Google or another provider (nothing leaves the site, and it would
+need an outside account); open registration (anyone who found the site
+could fill the free 0.5 GB); closed after the owner (the family could not
+join); reset by email (an outside service, and money past a free tier);
+JWTs (a session that cannot be ended from the server); bcrypt or argon2
+packages (a dependency where Node has scrypt); passkeys now (later, beside
+passwords).
+
+## 2026-10-05 · The website asks who is signed in once, and lets pages find out the rest
+
+The account provider asks `GET /api/auth/session` once a visit. Pages that
+hold a person's work sit inside `RequireSignIn`, which waits for nothing:
+the page renders and its own requests find out, and any 401 outside
+sign-in's routes makes the API door send `booklife:signed-out`, so the
+guard sends the writer to Sign In and back afterwards (`nextPath` takes
+only this site's own pages). With no backend at all nothing is guarded and
+the pages say the workshop is out of reach, as before. Invite and reset
+codes ride after a '#' in their links and are only ever sent in a POST
+body. Signing out goes home first, committed at once (`flushSync`), and
+only then forgets the account. **Rejected:** a spinner over every page
+until the session is known (every page and every page test would wait on
+it); the code in the query string (it would reach Vercel's and Render's
+logs); a "remember me" box (thirty days is the one answer).

@@ -75,5 +75,5 @@ cards; an upload always sends its kind.
    read (`private`, `sandbox`), deleted; `/art` in the browser pane with
    the preview drawing under the real CSP; and the live script's name
    compared with the local build's, in case Vercel skips the push again.
-2. After that, the parked sign-in (go-live summary, 2026-10-04) is the
-   next large step; every tool in the workshop is now built.
+2. Sign-in was built later the same session (step 23, not live): see
+   `2026-10-05-phase-3-sign-in-23.md`, which holds the combined next steps.

@@ -2329,3 +2329,122 @@ flowchart LR
   the drop event in jsdom).
 - An animated GIF keeps only its first frame (by design; not tried in a
   browser).
+
+## Step 23 · Sign-in, for the owner and a few family members
+
+Rick asked for sign-in so that "a few family members can work on their own
+stuff". The plan parked on 2026-10-04 was brought up to date and changed in
+one place: registration is by invite from the owner, not open and not
+closed. Rick said "go ahead". Art Grab's going live (V9) was set aside for
+a later session at his word, so V9 and V10 both wait for Neon.
+
+**How it works:** the first person to register claims the seeded writer
+(and the work already in it) and becomes the owner. The owner makes invite
+links on the Family page and sends them by hand; each works once, for a
+week. A forgotten password is a reset link from the owner. Nobody sees
+anyone else's work: every table has carried `account_id` since V1, so this
+step only decides whose request it is.
+
+### 23a · Migration V10, the auth and family features, every route
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V10__sign_in.sql` | `accounts.email` (trimmed, lowercased, shaped like one, `accounts_email_key`), `password_hash` (scrypt in BookLife's shape), both or neither, `is_owner` (one at most, `accounts_one_owner_idx`; only with an email), `last_signed_in_at`. `sessions`: a token's SHA-256 only, unique, thirty days. `invites`: join, or reset for one account (`invites_for_check`), a note, a code's SHA-256 only, a week, used once |
+| `backend/src/server/features/auth/*` | `auth.secrets.ts` (random 32-byte tokens, SHA-256, Node's scrypt at N 2^15 r 8 p 1, costs bounded when checking, a dummy hash for unknown emails), schemas (passwords 10 to 200), repository (the claim, joining and a reset each one statement), service (register, sign in and out, reset, a link's purpose, whose session) |
+| `backend/src/server/features/family/*` | the owner check; members, waiting links, a new join or reset link (its code answered once), cancelling, `pg_database_size` against Neon's 0.5 GB |
+| `backend/src/server/auth/current-account.ts`, `local-account.ts`, `session-rules.ts` | `authenticate(request)`: the account the session cookie belongs to, or 401 (and the stale cookie cleared) before anything is read; the seeded writer's id; how long sessions and links last |
+| `backend/src/server/http/session-cookie.ts`, `feature-errors.ts` | the cookie (`HttpOnly`, `SameSite=Lax`, `Path=/api`, thirty days, `Secure` in production); 401 for `unauthenticated`, 403 for `forbidden` |
+| `backend/src/app/api/auth/*`, `family/*` | `GET /api/auth/session`; `POST /api/auth/register`, `login`, `logout`, `reset`, `invite`; `GET /api/family`, `POST /api/family/invites`, `DELETE /api/family/invites/:id` |
+| every other `backend/src/app/api/**/route.ts` (29 files, 57 handlers) | `authenticate()` first, then the guards, then the service with `signedIn.accountId` |
+| `backend/src/proxy.ts` | three limits: sign-in attempts ten a minute per address; each signed-in person their own allowance; a household (one address) five people's worth |
+| `backend/src/test/setup.ts`, `app/api/signed-out.test.ts` | route tests signed in as the seeded writer by default; a sweep that finds every route file and calls every method with no session and with forged ones: 401, no body read, at most the one session lookup |
+
+### Whose request it is
+
+```mermaid
+flowchart LR
+  browser["browser\ncookie booklife_session (HttpOnly, Lax, /api)"] -- "/api/…" --> proxy["proxy.ts\nsign-in: 10/min per address\nperson: own bucket · household: ×5"]
+  proxy --> route["route.ts\nauthenticate(request)"]
+  route -- "SHA-256(token)" --> sessions[("sessions\ntoken_hash · expires_at")]
+  sessions -- "account_id" --> route
+  route -- "401 before any body is read" --> browser
+  route -- "signedIn.accountId" --> service["service → repository\n(unchanged since V1: account first)"]
+  owner["owner on /family"] -- "POST /api/family/invites" --> invites[("invites\ncode_hash · purpose · 7 days")]
+  invites -. "link sent by hand: /join#code" .-> join["/join → POST /api/auth/register {code}"]
+  join -- "one statement: spend invite + make account" --> accounts[("accounts\nemail · scrypt hash · is_owner")]
+```
+
+### 23b · The website
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/lib/auth.ts` | the sign-in and family calls; pure: `inviteLink` (the code after a '#'), `codeFromHash`, `passwordProblem`, `nextPath` (only this site's own pages, never a sign-in page), `megabytes` |
+| `frontend/src/lib/api.ts`, `lib/account.ts` | 401 is `signed_out`, and any 401 outside `/api/auth/` sends `booklife:signed-out`; the account has `email` and `isOwner` |
+| `frontend/src/components/AccountProvider.tsx`, `account-context.ts`, `RequireSignIn.tsx` | the session (`loading`, `signed-in`, `signed-out`, `unreachable`) from `GET /api/auth/session`; the time zone per account; the guard around every page with a person's work (it waits for nothing: the page's own requests find out) |
+| `frontend/src/pages/SignInPage.tsx`, `JoinPage.tsx`, `ResetPage.tsx`, `FamilyPage.tsx`, `AuthPage.module.css`, `FamilyPage.module.css` | Sign In (or Make This Workshop Yours), Join, Choose a New Password, a spent link's page, and the owner's Family page (members with a reset link each, Invite Someone, The Link to Send with Copy, Links Waiting with Cancel, Room Left as a `<meter>`) |
+| `frontend/src/components/AppShell.tsx` | Sign in in Jot's place when signed out; Sign out and, for the owner, Family in the header and the menu sheet; signing out goes home first with `flushSync`, then forgets the account |
+| `frontend/src/router.tsx` | `sign-in`, `join`, `reset` open; every tool's pages and `family` inside `RequireSignIn` |
+| `frontend/src/content/site.ts`, `content/headings.test.ts` | every word in `auth`; the headings test now also holds every key ending in `Heading` |
+| `frontend/src/test/fake-api.ts` | a session flag (signed in by default), 401 for all but sign-in's routes without one, the auth and family routes |
+| `frontend/e2e/auth.spec.ts`, `helpers.ts` | five journeys; `answerAccount` answers the session too, signed in |
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| One person reading, changing or deleting another's work | every route takes the account from the session; every query already names it | the HTTP walkthrough (404 both ways), the repositories against Postgres |
+| A request with no session, a forged one, an expired one | `authenticate()` first, 401, nothing read; a stale cookie cleared | `signed-out.test.ts` (every route, every method), `current-account.test.ts` |
+| A stolen database copy signing anyone in | only SHA-256s of tokens and codes; scrypt for passwords | the schema test (hash shapes), `auth.secrets.test.ts` |
+| Guessing passwords or invite codes | ten attempts a minute per address; 256-bit tokens; codes used once, for a week | `proxy.test.ts`; the walkthrough (429 after ten) |
+| Telling a wrong email from a wrong password | the same words and a dummy hash for unknown emails | `auth.service.test.ts`, the walkthrough |
+| A stranger registering | without a code, only the very first registration (the claim); a second is refused | the schema test (one owner), the repository against Postgres, the walkthrough |
+| Another site signing someone in or out, or writing with their cookie | `SameSite=Lax`; the origin guards on every write and on logout | the route tests (403), the walkthrough (cross-site write 403) |
+| A script reading the session | `HttpOnly`; the token never in a response body | `session-cookie.test.ts`, `auth-routes.test.ts` |
+| An invite code in a server's logs | the code rides after '#' and is only ever in a POST body | `auth.test.ts`, the join journey (no request address holds it) |
+| A family member making links | every family method checks the owner first (403) | `family.service.test.ts`, the walkthrough |
+| A huge password costing the server | 200 characters at most; scrypt costs bounded when checking a stored hash | `auth.schemas.test.ts`, `auth.secrets.test.ts` |
+| Sending the writer elsewhere after signing in | `nextPath()` takes only this site's own paths | `auth.test.ts`, `SignInPage.test.tsx` |
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: 1077 tests (107
+  files); statements 99.95 %, branches 99.4 %, functions and lines 100 %.
+  The V10 schema block and 10 auth and family repository tests against
+  the Docker Postgres 17 (each setting any local owner aside inside its
+  rolled-back transaction).
+- A walkthrough over HTTP on a production build against a throwaway
+  database (made, migrated, dropped after): signed out 401; the claim
+  (201, cookie `Secure; HttpOnly; SameSite=lax; Path=/api`, 30 days, the
+  token not in the body); a second claim refused; an invite made, looked
+  up, used to join, refused when used again; Rick and Mum each 404 on the
+  other's story (read, rename, delete); Mum 403 on the Family page and on
+  making links; the same words for a wrong password and an unknown email;
+  a reset link ending Mum's old session, the old password refused, the
+  new one working; sign out then 401; a cross-site write with a session
+  403; password guesses 429. The first try reached a stale `next start`
+  from step 18 still on the port, on the local database; it made two
+  reads and its one write (a register) found no route, so nothing changed.
+- Frontend `npm run check`: 740 tests (74 files), statements 98.1 %,
+  branches 92.7 %, functions 97.7 %, lines 99.1 %.
+- `npm run e2e`: 88 passed, 2 skipped by design, the five new journeys
+  five times in a row once signing out was fixed (it had sent the writer
+  to Sign In from a guarded page, on the phone two runs in three: the
+  move home ran in a React transition, after the guard saw "signed out").
+
+**Not verified**
+
+- The website against the real backend in a browser: the pane check was
+  set up (a production backend and a site forwarding to it, on a second
+  throwaway database) and stopped at Rick's word to save the session;
+  the cookie through Vite's proxy and the Family page with real data were
+  seen only through tests and the HTTP walkthrough.
+- Anything live: V9 and V10 are not on Neon, `main` is not merged, and the
+  cookie through Vercel's rewrite to Render is untried.
+- The local workshop is unclaimed: Rick's first registration at
+  `/sign-in` claims it (and his stories).
+- Firefox and Safari (the `Secure` cookie on http://localhost only matters
+  in development, where it is not set).

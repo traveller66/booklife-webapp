@@ -223,5 +223,5 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
 ```
 
 For Neon, use the **pooled** connection string for the app. The backend's
-health check will show `"schemaVersion": "9"` (or higher) once it's
+health check will show `"schemaVersion": "10"` (or higher) once it's
 connected.
