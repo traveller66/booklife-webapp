@@ -137,7 +137,7 @@ unlocks:
       rewrite of `/api/*` to the backend address. Done 2026-10-04 in
       `frontend/vercel.json`, with the "out of reach" notice retrying once
       by itself while Render wakes.
-- [ ] **21. Check it end to end.** The live site's `/api/health` returns
+- [x] **21. Check it end to end.** Done 2026-10-04 (see build log, step 20). The live site's `/api/health` returns
       `"ok"` with the expected `schemaVersion`, and a story saved on the
       live site is in Neon.
 
