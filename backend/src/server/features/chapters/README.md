@@ -24,5 +24,5 @@ to the end; a title may be empty, in which case the editor shows the number.
 Positions need not be contiguous: a deleted chapter leaves a gap, and every
 reader orders by position then id.
 
-**Status:** phase 2, step 14a. The account is always the seeded local writer
-(`src/server/auth/current-account.ts`) until sign-in in phase 3.
+**Status:** phase 2, step 14a. The account is whoever signed in
+(`src/server/auth/current-account.ts`, step 23).

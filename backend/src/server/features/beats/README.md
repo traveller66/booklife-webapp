@@ -23,5 +23,5 @@ The rules are the database's (migration V5): one row per story and beat
 row, when the scene goes. A beat with no row is simply one the writer has
 not written about yet; the sheet shows all fifteen regardless.
 
-**Status:** phase 2, step 14c. The account is always the seeded local writer
-(`src/server/auth/current-account.ts`) until sign-in in phase 3.
+**Status:** phase 2, step 14c. The account is whoever signed in
+(`src/server/auth/current-account.ts`, step 23).

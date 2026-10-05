@@ -3,6 +3,8 @@ import { titleCase } from '../lib/text';
 import { acts, beats } from './beats';
 import {
   about,
+  art,
+  auth,
   characters,
   editor,
   goals,
@@ -23,14 +25,14 @@ import {
  * new heading that breaks it fails this test rather than the eye.
  */
 
-/** Every string under `heading`, `headline`, `eyebrow`, `name` or `back` keys, however deep. */
+/** Every string under `heading`, `headline`, `eyebrow`, `name` or `back` keys, or any key ending in `Heading`, however deep. */
 function headingsIn(value: unknown, path = ''): Array<[string, string]> {
   if (typeof value !== 'object' || value === null) return [];
   return Object.entries(value).flatMap(([key, child]) => {
     const here = path ? `${path}.${key}` : key;
     if (
       typeof child === 'string' &&
-      /^(heading|headline|eyebrow|name|back|toolsHeading|journeyHeading|roadmapHeading)$/.test(key)
+      (/^(heading|headline|eyebrow|name|back)$/.test(key) || /Heading$/.test(key))
     )
       return [[here, child]];
     return headingsIn(child, here);
@@ -39,7 +41,19 @@ function headingsIn(value: unknown, path = ''): Array<[string, string]> {
 
 describe('every title and heading is in title case', () => {
   const found = [
-    ...headingsIn({ stories, characters, relationships, editor, home, about, worlds, goals, notebook }),
+    ...headingsIn({
+      stories,
+      characters,
+      relationships,
+      editor,
+      home,
+      about,
+      worlds,
+      goals,
+      notebook,
+      art,
+      auth,
+    }),
     ...headingsIn({ tools, roadmap, acts }),
     ...beats.map((beat): [string, string] => [`beats.${beat.key}.name`, beat.name]),
     ...home.journey.map((step, i): [string, string] => [`home.journey[${i}].title`, step.title]),
@@ -56,6 +70,8 @@ describe('every title and heading is in title case', () => {
     expect(found.map(([path]) => path)).toContain('worlds.entries.heading');
     expect(found.map(([path]) => path)).toContain('goals.chart.heading');
     expect(found.map(([path]) => path)).toContain('notebook.jot.heading');
+    expect(found.map(([path]) => path)).toContain('art.book.heading');
+    expect(found.map(([path]) => path)).toContain('auth.family.waitingHeading');
   });
 
   it.each(found)('%s', (_path, text) => {

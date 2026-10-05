@@ -4,8 +4,8 @@ import { z } from 'zod';
  * Every input the accounts feature accepts. The limits mirror the CHECKs on
  * `accounts` in V1__init.sql (the name) and V7__writing_days.sql (the time
  * zone). Objects are strict: an unknown key is an error, never silently
- * dropped. Phase 2 has one account (the seeded local writer); sign-in later
- * adds accounts, not fields here.
+ * dropped. Since step 23 the account is whoever signed in; the email and
+ * password are changed through sign-in's own routes, not here.
  */
 
 export const DISPLAY_NAME_MAX = 80;

@@ -16,6 +16,18 @@ describe('respondToError', () => {
     expect(await response.json()).toEqual({ error: 'No such story.' });
   });
 
+  it('maps unauthenticated to 401 and forbidden to 403, with the message and no issues', async () => {
+    const signedOut = respondToError(
+      new FeatureError('unauthenticated', 'Sign in to use the workshop.'),
+      'x',
+    );
+    expect(signedOut.status).toBe(401);
+    expect(await signedOut.json()).toEqual({ error: 'Sign in to use the workshop.' });
+    const notYours = respondToError(new FeatureError('forbidden', 'Only the owner.'), 'x');
+    expect(notYours.status).toBe(403);
+    expect(await notYours.json()).toEqual({ error: 'Only the owner.' });
+  });
+
   it('maps invalid and world_not_found to 400 with the issues', async () => {
     const issues = [{ path: 'title', message: 'A story needs a title.' }];
     const invalid = respondToError(new StoryError('invalid', 'Cannot save.', issues), 'fallback');

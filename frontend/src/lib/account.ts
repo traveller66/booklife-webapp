@@ -4,8 +4,8 @@ import { titleCase } from './text';
 /**
  * The current account, as functions: who the workshop belongs to, the
  * name the shelf is called by, and the time zone the writer's days are
- * counted in. Phase 2 has one account (the seeded local
- * writer); sign-in later changes which account this is, not these calls.
+ * counted in. The account is whoever signed in (step 23); these calls
+ * change only their own account.
  */
 
 export interface Account {
@@ -13,6 +13,10 @@ export interface Account {
   displayName: string;
   /** Where the writer's days begin and end ('Europe/London'); 'UTC' until the browser has said. */
   timeZone: string;
+  /** What they sign in with; null only for the seeded writer before anyone claims it. */
+  email: string | null;
+  /** The one who claimed the workshop, and invites the family. */
+  isOwner: boolean;
   createdAt: string;
   updatedAt: string;
 }

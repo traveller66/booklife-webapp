@@ -2214,3 +2214,237 @@ build's, then push again or redeploy from the Vercel dashboard.
   story page; the journeys use the About page).
 - A notebook with thousands of notes: the list stops at 200 and the search
   uses the index, but neither was timed.
+
+## Step 18 · Art Grab
+
+The last tool in the workshop. The plan (18a the database and the API, 18b
+the pages, 18c notes and live) was presented with one decision for Rick:
+where the picture files live. Cloudflare R2 asks for a card before it can
+be switched on; Backblaze B2 needs a new account and a secret; Postgres
+needs neither. Rick said "no go ahead" (no, he would not do any of it
+himself; go ahead), taken as option A: pictures in Postgres, on Neon when
+live. See the decision log and `../references/free-tier-limits.md`.
+
+### 18a · Migration V9, sharp, and the API
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V9__art.sql` | `art_assets` settled before its first row: `mime_type` only PNG, JPEG, WebP or GIF (`art_assets_mime_type_check`, never SVG); width and height required, at most 20 000 each; `character_id` held to the picture's story and account (`art_assets_character_fkey`, `SET NULL (character_id)`) and only with a story (`art_assets_character_needs_story`); `page_position` for a picture-book page, set by the trigger `art_assets_place_page` (a new page at the end of its book after locking the story's row; none for anything else), held by `art_assets_page_check` and the deferred `art_assets_story_page_key`. `art_files`: the kept image (to 25 MB) and its thumbnail (to 1 MB), keyed by the picture, deleted with it (`art_files_asset_fkey`). Two V1 keys renamed: `art_assets_story_fkey`, `world_entries_art_fkey` |
+| `backend/package.json` | `sharp` (Apache-2.0, libvips LGPL), already the image tool's |
+| `backend/src/server/features/art/*` | `art.images.ts` (the first bytes must say PNG, JPEG, WebP or GIF and sharp must agree; the header read without a pixel limit and refused over 40 megapixels with its own message; turned upright, shrunk to 2000 px, written as WebP 85, which drops EXIF and GPS; a 400 px WebP thumbnail; SHA-256 of what is kept; sharp's cache off, one picture at a time), schemas (the upload's text fields, a change, the list's filters, the page order, `titleFromFileName`), errors, repository (the picture and its file in one statement; the world entries that show it as JSON; moving to another story lets go of the character unless one is named; three refusals translated by name), service, README |
+| `backend/src/app/api/art/…`, `stories/[id]/pages/order` | `GET/POST /api/art`, `GET/PATCH/DELETE /api/art/:id`, `GET /api/art/:id/image` and `/thumbnail`, `PUT /api/stories/:id/pages/order` |
+| `backend/src/server/http/guards.ts`, `write-guards.ts` | `MAX_UPLOAD_BYTES` (10 MB), `isFormRequest`, `declaredLength`, `readCapped` (counts what arrives and stops at the first byte over); `guardUpload`: 403, 415, 411, 413 by what is declared and by what arrives, then the form parsed with one file named `file` and each field once (400 otherwise) |
+| `backend/src/server/http/responses.ts`, `security-headers.ts`, `proxy.ts` | `picture()`: every security header, the CSP with `sandbox` added, `Cache-Control: private, max-age=31536000, immutable`. The proxy's headers win over the route's, so for a picture read it leaves `Cache-Control` and the CSP to the route; picture reads spend from a rate-limit bucket of their own |
+| `backend/src/server/features/world-entries/*` | `artAssetId` on an entry, set and cleared by a change; another account's picture refused as `art_not_found` |
+| `backend/src/server/db/schema.integration.test.ts` | version 9, fourteen tables; a V9 block, with a two-connection race for two pages added to one book at once; `art_files` named as the one table without an id or timestamps of its own |
+
+### Where a picture goes
+
+```mermaid
+flowchart LR
+  form["/art · Add a Picture\nchosen or dropped\nfileProblem() first\nblob: preview"] -- "POST /api/art\nmultipart, 10 MB" --> guard["guardUpload\n403 · 415 · 411 · 413 · 400"]
+  guard --> images["art.images.ts\nfirst bytes = sharp's format\n≤ 40 MP · upright · ≤ 2000 px WebP\nthumbnail 400 px · SHA-256"]
+  images --> one["one INSERT … WITH"]
+  one --> assets[("art_assets\nkind · title · alt\nstory · character\npage_position (trigger)")]
+  one --> files[("art_files\nimage · thumbnail\nCASCADE")]
+  card["gallery card, strip, book page"] -- "GET /api/art/:id/thumbnail\nown rate bucket" --> files
+  full["/art/:id, an entry's picture"] -- "GET /api/art/:id/image" --> files
+  files -- "private, a year, immutable\nCSP … sandbox · nosniff" --> card
+  entry[("world_entries.art_asset_id\nSET NULL")] --> assets
+```
+
+### 18b · Art Grab in the browser
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/lib/api.ts` | `api(path, { form })`: a `FormData` body, its type and boundary left to the browser; 411 and 413 read as `invalid` |
+| `frontend/src/lib/art.ts` | the API functions (an upload leaves empty fields out, and a character without a story); `pictureSrc`; pure: `fileProblem`, `formatBytes`, `titleFromFileName`, `fitInside`, `altOf`, `stripOrder`, the edit form's draft and diff (the character goes with the story) |
+| `frontend/src/content/site.ts` | Art Grab live, its features rewritten to what exists; `artKinds`; every word in `art`; Worldbuilding's map line |
+| `frontend/src/pages/ArtPage.tsx` | `/art`: Add a Picture (file field and drop zone, preview, title, description, kind, story, the story's cast), kind chips and "Show pictures for" in the address, the gallery, The Picture Book when a story is chosen; `?story=` and `?character=` fill in the form |
+| `frontend/src/pages/PicturePage.tsx` | `/art/:id`: the picture whole with its size and file size, the fields (only what changed sent; a put-away story kept as a choice), Where It Appears (story, character, world entries), delete after asking |
+| `frontend/src/components/PictureCard.tsx`, `PicturesStrip.tsx`, `PictureBook.tsx`, `EntryPictureSection.tsx` | a gallery card (thumbnail lazy, its space kept, the description as its alt or none beside its title); Pictures for This Story and a character's Pictures (eight at most, covers first, the name the strip is about left off); the book's pages with arrows (shown at once, put back if refused); a world entry's picture, maps first in the choice |
+| `frontend/src/pages/editor/OverviewView.tsx`, `CharacterPage.tsx`, `EntryPage.tsx`, `router.tsx` | the strips and the entry's picture wired in; `art` and `art/:id` ahead of the placeholder |
+| `frontend/vercel.json`, `src/test/security.test.ts` | `img-src 'self' data: blob:` for the preview |
+| `frontend/src/test/fake-api.ts` | `makePicture()`, the art routes (an upload read from the form), the page order, an entry's picture |
+| `frontend/src/pages/ToolPage.test.tsx` | no tool is unbuilt now: the placeholder is tested with a made-up Sketchbook mocked into the content |
+| `frontend/e2e/art.spec.ts`, `helpers.ts` and five older specs | two journeys; `answerArt()` for the journeys that open pages which now ask for pictures |
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A script dressed as a picture (SVG, HTML named `.png`, a GIF header before a script, a PNG signature before a JPEG) | the first bytes and sharp must agree on PNG, JPEG, WebP or GIF; the bytes kept are sharp's WebP, never what was sent; V9 refuses any other type; served with `nosniff`, `Content-Disposition: inline` and a CSP of `default-src 'none'` plus `sandbox` | `art.images.test.ts`, the schema test, the image route test |
+| A decompression bomb or a huge file | 40 megapixels judged from the header before decoding, sharp's own limit on the decode; 10 MB by Content-Length and by the bytes that arrive, the read stopped at the first byte over | `art.images.test.ts` (a header claiming 100 000 × 100 000), `guards.test.ts` (an endless stream), `write-guards.test.ts` (a body lying about its length) |
+| Where and when a photo was taken, leaked | re-encoding drops EXIF and GPS | `art.images.test.ts` (a JPEG with GPS in, none out); the scripted run |
+| A form that is not one: no length, two files, a field twice, an unknown field, a `__proto__` field | `guardUpload` and the strict schema | `write-guards.test.ts`, `art.schemas.test.ts` |
+| A picture kept by Vercel's CDN, which caches what it proxies (projects made after April 2026) | `Cache-Control: private` on the bytes; `no-store` on every JSON answer and every error | the route tests; a production build's headers |
+| Thumbnails using up the rate limit | picture reads spend from their own bucket | `proxy.test.ts` |
+| Another account's picture, story or character read, served, linked or reordered | every query names the account; the story, character, file and entry keys are composite | the repository and world-entries tests against Postgres |
+| SQL injection in a title, a description, a filter or a file name | parameters only; ids UUIDs first; `sql-hygiene.test.ts` | seven hostile strings stored and read back |
+| A cross-site upload, change or delete | `guardUpload`, `guardWrite`, `refuseStranger` | the route tests and the scripted run (403) |
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: 945 tests (96 files);
+  statements 99.9 %, branches 99.4 %, functions and lines 100 %. Against
+  the Docker Postgres 17: the schema test at version 9 with the V9 block
+  and its race, 11 art repository tests, the world entries' picture.
+- V9 applied locally (`docker compose run --rm flyway migrate`). A script
+  through the local API, on `next dev` and again on a production build
+  (`next build`, `next start` on 8458): a 3000 × 1500 JPEG with GPS kept as
+  a 2000 × 1000 WebP with no EXIF and a 400 × 200 thumbnail; the picture's
+  `Cache-Control` and CSP as the route sets them (the first run showed the
+  proxy overwriting them, which is how that was found); three pages
+  numbered 1 to 3 and reordered; a missing page refused; SVG, HTML named
+  `.png`, a truncated JPEG, an unknown field, a stranger's story, 11 MB, a
+  cross-site delete and a JSON post all refused; nothing left after.
+- Frontend `npm run check`: 674 tests (68 files), statements 97.9 %,
+  branches 92.3 %, functions 97.6 %, lines 99.0 %; three full runs in a row
+  without a failure once the page tests waited for the new requests.
+- `npm run e2e`: 78 passed, 2 skipped by design: on a phone and a desktop,
+  a picture chosen (a text file refused first), previewed, added, its
+  thumbnail drawn, axe with real colour contrast, opened, renamed, deleted;
+  a story's picture book reordered.
+- In the browser pane against the local servers, with sharp's real output:
+  the gallery (six pictures, square frames, a 1600 × 2400 cover kept at
+  1333 × 2000), a page moved in the book, a picture's page, the strip on a
+  story's overview and on a character's profile, a world entry's map; no
+  console errors. The test story, character, world and pictures deleted
+  after (no pictures or files left).
+
+**Not verified**
+
+- CI, and anything live yet: V9 is not on Neon and `main` is not merged
+  (18c, on Rick's words).
+- Whether Vercel's rewrite takes a 10 MB upload: its limits page names a
+  120-second proxy timeout and no body limit for external rewrites. To be
+  tried live.
+- sharp's speed and memory on Render's free instance (0.1 CPU, 512 MB): a
+  large upload may take several seconds there.
+- Firefox, Safari, a real phone; dragging a file in a real browser (only
+  the drop event in jsdom).
+- An animated GIF keeps only its first frame (by design; not tried in a
+  browser).
+
+## Step 23 · Sign-in, for the owner and a few family members
+
+Rick asked for sign-in so that "a few family members can work on their own
+stuff". The plan parked on 2026-10-04 was brought up to date and changed in
+one place: registration is by invite from the owner, not open and not
+closed. Rick said "go ahead". Art Grab's going live (V9) was set aside for
+a later session at his word, so V9 and V10 both wait for Neon.
+
+**How it works:** the first person to register claims the seeded writer
+(and the work already in it) and becomes the owner. The owner makes invite
+links on the Family page and sends them by hand; each works once, for a
+week. A forgotten password is a reset link from the owner. Nobody sees
+anyone else's work: every table has carried `account_id` since V1, so this
+step only decides whose request it is.
+
+### 23a · Migration V10, the auth and family features, every route
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V10__sign_in.sql` | `accounts.email` (trimmed, lowercased, shaped like one, `accounts_email_key`), `password_hash` (scrypt in BookLife's shape), both or neither, `is_owner` (one at most, `accounts_one_owner_idx`; only with an email), `last_signed_in_at`. `sessions`: a token's SHA-256 only, unique, thirty days. `invites`: join, or reset for one account (`invites_for_check`), a note, a code's SHA-256 only, a week, used once |
+| `backend/src/server/features/auth/*` | `auth.secrets.ts` (random 32-byte tokens, SHA-256, Node's scrypt at N 2^15 r 8 p 1, costs bounded when checking, a dummy hash for unknown emails), schemas (passwords 10 to 200), repository (the claim, joining and a reset each one statement), service (register, sign in and out, reset, a link's purpose, whose session) |
+| `backend/src/server/features/family/*` | the owner check; members, waiting links, a new join or reset link (its code answered once), cancelling, `pg_database_size` against Neon's 0.5 GB |
+| `backend/src/server/auth/current-account.ts`, `local-account.ts`, `session-rules.ts` | `authenticate(request)`: the account the session cookie belongs to, or 401 (and the stale cookie cleared) before anything is read; the seeded writer's id; how long sessions and links last |
+| `backend/src/server/http/session-cookie.ts`, `feature-errors.ts` | the cookie (`HttpOnly`, `SameSite=Lax`, `Path=/api`, thirty days, `Secure` in production); 401 for `unauthenticated`, 403 for `forbidden` |
+| `backend/src/app/api/auth/*`, `family/*` | `GET /api/auth/session`; `POST /api/auth/register`, `login`, `logout`, `reset`, `invite`; `GET /api/family`, `POST /api/family/invites`, `DELETE /api/family/invites/:id` |
+| every other `backend/src/app/api/**/route.ts` (29 files, 57 handlers) | `authenticate()` first, then the guards, then the service with `signedIn.accountId` |
+| `backend/src/proxy.ts` | three limits: sign-in attempts ten a minute per address; each signed-in person their own allowance; a household (one address) five people's worth |
+| `backend/src/test/setup.ts`, `app/api/signed-out.test.ts` | route tests signed in as the seeded writer by default; a sweep that finds every route file and calls every method with no session and with forged ones: 401, no body read, at most the one session lookup |
+
+### Whose request it is
+
+```mermaid
+flowchart LR
+  browser["browser\ncookie booklife_session (HttpOnly, Lax, /api)"] -- "/api/…" --> proxy["proxy.ts\nsign-in: 10/min per address\nperson: own bucket · household: ×5"]
+  proxy --> route["route.ts\nauthenticate(request)"]
+  route -- "SHA-256(token)" --> sessions[("sessions\ntoken_hash · expires_at")]
+  sessions -- "account_id" --> route
+  route -- "401 before any body is read" --> browser
+  route -- "signedIn.accountId" --> service["service → repository\n(unchanged since V1: account first)"]
+  owner["owner on /family"] -- "POST /api/family/invites" --> invites[("invites\ncode_hash · purpose · 7 days")]
+  invites -. "link sent by hand: /join#code" .-> join["/join → POST /api/auth/register {code}"]
+  join -- "one statement: spend invite + make account" --> accounts[("accounts\nemail · scrypt hash · is_owner")]
+```
+
+### 23b · The website
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/lib/auth.ts` | the sign-in and family calls; pure: `inviteLink` (the code after a '#'), `codeFromHash`, `passwordProblem`, `nextPath` (only this site's own pages, never a sign-in page), `megabytes` |
+| `frontend/src/lib/api.ts`, `lib/account.ts` | 401 is `signed_out`, and any 401 outside `/api/auth/` sends `booklife:signed-out`; the account has `email` and `isOwner` |
+| `frontend/src/components/AccountProvider.tsx`, `account-context.ts`, `RequireSignIn.tsx` | the session (`loading`, `signed-in`, `signed-out`, `unreachable`) from `GET /api/auth/session`; the time zone per account; the guard around every page with a person's work (it waits for nothing: the page's own requests find out) |
+| `frontend/src/pages/SignInPage.tsx`, `JoinPage.tsx`, `ResetPage.tsx`, `FamilyPage.tsx`, `AuthPage.module.css`, `FamilyPage.module.css` | Sign In (or Make This Workshop Yours), Join, Choose a New Password, a spent link's page, and the owner's Family page (members with a reset link each, Invite Someone, The Link to Send with Copy, Links Waiting with Cancel, Room Left as a `<meter>`) |
+| `frontend/src/components/AppShell.tsx` | Sign in in Jot's place when signed out; Sign out and, for the owner, Family in the header and the menu sheet; signing out goes home first with `flushSync`, then forgets the account |
+| `frontend/src/router.tsx` | `sign-in`, `join`, `reset` open; every tool's pages and `family` inside `RequireSignIn` |
+| `frontend/src/content/site.ts`, `content/headings.test.ts` | every word in `auth`; the headings test now also holds every key ending in `Heading` |
+| `frontend/src/test/fake-api.ts` | a session flag (signed in by default), 401 for all but sign-in's routes without one, the auth and family routes |
+| `frontend/e2e/auth.spec.ts`, `helpers.ts` | five journeys; `answerAccount` answers the session too, signed in |
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| One person reading, changing or deleting another's work | every route takes the account from the session; every query already names it | the HTTP walkthrough (404 both ways), the repositories against Postgres |
+| A request with no session, a forged one, an expired one | `authenticate()` first, 401, nothing read; a stale cookie cleared | `signed-out.test.ts` (every route, every method), `current-account.test.ts` |
+| A stolen database copy signing anyone in | only SHA-256s of tokens and codes; scrypt for passwords | the schema test (hash shapes), `auth.secrets.test.ts` |
+| Guessing passwords or invite codes | ten attempts a minute per address; 256-bit tokens; codes used once, for a week | `proxy.test.ts`; the walkthrough (429 after ten) |
+| Telling a wrong email from a wrong password | the same words and a dummy hash for unknown emails | `auth.service.test.ts`, the walkthrough |
+| A stranger registering | without a code, only the very first registration (the claim); a second is refused | the schema test (one owner), the repository against Postgres, the walkthrough |
+| Another site signing someone in or out, or writing with their cookie | `SameSite=Lax`; the origin guards on every write and on logout | the route tests (403), the walkthrough (cross-site write 403) |
+| A script reading the session | `HttpOnly`; the token never in a response body | `session-cookie.test.ts`, `auth-routes.test.ts` |
+| An invite code in a server's logs | the code rides after '#' and is only ever in a POST body | `auth.test.ts`, the join journey (no request address holds it) |
+| A family member making links | every family method checks the owner first (403) | `family.service.test.ts`, the walkthrough |
+| A huge password costing the server | 200 characters at most; scrypt costs bounded when checking a stored hash | `auth.schemas.test.ts`, `auth.secrets.test.ts` |
+| Sending the writer elsewhere after signing in | `nextPath()` takes only this site's own paths | `auth.test.ts`, `SignInPage.test.tsx` |
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: 1077 tests (107
+  files); statements 99.95 %, branches 99.4 %, functions and lines 100 %.
+  The V10 schema block and 10 auth and family repository tests against
+  the Docker Postgres 17 (each setting any local owner aside inside its
+  rolled-back transaction).
+- A walkthrough over HTTP on a production build against a throwaway
+  database (made, migrated, dropped after): signed out 401; the claim
+  (201, cookie `Secure; HttpOnly; SameSite=lax; Path=/api`, 30 days, the
+  token not in the body); a second claim refused; an invite made, looked
+  up, used to join, refused when used again; Rick and Mum each 404 on the
+  other's story (read, rename, delete); Mum 403 on the Family page and on
+  making links; the same words for a wrong password and an unknown email;
+  a reset link ending Mum's old session, the old password refused, the
+  new one working; sign out then 401; a cross-site write with a session
+  403; password guesses 429. The first try reached a stale `next start`
+  from step 18 still on the port, on the local database; it made two
+  reads and its one write (a register) found no route, so nothing changed.
+- Frontend `npm run check`: 740 tests (74 files), statements 98.1 %,
+  branches 92.7 %, functions 97.7 %, lines 99.1 %.
+- `npm run e2e`: 88 passed, 2 skipped by design, the five new journeys
+  five times in a row once signing out was fixed (it had sent the writer
+  to Sign In from a guarded page, on the phone two runs in three: the
+  move home ran in a React transition, after the guard saw "signed out").
+
+**Not verified**
+
+- The website against the real backend in a browser: the pane check was
+  set up (a production backend and a site forwarding to it, on a second
+  throwaway database) and stopped at Rick's word to save the session;
+  the cookie through Vite's proxy and the Family page with real data were
+  seen only through tests and the HTTP walkthrough.
+- Anything live: V9 and V10 are not on Neon, `main` is not merged, and the
+  cookie through Vercel's rewrite to Render is untried.
+- The local workshop is unclaimed: Rick's first registration at
+  `/sign-in` claims it (and his stories).
+- Firefox and Safari (the `Secure` cookie on http://localhost only matters
+  in development, where it is not set).

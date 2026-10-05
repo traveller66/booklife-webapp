@@ -1,6 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { answerAccount, answerWorlds, expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import {
+  answerAccount,
+  answerArt,
+  answerWorlds,
+  expectClean,
+  expectNoHorizontalScroll,
+  watch,
+} from './helpers';
 
 /**
  * My Stories in a real browser, on a phone and on a desktop.
@@ -32,6 +39,7 @@ interface Story {
 async function fakeApi(page: Page, initial: Story[] = []) {
   await answerAccount(page);
   await answerWorlds(page);
+  await answerArt(page);
   let stories = [...initial];
   let n = initial.length;
   const stamp = () => new Date().toISOString();

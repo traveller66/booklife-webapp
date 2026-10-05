@@ -31,9 +31,9 @@ export function watch(page: Page): Watch {
  */
 export function expectClean(w: Watch, baseURL: string, allowConsole: RegExp[] = []) {
   const origin = new URL(baseURL).origin;
-  // Every page asks for the account (the shelf's name); a static host with no backend answers 404,
-  // which Chromium logs as a console error. That is the expected answer there, not a fault.
-  const allowed = [...allowConsole, /status of 404 .*\/api\/account/];
+  // Every page asks who is signed in (the shelf's name, the guard); a static host with no backend
+  // answers 404, which Chromium logs as a console error. That is the expected answer there, not a fault.
+  const allowed = [...allowConsole, /status of 404 .*\/api\/(account|auth\/session)/];
   const offOrigin = w.requests
     .map((r) => r.url())
     .filter((url) => !url.startsWith(origin) && !url.startsWith('data:'));
@@ -44,17 +44,27 @@ export function expectClean(w: Watch, baseURL: string, allowConsole: RegExp[] = 
 }
 
 /**
- * Answers /api/account from inside the browser: the seeded local writer, or
- * the name given, renamed by a PATCH as the real route does.
+ * Answers /api/account and /api/auth/session from inside the browser: the
+ * writer signed in (the owner), with the name given, renamed by a PATCH as
+ * the real route does.
  */
 export async function answerAccount(page: Page, displayName = 'Local writer') {
   let account = {
     id: '00000000-0000-4000-8000-000000000001',
     displayName,
     timeZone: 'UTC',
+    email: 'writer@example.com',
+    isOwner: true,
     createdAt: '2026-10-01T10:00:00.000Z',
     updatedAt: '2026-10-01T10:00:00.000Z',
   };
+  await page.route(/\/api\/auth\/session$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ account, ownerExists: true }),
+    }),
+  );
   await page.route(/\/api\/account$/, async (route) => {
     const request = route.request();
     if (request.method() === 'PATCH') {
@@ -92,6 +102,21 @@ export async function answerAccount(page: Page, displayName = 'Local writer') {
 export async function answerWorlds(page: Page, worlds: unknown[] = []) {
   await page.route(/\/api\/worlds$/, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ worlds }) }),
+  );
+}
+
+/**
+ * Answers GET /api/art (with or without filters) from inside the browser: a
+ * story's overview, a character's profile and a world entry show their
+ * pictures (step 18). None, for the journeys that are not about Art Grab.
+ */
+export async function answerArt(page: Page) {
+  await page.route(/\/api\/art(\?.*)?$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ pictures: [], more: false }),
+    }),
   );
 }
 

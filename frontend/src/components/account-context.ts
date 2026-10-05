@@ -3,20 +3,38 @@ import type { Tool } from '../content/site';
 import { storiesTitle, type Account } from '../lib/account';
 
 /**
- * Who the workshop belongs to, for every component that names the shelf.
- * The provider that fills this lives in AccountProvider.tsx; the hooks live
- * here so that file exports only a component (React's fast refresh needs
- * that). Outside a provider the hooks say "My Stories", which is also what
- * they say until the account has loaded.
+ * Who is signed in, for every component that names the shelf, guards a
+ * page, or shows Sign In or Sign Out. The provider that fills this lives in
+ * AccountProvider.tsx; the hooks live here so that file exports only a
+ * component (React's fast refresh needs that). Outside a provider no one is
+ * known, and the hooks say "My Stories".
  */
+
+/**
+ * `loading` until the session is known; `unreachable` when no backend
+ * answered (the pages then say so themselves, and nothing is guarded).
+ */
+export type SessionStatus = 'loading' | 'signed-in' | 'signed-out' | 'unreachable';
+
 export interface AccountState {
-  /** The account, or null while loading or when the backend is away. */
+  /** The account signed in, or null. */
   account: Account | null;
-  /** The account as just saved (the name form), so every label follows. */
+  status: SessionStatus;
+  /** Whether the workshop has been claimed; until it has, Sign In offers to set it up. */
+  ownerExists: boolean;
+  /** The account as just saved (the name form) or just signed in, so every label follows. */
   setAccount: (account: Account) => void;
+  /** No one is signed in any more: after signing out, or when the API said so. */
+  signedOut: () => void;
 }
 
-export const AccountContext = createContext<AccountState>({ account: null, setAccount: () => {} });
+export const AccountContext = createContext<AccountState>({
+  account: null,
+  status: 'loading',
+  ownerExists: true,
+  setAccount: () => {},
+  signedOut: () => {},
+});
 
 export function useAccount(): AccountState {
   return useContext(AccountContext);

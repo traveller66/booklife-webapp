@@ -31,16 +31,18 @@ can run at once.
 ```
 browser → /api/health
         → vite dev proxy (dev only; same origin in production via a rewrite)
-        → backend/src/proxy.ts            rate limit, CORS, security headers, before every /api request
-        → src/app/api/.../route.ts        HTTP only: parse, guards, status codes, no logic
+        → backend/src/proxy.ts            rate limits (sign-in, person, household), CORS, security headers
+        → src/app/api/.../route.ts        HTTP only: whose request (the session cookie), guards, status codes
         → features/<name>/*.service.ts    the actual work (stories first; phase 2)
         → features/<name>/*.repository.ts SQL, parameterised, one place per feature
         → db/pool.ts                      one shared pg Pool on globalThis
 ```
 
-The layering is the part worth keeping. A route handler reads the request,
-runs the guards (`http/write-guards.ts` for anything that changes data),
-asks `auth/current-account.ts` whose request it is, calls the service, and
+The layering is the part worth keeping. A route handler first asks
+`auth/current-account.ts`'s `authenticate()` whose request it is (the
+account its session cookie belongs to; 401 before anything is read when
+there is none), runs the guards (`http/write-guards.ts` for anything that
+changes data), calls the service with that account, and
 maps the result or the typed error (`http/feature-errors.ts`) to a status;
 it holds no business logic. A service does the work and knows nothing about HTTP. A
 repository is the only place SQL lives. That is why every layer is tested
@@ -64,7 +66,8 @@ faked repository, repositories against a real Postgres.
   paid or closed-source AI service. If a feature truly needs it, a free
   open-source option is proposed first.
 - **Nothing leaves the site.** Fonts and photographs ship with the website;
-  the CSP allows the site's own origin only. A reader's words go to
+  the CSP allows the site's own origin only (and `blob:` images, for a
+  picture shown before it is uploaded). A reader's words go to
   BookLife's own API and nowhere else.
 - **Flyway owns the schema.** Migrations live in `backend/db/migration/V*__*.sql`
   and run via the `flyway/flyway:11` container. Application code never
@@ -73,8 +76,15 @@ faked repository, repositories against a real Postgres.
   version.
 - **Every table carries `account_id`**, and every link between tables
   carries it too (composite foreign keys), so a row can never point at
-  another account's row whatever the code does. Phase 1 has one seeded
-  account; sign-in later adds accounts, not columns.
+  another account's row whatever the code does. Since step 23 the account
+  is whoever signed in: the owner (who claimed the seeded writer) and the
+  family members they invited. Sign-in added accounts, not columns.
+- **Sign-in is BookLife's own.** Email and a scrypt-hashed password; a
+  session token in an `HttpOnly`, `SameSite=Lax`, `Path=/api` cookie,
+  stored only as its SHA-256; invites and reset links made by the owner,
+  stored the same way, sent by hand. No email, no sign-in provider. Every
+  route but the health check and sign-in's own is tested signed out
+  (`app/api/signed-out.test.ts` walks them all).
 - **Settings are validated once, lazily.** `server/config/env.ts` parses the
   environment with zod on first use, so `next build` works with no database
   present, and a missing variable fails with a readable message that never
@@ -105,7 +115,13 @@ records: a trigger on `scenes` adds the words each save adds to the
 writer's day, so the feature only reads the days back and sets the two
 targets on the account. `notes` (step 17) is the Notebook: a note belongs
 to the writer and may be tied to a story; Postgres keeps its search index
-from the text, so the feature only queries it. Every feature's error extends
+from the text, so the feature only queries it. `art` (step 18) is Art
+Grab: the only feature that takes a file. An upload is a multipart form
+read by `http/write-guards.ts`'s `guardUpload`, opened by sharp in
+`art.images.ts` and kept as sharp writes it (WebP, 2000 px at most, a
+thumbnail), the picture and its bytes saved in one statement; the bytes
+come back from `/api/art/:id/image` and `/thumbnail` through
+`http/responses.ts`'s `picture()`, kept privately by the browser. Every feature's error extends
 `features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
 
@@ -134,10 +150,18 @@ treats an answer that is not JSON as "no backend here" (a static host serves
 `index.html` for every path), so the live site shows a calm "out of reach"
 notice instead of an error. Two tests in `src/test/security.test.ts` hold
 this: `fetch` appears in that file only, and every address is `/api/...`.
+Who is signed in is asked once a visit (`GET /api/auth/session`, in
+`components/AccountProvider.tsx`); every page with a person's work sits in
+`RequireSignIn`, and any 401 makes the door send `booklife:signed-out`,
+so the guard sends the writer to /sign-in and back. The session cookie is
+the API's and `HttpOnly`: the page never sees it. A picture is the one request that is not JSON: `api(path, { form })`
+sends a `FormData` (the browser writes its type), and the answer is JSON
+as always. Pictures are shown by `<img>` from `/api/art/:id/...` on the
+same origin, through `lib/art.ts`'s `pictureSrc`.
 
 ## The database today
 
-Thirteen tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Sixteen tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
 without losing its status). V3 added `character_relationships`: one row per
@@ -160,11 +184,21 @@ Postgres knows; the website sets it from the browser) and a daily and a
 weekly word target. V8 added `notes`: a title or a body, a source, clean
 tags (a checked list), one optional story that only clears the link when
 it goes, and a generated English `tsvector` over the title, body and
-source with a GIN index for search. The diagram and every constraint are in
+source with a GIN index for search. V9 settled `art_assets` before its
+first row (PNG, JPEG, WebP or GIF only; a size; a character held to the
+picture's story; a picture-book page's place set by a trigger that locks
+the story) and added `art_files`, the bytes of each picture and its
+thumbnail, keyed by the picture and deleted with it: the one table with
+no id or timestamps of its own. V10 gave
+`accounts` an email, a password hash, an owner flag (one owner at most)
+and a last-signed-in time, and added `sessions` and `invites` (join, or
+reset for one account), each keeping only a SHA-256 of its secret. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
 [step 13b](build-log.md#step-13b--the-relationship-map),
 [step 14](build-log.md#step-14--the-book-editor),
 [step 15](build-log.md#step-15--worldbuilding),
-[step 16](build-log.md#step-16--goals) and
-[step 17](build-log.md#step-17--notebook).
+[step 16](build-log.md#step-16--goals),
+[step 17](build-log.md#step-17--notebook),
+[step 18](build-log.md#step-18--art-grab) and
+[step 23](build-log.md#step-23--sign-in-for-the-owner-and-a-few-family-members).

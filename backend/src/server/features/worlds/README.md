@@ -21,5 +21,5 @@ series. A story is placed in a world from the stories feature
 world the same account's. **Delete** is real: the world's entries go with it
 (V1 cascade) and its stories stay on the shelf with no world set.
 
-**Status:** phase 2, step 15. The account is always the seeded local writer
-(`src/server/auth/current-account.ts`) until sign-in in phase 3.
+**Status:** phase 2, step 15. The account is whoever signed in
+(`src/server/auth/current-account.ts`, step 23).

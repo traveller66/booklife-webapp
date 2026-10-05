@@ -1,6 +1,7 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { primaryNav, site, tools } from '../content/site';
+import { auth, primaryNav, site, tools } from '../content/site';
+import { fakeApi, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
 
 describe('AppShell', () => {
@@ -74,5 +75,74 @@ describe('AppShell', () => {
     expect(dialog).not.toHaveAttribute('open');
     expect(screen.getByRole('heading', { level: 1, name: /why booklife/i })).toBeInTheDocument();
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
+  });
+
+  describe('signing in and out', () => {
+    let api: FakeApi;
+
+    afterEach(() => {
+      api?.restore();
+    });
+
+    const main = () => within(screen.getByRole('navigation', { name: 'Main' }));
+    const sheet = () => within(document.querySelector<HTMLElement>('dialog[aria-label="Menu"]')!);
+
+    it('offers Sign in in Jot’s place when no one is signed in, and no Sign out or Family', async () => {
+      api = fakeApi();
+      api.signedIn = false;
+      renderAt('/about');
+      expect(await screen.findByRole('link', { name: auth.header.signIn })).toHaveAttribute(
+        'href',
+        '/sign-in',
+      );
+      expect(screen.queryByRole('button', { name: 'Jot' })).not.toBeInTheDocument();
+      expect(main().queryByRole('button', { name: auth.header.signOut })).not.toBeInTheDocument();
+      expect(main().queryByRole('link', { name: auth.header.family })).not.toBeInTheDocument();
+    });
+
+    it('offers Sign out, and Family only to the owner, in the header and the menu sheet', async () => {
+      api = fakeApi();
+      api.account.isOwner = false;
+      api.account.displayName = 'Mum';
+      const { unmount } = renderAt('/about');
+      expect(await main().findByRole('button', { name: auth.header.signOut })).toBeInTheDocument();
+      expect(main().queryByRole('link', { name: auth.header.family })).not.toBeInTheDocument();
+      expect(sheet().getByText(`${auth.header.signedInAs} Mum`)).toBeInTheDocument();
+      expect(sheet().getByRole('button', { name: auth.header.signOut, hidden: true })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Jot' })).toBeInTheDocument();
+      unmount();
+      api.restore();
+
+      api = fakeApi();
+      renderAt('/about');
+      expect(await main().findByRole('link', { name: auth.header.family })).toHaveAttribute(
+        'href',
+        '/family',
+      );
+      expect(sheet().getByRole('link', { name: auth.header.family, hidden: true })).toHaveAttribute(
+        'href',
+        '/family',
+      );
+    });
+
+    it('signs out: ends the session, forgets the account, and goes home, even from a guarded page', async () => {
+      api = fakeApi();
+      const { router } = renderAt('/goals');
+      fireEvent.click(await main().findByRole('button', { name: auth.header.signOut }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+      expect(api.calls).toContainEqual({ method: 'POST', url: '/api/auth/logout' });
+      expect(await screen.findByRole('link', { name: auth.header.signIn })).toBeInTheDocument();
+      expect(api.signedIn).toBe(false);
+    });
+
+    it('signs out on this page even when the workshop cannot be told', async () => {
+      api = fakeApi();
+      const { router } = renderAt('/about');
+      const button = await main().findByRole('button', { name: auth.header.signOut });
+      api.failAt('/api/auth/logout', 'unreachable');
+      fireEvent.click(button);
+      await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+      expect(await screen.findByRole('link', { name: auth.header.signIn })).toBeInTheDocument();
+    });
   });
 });

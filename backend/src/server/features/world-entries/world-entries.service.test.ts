@@ -12,6 +12,7 @@ const entry: Entry = {
   id: ID,
   worldId: WORLD,
   parentId: null,
+  artAssetId: null,
   kind: 'location',
   name: 'Roke',
   summary: 'The isle of the wise.',
@@ -24,6 +25,7 @@ const summary: EntrySummary = {
   id: entry.id,
   worldId: entry.worldId,
   parentId: entry.parentId,
+  artAssetId: entry.artAssetId,
   kind: entry.kind,
   name: entry.name,
   summary: entry.summary,
@@ -118,6 +120,7 @@ describe('world-entries service', () => {
         summary: '',
         body: '',
         parentId: PARENT,
+        artAssetId: null,
       });
     });
 

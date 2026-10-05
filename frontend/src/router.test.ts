@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { RequireSignIn } from './components/RequireSignIn';
 import { findTool, tools } from './content/site';
 import { routes } from './router';
 
 describe('routes', () => {
   const root = routes[0];
-  const children = root.children ?? [];
+  const top = root.children ?? [];
+  const guard = top.find((route) => route.Component === RequireSignIn);
+  const guarded = guard?.children ?? [];
+  /** Every page's route, in order, the guarded ones where the guard stands. */
+  const children = top.flatMap((route) => (route === guard ? guarded : [route]));
+  const pathOf = (route: (typeof children)[number]) => (route.index ? '(index)' : route.path);
   const paths = children.map((route) => (route.index ? '(index)' : route.path));
   const editor = children.find((route) => route.path === 'stories/:id');
 
@@ -18,6 +24,9 @@ describe('routes', () => {
     expect(paths).toEqual([
       '(index)',
       'about',
+      'sign-in',
+      'join',
+      'reset',
       'stories',
       'stories/:id',
       'stories/:id/characters/:characterId',
@@ -28,6 +37,37 @@ describe('routes', () => {
       'goals',
       'notebook',
       'notebook/:id',
+      'art',
+      'art/:id',
+      'family',
+      ':slug',
+      '*',
+    ]);
+  });
+
+  it('keeps every page that holds a person’s work behind sign-in, and only those', () => {
+    expect(guard?.path).toBeUndefined();
+    expect(guarded.map(pathOf)).toEqual([
+      'stories',
+      'stories/:id',
+      'stories/:id/characters/:characterId',
+      'characters',
+      'worlds',
+      'worlds/:id',
+      'worlds/:id/entries/:entryId',
+      'goals',
+      'notebook',
+      'notebook/:id',
+      'art',
+      'art/:id',
+      'family',
+    ]);
+    expect(top.filter((route) => route !== guard).map(pathOf)).toEqual([
+      '(index)',
+      'about',
+      'sign-in',
+      'join',
+      'reset',
       ':slug',
       '*',
     ]);

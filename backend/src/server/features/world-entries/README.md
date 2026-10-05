@@ -22,9 +22,13 @@ entry ends up inside itself however far down (a trigger, refused as `loop`,
 which locks the world's row so two moves at once cannot cross). **Delete** is
 real; what was inside the entry moves up to the top of the world.
 
-Not yet: a map's picture (`art_asset_id` is in the table but not the API;
-it comes with Art Grab), links between entries beyond nesting, and a
-scene's "Where" pointing at a place.
+**A picture** (step 18): `artAssetId` names one of the writer's Art Grab
+pictures for the entry to show, a map's above all; another account's is
+refused by the key (`world_entries_art_fkey`, as `art_not_found`), and
+deleting the picture only clears the link.
 
-**Status:** phase 2, step 15. The account is always the seeded local writer
-(`src/server/auth/current-account.ts`) until sign-in in phase 3.
+Not yet: links between entries beyond nesting, and a scene's "Where"
+pointing at a place.
+
+**Status:** phase 2, step 15. The account is whoever signed in
+(`src/server/auth/current-account.ts`, step 23).

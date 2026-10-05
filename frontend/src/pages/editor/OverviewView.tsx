@@ -1,9 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { CastSection } from '../../components/CastSection';
 import { Icon } from '../../components/Icon';
+import { PicturesStrip } from '../../components/PicturesStrip';
 import { StoryNotesSection } from '../../components/StoryNotesSection';
 import { StoryWorldSection } from '../../components/StoryWorldSection';
-import { stories as copy, storyKinds, storyStatuses } from '../../content/site';
+import { art, stories as copy, storyKinds, storyStatuses } from '../../content/site';
 import { describeError } from '../../lib/describe-error';
 import {
   deleteStory,
@@ -29,8 +30,8 @@ import styles from './OverviewView.module.css';
  * it is and where it stands, write the synopsis, set the length aimed for,
  * put it away or bring it back, or delete it for good (after a
  * confirmation). Only the fields that changed are sent on save. Below the
- * story, the world it is set in, the way to its notes, then its cast and
- * the relationship map.
+ * story, the world it is set in, the way to its notes, its pictures, then
+ * its cast and the relationship map.
  */
 export function OverviewView() {
   const { story, setStory, onDeleted } = useEditor();
@@ -40,6 +41,14 @@ export function OverviewView() {
       <StoryForm key={story.id} story={story} onSaved={setStory} onDeleted={onDeleted} />
       <StoryWorldSection story={story} onSaved={setStory} />
       <StoryNotesSection storyId={story.id} />
+      <PicturesStrip
+        id="story-pictures"
+        heading={art.storyPictures.heading}
+        intro={art.storyPictures.intro}
+        empty={art.storyPictures.empty}
+        filter={{ storyId: story.id }}
+        query={`story=${encodeURIComponent(story.id)}`}
+      />
       <CastSection storyId={story.id} />
     </>
   );

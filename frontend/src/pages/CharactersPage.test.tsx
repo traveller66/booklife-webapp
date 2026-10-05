@@ -26,7 +26,7 @@ describe('CharactersPage (the way in)', () => {
     expect(links[0]).toHaveAttribute('href', `/stories/${mist.id}`);
     expect(links[1]).toHaveAttribute('href', `/stories/${glade.id}`);
     expect(screen.queryByText('Put away')).not.toBeInTheDocument();
-    expect(api.calls.filter((c) => c.url !== '/api/account')).toEqual([
+    expect(api.calls.filter((c) => c.url !== '/api/auth/session')).toEqual([
       { method: 'GET', url: '/api/stories' },
     ]);
   });

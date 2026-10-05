@@ -10,7 +10,8 @@
 export type ApiFailure =
   | 'unreachable' // no backend answered: the network failed, or a static host answered with the page itself
   | 'not_found' // 404
-  | 'invalid' // 400 or 415: the server refused the input; `issues` says where
+  | 'invalid' // 400, 411, 413 or 415: the server refused the input; `issues` says where
+  | 'signed_out' // 401: no one is signed in, or the session has ended
   | 'refused' // 403 or 429: not allowed from here, or too fast
   | 'failed'; // anything else
 
@@ -33,6 +34,13 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The window event the door sends when the API answers 401 to anything but
+ * sign-in's own routes: the session has ended, so the site should ask the
+ * writer to sign in (AccountProvider listens).
+ */
+export const SIGNED_OUT_EVENT = 'booklife:signed-out';
+
 /** A relative address on the site's own API. The type forbids anything else at compile time. */
 export type ApiPath = `/api/${string}`;
 
@@ -40,10 +48,16 @@ const JSON_TYPE = 'application/json';
 
 /**
  * Calls the site's API and returns the JSON it answered with, or throws an
- * ApiError that says why. A 204 resolves to undefined.
+ * ApiError that says why. A 204 resolves to undefined. A request sends JSON
+ * (`body`) or, for a picture, a form (`form`), whose type and boundary the
+ * browser writes itself; the answer is always JSON.
  */
-export async function api<T>(path: ApiPath, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T>(
+  path: ApiPath,
+  init: { method?: string; body?: unknown; form?: FormData } = {},
+): Promise<T> {
   if (!path.startsWith('/api/')) throw new ApiError('failed', 'Only BookLife’s own API can be called.');
+  const json = init.form === undefined && init.body !== undefined;
 
   let response: Response;
   try {
@@ -51,9 +65,9 @@ export async function api<T>(path: ApiPath, init: { method?: string; body?: unkn
       method: init.method ?? 'GET',
       headers: {
         accept: JSON_TYPE,
-        ...(init.body !== undefined ? { 'content-type': JSON_TYPE } : {}),
+        ...(json ? { 'content-type': JSON_TYPE } : {}),
       },
-      body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+      body: init.form ?? (json ? JSON.stringify(init.body) : undefined),
       credentials: 'same-origin',
     });
   } catch {
@@ -75,6 +89,8 @@ export async function api<T>(path: ApiPath, init: { method?: string; body?: unkn
     error?: unknown;
     issues?: unknown;
   };
+  if (response.status === 401 && !path.startsWith('/api/auth/'))
+    window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   const message = typeof body.error === 'string' ? body.error : 'Something went wrong.';
   const issues = Array.isArray(body.issues) ? body.issues.filter(isIssue) : [];
   throw new ApiError(kindOf(response.status), message, issues, response.status);
@@ -95,7 +111,8 @@ function isIssue(value: unknown): value is Issue {
 
 export function kindOf(status: number): ApiFailure {
   if (status === 404) return 'not_found';
-  if (status === 400 || status === 415) return 'invalid';
+  if (status === 401) return 'signed_out';
+  if (status === 400 || status === 411 || status === 413 || status === 415) return 'invalid';
   if (status === 403 || status === 429) return 'refused';
   return 'failed';
 }

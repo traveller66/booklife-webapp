@@ -1,11 +1,12 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SIGNED_OUT_EVENT } from '../lib/api';
 import { fakeApi, type FakeApi } from '../test/fake-api';
 import { useAccount, useStoriesTitle, useToolName } from './account-context';
 import { AccountProvider } from './AccountProvider';
 
 function Probe() {
-  const { account, setAccount } = useAccount();
+  const { account, setAccount, status, ownerExists, signedOut } = useAccount();
   const title = useStoriesTitle();
   const toolName = useToolName();
   return (
@@ -15,6 +16,11 @@ function Probe() {
       <p data-testid="title">{title}</p>
       <p data-testid="tool">{toolName({ slug: 'stories', name: 'My Stories' })}</p>
       <p data-testid="other">{toolName({ slug: 'goals', name: 'Goals' })}</p>
+      <p data-testid="status">{status}</p>
+      <p data-testid="owner">{String(ownerExists)}</p>
+      <button type="button" onClick={signedOut}>
+        forget
+      </button>
       <button
         type="button"
         onClick={() =>
@@ -22,6 +28,8 @@ function Probe() {
             id: 'x',
             displayName: 'Natahlia',
             timeZone: 'UTC',
+            email: 'n@example.com',
+            isOwner: true,
             createdAt: '2026-10-04',
             updatedAt: '2026-10-04',
           })
@@ -53,7 +61,51 @@ describe('AccountProvider', () => {
     expect(screen.getByTestId('title')).toHaveTextContent('Natahlia’s Stories');
     expect(screen.getByTestId('tool')).toHaveTextContent('Natahlia’s Stories');
     expect(screen.getByTestId('other')).toHaveTextContent('Goals');
-    expect(api.calls.filter((c) => c.url === '/api/account')).toHaveLength(1);
+    expect(api.calls.filter((c) => c.url === '/api/auth/session')).toHaveLength(1);
+    expect(screen.getByTestId('status')).toHaveTextContent('signed-in');
+  });
+
+  it('knows when no one is signed in, and whether the workshop has been claimed', async () => {
+    api = fakeApi([]);
+    api.signedIn = false;
+    api.ownerExists = false;
+    render(
+      <AccountProvider>
+        <Probe />
+      </AccountProvider>,
+    );
+    expect(screen.getByTestId('status')).toHaveTextContent('loading');
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signed-out'));
+    expect(screen.getByTestId('owner')).toHaveTextContent('false');
+    expect(screen.getByTestId('name')).toHaveTextContent('(none)');
+    // Signing in (here: setting up) is the provider's to follow.
+    act(() => {
+      screen.getByRole('button', { name: 'rename' }).click();
+    });
+    expect(screen.getByTestId('status')).toHaveTextContent('signed-in');
+    expect(screen.getByTestId('owner')).toHaveTextContent('true');
+  });
+
+  it('forgets the account when the API says no one is signed in, or when told', async () => {
+    api = fakeApi([]);
+    render(
+      <AccountProvider>
+        <Probe />
+      </AccountProvider>,
+    );
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('signed-in'));
+    act(() => {
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    });
+    expect(screen.getByTestId('status')).toHaveTextContent('signed-out');
+    expect(screen.getByTestId('name')).toHaveTextContent('(none)');
+    act(() => {
+      screen.getByRole('button', { name: 'rename' }).click();
+    });
+    act(() => {
+      screen.getByRole('button', { name: 'forget' }).click();
+    });
+    expect(screen.getByTestId('status')).toHaveTextContent('signed-out');
   });
 
   it('keeps "My Stories" for the seeded name, and when the backend is away', async () => {
@@ -78,6 +130,7 @@ describe('AccountProvider', () => {
     });
     expect(screen.getByTestId('name')).toHaveTextContent('(none)');
     expect(screen.getByTestId('title')).toHaveTextContent('My Stories');
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unreachable'));
   });
 
   it('follows a saved account at once', async () => {

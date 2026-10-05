@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it } from 'vitest';
-import { stories, worlds as copy } from '../content/site';
+import { art, stories, worlds as copy } from '../content/site';
 import type { Entry } from '../lib/world-entries';
 import { fakeApi, makeEntry, makeWorld, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
@@ -34,6 +34,8 @@ describe('EntryPage', () => {
     api = fakeApi({ worlds: [world], entries: [archipelago, gont, re, alders, kargs] });
     const rendered = renderAt(`/worlds/${world.id}/entries/${all[which].id}`);
     await screen.findByRole('heading', { level: 1, name: new RegExp(`^${all[which].name}$`, 'i') });
+    // The picture section loads after the entry; wait for it so later calls are predictable.
+    await screen.findByText(art.entryPicture.empty, { exact: false });
     return { ...all, ...rendered };
   };
 
@@ -55,10 +57,15 @@ describe('EntryPage', () => {
     expect(
       api.calls
         .map((c) => c.url)
-        .filter((u) => u !== '/api/account')
+        .filter((u) => u !== '/api/auth/session')
         .sort(),
     ).toEqual(
-      [`/api/entries/${gont.id}`, `/api/worlds/${world.id}`, `/api/worlds/${world.id}/entries`].sort(),
+      [
+        `/api/entries/${gont.id}`,
+        `/api/worlds/${world.id}`,
+        `/api/worlds/${world.id}/entries`,
+        '/api/art',
+      ].sort(),
     );
   });
 

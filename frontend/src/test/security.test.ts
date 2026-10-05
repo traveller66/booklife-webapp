@@ -57,7 +57,8 @@ describe('hosting headers (vercel.json)', () => {
     expect(csp['style-src']).toEqual(["'self'"]);
     expect(csp['font-src']).toEqual(["'self'"]);
     expect(csp['connect-src']).toEqual(["'self'"]);
-    expect(csp['img-src']).toEqual(["'self'", 'data:']);
+    // blob: is a picture chosen in Art Grab, shown from the browser's own memory before it is sent.
+    expect(csp['img-src']).toEqual(["'self'", 'data:', 'blob:']);
     expect(csp['object-src']).toEqual(["'none'"]);
     expect(csp['base-uri']).toEqual(["'self'"]);
     expect(csp['form-action']).toEqual(["'self'"]);

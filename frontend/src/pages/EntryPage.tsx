@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { Link, useNavigate, useParams } from 'react-router';
 import { BackendNotice } from '../components/BackendNotice';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { EntryPictureSection } from '../components/EntryPictureSection';
 import { Icon } from '../components/Icon';
 import { ParentSelect } from '../components/WorldEntriesSection';
 import { entryKinds, worlds as copy } from '../content/site';
@@ -315,6 +316,8 @@ function EntryEditor({
           </button>
         </div>
       </form>
+
+      <EntryPictureSection entry={entry} onSaved={onSaved} />
 
       <section className={styles.inside} aria-labelledby="inside-heading">
         <h2 id="inside-heading" className="mist">

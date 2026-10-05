@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
-import { stories, worlds as copy } from '../content/site';
+import { art, stories, worlds as copy } from '../content/site';
 import type { Story } from '../lib/stories';
 import { fakeApi, makeStory, makeWorld, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
@@ -29,6 +29,8 @@ describe('StoryWorldSection', () => {
     const rendered = renderAt(`/stories/${story.id}`);
     await screen.findByRole('heading', { level: 1, name: story.title });
     await section().findByLabelText(copy.storyWorld.label);
+    // The story's pictures load beside the world; wait for them so later calls are predictable.
+    await screen.findByText(art.storyPictures.empty);
     return { story, ...rendered };
   };
 

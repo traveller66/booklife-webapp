@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { answerAccount, expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import { answerAccount, answerArt, expectClean, expectNoHorizontalScroll, watch } from './helpers';
 
 /**
  * Worldbuilding in a real browser, on a phone and on a desktop. As with the
@@ -49,6 +49,7 @@ const STORY = {
 
 async function fakeApi(page: Page, initialWorlds: World[] = []) {
   await answerAccount(page);
+  await answerArt(page);
   const story = { ...STORY };
   let worlds = [...initialWorlds];
   let entries: Entry[] = [];

@@ -39,6 +39,11 @@ describe('accessibility', () => {
     '/notebook',
     '/notebook/2c4e6a8b-1d3f-4a5b-8c7d-9e0f1a2b3c4d',
     '/art',
+    '/art/6b1d2c3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e',
+    '/sign-in',
+    '/join',
+    '/reset',
+    '/family',
     '/no-such-page',
   ]) {
     it(`${path} has no axe violations`, async () => {

@@ -8,7 +8,7 @@ import { expectClean, expectForestPhoto, expectNoHorizontalScroll, watch } from 
  */
 
 test.describe('home', () => {
-  test('loads with the headline, seven tool cards, and the right forest photo', async ({
+  test('loads with the headline, six tool cards, and the right forest photo', async ({
     page,
     baseURL,
   }, info) => {
@@ -31,12 +31,12 @@ test.describe('home', () => {
       .getByRole('link', { name: /art grab/i })
       .click();
     await expect(page).toHaveURL(/\/art$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Art Grab');
-    await expect(page.getByText('Coming in phase 2')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your Pictures');
     await page.getByRole('link', { name: /the workshop/i }).click();
     await expect(page).toHaveURL(/\/#tools$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a Story from a Seed.');
-    expectClean(w, baseURL!);
+    // No backend behind the build: Art Grab's requests are answered 404, as expected here.
+    expectClean(w, baseURL!, [/status of 404 .*\/api\/(art|stories)/]);
   });
 });
 
@@ -93,10 +93,10 @@ test.describe('addresses', () => {
   test('a deep link survives a refresh (client-side routing on the server)', async ({ page, baseURL }) => {
     const w = watch(page);
     await page.goto('/art');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Art Grab');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your Pictures');
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Art Grab');
-    expectClean(w, baseURL!);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your Pictures');
+    expectClean(w, baseURL!, [/status of 404 .*\/api\/(art|stories)/]);
   });
 
   test('an unknown address gets the friendly not-found page, never an echo of the address', async ({

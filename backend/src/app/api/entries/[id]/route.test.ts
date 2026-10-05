@@ -23,6 +23,7 @@ const entry: Entry = {
   id: ID,
   worldId: '3c9e1f2a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
   parentId: null,
+  artAssetId: null,
   kind: 'location',
   name: 'Roke',
   summary: '',

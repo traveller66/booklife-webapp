@@ -152,8 +152,9 @@ and features match. V1 uses `ON DELETE SET NULL (column)`, which needs
 Postgres 15 or newer.
 
 **Storage reality check:** 0.5 GB is plenty for text. A finished novel is
-about half a megabyte. Pictures are the one thing that could grow, which is
-why `art_assets` records files rather than storing their bytes.
+about half a megabyte. Pictures are the one thing that grows: since V9 they
+are kept in `art_files`, shrunk to 2000 px as WebP, so about a thousand
+fit beside the writing (see `../references/free-tier-limits.md`).
 
 ### Step 2 in detail: run Flyway against the hosted database
 
@@ -222,5 +223,5 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
 ```
 
 For Neon, use the **pooled** connection string for the app. The backend's
-health check will show `"schemaVersion": "8"` (or higher) once it's
+health check will show `"schemaVersion": "10"` (or higher) once it's
 connected.

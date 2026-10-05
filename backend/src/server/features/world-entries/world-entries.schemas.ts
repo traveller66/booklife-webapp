@@ -44,6 +44,8 @@ const Summary = z.string().max(ENTRY_SUMMARY_MAX, `A summary is at most ${ENTRY_
 const Body = z.string().max(ENTRY_BODY_MAX, `An entry is at most ${ENTRY_BODY_MAX} characters.`);
 /** The entry it sits inside; null for the top of the world. */
 const ParentId = z.uuid().nullable();
+/** The picture it shows, from Art Grab; null for none. */
+const ArtAssetId = z.uuid('That is not a picture.').nullable();
 
 /** POST /api/worlds/:id/entries. Only the name is required; a new entry is a place at the top. */
 export const CreateEntrySchema = z.strictObject({
@@ -52,6 +54,7 @@ export const CreateEntrySchema = z.strictObject({
   summary: Summary.default(''),
   body: Body.default(''),
   parentId: ParentId.default(null),
+  artAssetId: ArtAssetId.default(null),
 });
 
 /** PATCH /api/entries/:id. Every field optional; at least one must be present. `parentId` moves it. */
@@ -62,6 +65,7 @@ export const UpdateEntrySchema = z
     summary: Summary.optional(),
     body: Body.optional(),
     parentId: ParentId.optional(),
+    artAssetId: ArtAssetId.optional(),
   })
   .refine((patch) => Object.keys(patch).length > 0, { message: 'Nothing to change.' });
 

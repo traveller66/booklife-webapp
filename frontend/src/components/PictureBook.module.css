@@ -1,0 +1,72 @@
+.book {
+  display: grid;
+  gap: 1rem;
+}
+
+.book h2 {
+  font-size: var(--step-2);
+  font-variation-settings: 'opsz' 144;
+}
+
+.intro {
+  color: var(--ink);
+}
+
+.pages {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Thumbnail, the page's number and name, then the arrows; on a phone the arrows wrap below. */
+.page {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.75rem 1rem;
+}
+
+.thumb {
+  flex: none;
+  display: block;
+  max-width: 96px;
+  max-height: 96px;
+  width: auto;
+  height: auto;
+  border-radius: var(--radius-sm);
+  background: var(--sky-100);
+}
+
+.label {
+  flex: 1 1 10rem;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.number {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.link {
+  color: var(--blue-800);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.moves {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.moves :global(.btn) {
+  min-width: 44px;
+  padding-inline: 0.7rem;
+}

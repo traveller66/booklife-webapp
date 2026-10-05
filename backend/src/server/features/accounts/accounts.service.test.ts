@@ -8,6 +8,8 @@ const account: Account = {
   id: ACCOUNT,
   displayName: 'Local writer',
   timeZone: 'UTC',
+  email: 'writer@example.com',
+  isOwner: true,
   createdAt: '2026-10-03T20:00:00.000Z',
   updatedAt: '2026-10-03T20:00:00.000Z',
 };

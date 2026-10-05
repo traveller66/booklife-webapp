@@ -53,6 +53,49 @@ export async function readJson(request: Pick<NextRequest, 'text'>): Promise<unkn
   }
 }
 
+/** The largest upload Art Grab accepts: a picture is shrunk when kept, so this is plenty. */
+export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+/** True when the body is declared as a multipart form, with a boundary. */
+export function isFormRequest(request: Pick<NextRequest, 'headers'>): boolean {
+  const type = request.headers.get('content-type') ?? '';
+  const [mediaType, ...parameters] = type.split(';').map((part) => part.trim().toLowerCase());
+  return mediaType === 'multipart/form-data' && parameters.some((p) => /^boundary=.+/.test(p));
+}
+
+/**
+ * The size the request says its body is, or null when it does not say (or
+ * says nonsense). A browser always says, for a form it sends.
+ */
+export function declaredLength(request: Pick<NextRequest, 'headers'>): number | null {
+  const raw = request.headers.get('content-length');
+  if (raw === null || !/^\d{1,12}$/.test(raw.trim())) return null;
+  return Number(raw);
+}
+
+/**
+ * Reads the body up to `max` bytes, counting what actually arrives rather
+ * than what Content-Length claims, and stops reading the moment it is over.
+ * Returns undefined when the body is missing, empty or too large.
+ */
+export async function readCapped(request: Pick<Request, 'body'>, max: number): Promise<Buffer | undefined> {
+  if (!request.body) return undefined;
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel();
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  return total > 0 ? Buffer.concat(chunks) : undefined;
+}
+
 function originOf(url: string): string | null {
   try {
     return new URL(url).origin;

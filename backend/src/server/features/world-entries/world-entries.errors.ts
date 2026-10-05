@@ -9,7 +9,8 @@ export type EntryErrorCode =
   | 'invalid' // the input failed validation; `issues` says where
   | 'not_found' // no entry (or no world) with that id belongs to this account
   | 'parent_not_found' // the entry it should sit inside is not in this world
-  | 'loop'; // the move would put the entry inside itself
+  | 'loop' // the move would put the entry inside itself
+  | 'art_not_found'; // the picture to show is not this account's
 
 export type { Issue };
 

@@ -17,6 +17,9 @@ vi.mock('@/server/features/worlds/worlds.service', () => ({ worldsService: () =>
 
 import { dynamic, GET, POST, runtime } from './route';
 
+/** A GET of the route, as the site sends it. */
+const reading = () => new NextRequest('http://localhost:8457/api/worlds');
+
 const world: World = {
   id: '3c9e1f2a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
   name: 'Earthsea',
@@ -54,7 +57,7 @@ describe('/api/worlds', () => {
   describe('GET', () => {
     it('lists the account’s worlds', async () => {
       service.list.mockResolvedValue([world]);
-      const response = await GET();
+      const response = await GET(reading());
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ worlds: [world] });
       expect(service.list).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID);
@@ -64,7 +67,7 @@ describe('/api/worlds', () => {
       vi.stubEnv('NODE_ENV', 'production');
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       service.list.mockRejectedValue(new Error('password authentication failed for user "booklife"'));
-      const response = await GET();
+      const response = await GET(reading());
       expect(response.status).toBe(500);
       expect(await response.json()).toEqual({ error: 'Could not read the worlds.' });
       expect(log).toHaveBeenCalledWith('Could not read the worlds.', expect.any(Error));
@@ -119,7 +122,7 @@ describe('/api/worlds', () => {
     service.list.mockResolvedValue([]);
     service.create.mockResolvedValue(world);
     const responses = [
-      await GET(),
+      await GET(reading()),
       await POST(post({ name: 'W' })),
       await POST(post({ name: 'W' }, { 'sec-fetch-site': 'cross-site' })),
     ];

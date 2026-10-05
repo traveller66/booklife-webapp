@@ -4,8 +4,9 @@ import { AccountError } from './accounts.errors';
 import type { UpdateAccountInput } from './accounts.schemas';
 
 /**
- * The SQL for accounts, and nothing else: read the current account, change
- * its display name or its time zone. Every query is static text with
+ * The SQL for accounts, and nothing else: read the current account (with
+ * the email it signs in with and whether it is the owner), change its
+ * display name or its time zone. Every query is static text with
  * numbered parameters and names the account, as every repository does; a
  * partial update uses COALESCE so the statement never changes shape.
  */
@@ -16,6 +17,10 @@ export interface Account {
   displayName: string;
   /** Where the writer's days begin and end ('Europe/London'); 'UTC' until the website says. */
   timeZone: string;
+  /** What the person signs in with; null for the seeded writer until someone claims it. */
+  email: string | null;
+  /** The one who claimed the workshop, and invites the family. */
+  isOwner: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -27,6 +32,8 @@ interface AccountRow {
   id: string;
   display_name: string;
   time_zone: string;
+  email: string | null;
+  is_owner: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -48,7 +55,7 @@ export function createAccountsRepository(given?: Queryable): AccountsRepository 
   return {
     async get(accountId) {
       const { rows } = await db.query<AccountRow>(
-        'SELECT id, display_name, time_zone, created_at, updated_at FROM accounts WHERE id = $1',
+        'SELECT id, display_name, time_zone, email, is_owner, created_at, updated_at FROM accounts WHERE id = $1',
         [accountId],
       );
       return rows[0] ? toAccount(rows[0]) : null;
@@ -61,7 +68,7 @@ export function createAccountsRepository(given?: Queryable): AccountsRepository 
               SET display_name = COALESCE($2, display_name),
                   time_zone    = COALESCE($3, time_zone)
             WHERE id = $1
-            RETURNING id, display_name, time_zone, created_at, updated_at`,
+            RETURNING id, display_name, time_zone, email, is_owner, created_at, updated_at`,
           [accountId, patch.displayName ?? null, patch.timeZone ?? null],
         );
         return rows[0] ? toAccount(rows[0]) : null;
@@ -90,6 +97,8 @@ export function toAccount(row: AccountRow): Account {
     id: row.id,
     displayName: row.display_name,
     timeZone: row.time_zone,
+    email: row.email,
+    isOwner: row.is_owner,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
