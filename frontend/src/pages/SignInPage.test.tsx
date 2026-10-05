@@ -149,6 +149,23 @@ describe('SignInPage', () => {
     expect(await signInForm().findByRole('alert')).toHaveTextContent(/out of reach/i);
   });
 
+  it('lets the writer see the password they are typing, signing in or setting up', async () => {
+    for (const [ownerExists, form, label] of [
+      [true, signInForm, copy.fields.password],
+      [false, setUpForm, copy.fields.newPassword],
+    ] as const) {
+      signedOut(ownerExists);
+      const { unmount } = renderAt('/sign-in');
+      await screen.findByRole('form');
+      const box = form().getByLabelText(label);
+      expect(box).toHaveAttribute('type', 'password');
+      fireEvent.click(form().getByRole('button', { name: copy.fields.showPassword }));
+      expect(box).toHaveAttribute('type', 'text');
+      unmount();
+      api.restore();
+    }
+  });
+
   it('has no axe violations, signing in or setting up', async () => {
     for (const ownerExists of [true, false]) {
       signedOut(ownerExists);

@@ -160,10 +160,15 @@ test.describe('signing in', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Sign In' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
     await page.getByLabel('Email').fill('rick@example.com');
-    await page.getByLabel('Password').fill('not my password');
+    await page.getByLabel('Password', { exact: true }).fill('not my password');
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
+    await expect(page.getByRole('button', { name: 'Show password' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('alert')).toHaveText('That email and password do not match.');
-    await page.getByLabel('Password').fill('a long family password');
+    // Submitting hides it again, so the browser still sees a password to save.
+    await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password');
+    await page.getByLabel('Password', { exact: true }).fill('a long family password');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/stories$/);
     await expect(page.getByRole('button', { name: 'Jot' })).toBeVisible();
