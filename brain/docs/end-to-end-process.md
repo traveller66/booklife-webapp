@@ -32,7 +32,7 @@ Neon database. The code is on GitHub with CI on every push.
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
   - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "7"` (V1 to V7 applied).
+    `"schemaVersion": "8"` (V1 to V8 applied).
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -120,8 +120,11 @@ unlocks:
       targets) and the `goals` feature. 16b, `/goals`: today, the week, the
       streak, thirty days as a chart, the targets. 16c, V7 on Neon first, then
       `main`, live. Build log, step 16.
-- [ ] **17. Notebook** and **Art Grab** (file storage; see the picture note
-      in [backend-hosting-options.md](backend-hosting-options.md)). Rhyme
+- [ ] **17. Notebook** (built 2026-10-05 on `dev`: 17b migration V8 and the
+      `notes` feature, 17c `/notebook`, a note's page, Jot in the header;
+      17d, V8 on Neon and live, waits for Rick's explicit go-ahead) and
+      **Art Grab** (file storage; see the picture note in
+      [backend-hosting-options.md](backend-hosting-options.md)). Rhyme
       Helper was planned here and taken out of the app on 2026-10-05 at
       Rick's request (decision log).
 - [x] **17. Connect the website to the backend** as each tool lands. Done

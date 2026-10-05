@@ -2076,3 +2076,105 @@ database or the API knew about it.
 **Not verified**
 
 - CI.
+
+## Step 17 · Notebook
+
+Next on the list once Rhyme Helper was out (17a). The plan (17b the
+database and the API, 17c the pages and Jot, 17d live; decisions on whose
+notes they are, tags, English search, what deleting a story does, and no
+web clipper) was presented and Rick said "go". Art Grab, the other half of
+step 17 on the checklist, waits: it needs somewhere to keep files, which
+has to be checked against the free-tier rule first.
+
+### 17b · Migration V8 and the API
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V8__notes.sql` | `notes`: title (to 200), body (to 50 000), source (to 2 000), `tags TEXT[]`, an optional story by the composite key `notes_story_fkey` (`SET NULL (story_id)`), `notes_not_empty` (a title or a body with more than spaces), `notes_tags_check` through the IMMUTABLE `notes_tags_are_clean()` (each tag lowercased, trimmed, single-spaced, 1 to 40 characters, no commas, no repeats, 20 at most, no NULLs); `search`, a generated `tsvector` in English, the title weighted A, the body B, the source C; GIN indexes on `search` and on `tags`; the account's newest-first index; the `updated_at` trigger |
+| `backend/src/server/db/schema.integration.test.ts` | version 8, thirteen tables; a V8 block: something written, every bound, clean tags only, the story in the same account and kept off when the story goes, English search (word forms, a phrase, a word left out, OR, stop words alone match nothing, part of a word matches nothing, hostile text only ever a query), the index following every change to the text, the tag filter, the names |
+| `backend/src/server/features/notes/*` | schemas (`cleanTag`, tags cleaned and folded before they are held to V8's rules, the list's `q`, `tag` and `storyId`), errors (`invalid`, `not_found`, `story_not_found`), repository (six queries; the list's three filters are `($n IS NULL OR …)` inside one statement with the query built by `websearch_to_tsquery`, ranked by `ts_rank` when searching and by the newest edit otherwise, 201 asked for to know whether there were more than 200; the story's title joined in; three refusals translated by constraint name), service, README |
+| `backend/src/app/api/notes/route.ts`, `notes/[id]/route.ts`, `notes/tags/route.ts` | `GET/POST /api/notes`, `GET/PATCH/DELETE /api/notes/:id`, `GET /api/notes/tags` |
+| `backend/src/server/features/README.md` | `notes` done |
+
+### Where a note goes, and how it is found
+
+```mermaid
+flowchart LR
+  jot["Jot (header, every page)\nstoryIdFromPath"] -- "POST /api/notes" --> notes[("notes\ntitle · body · source · tags[]\nstory_id (SET NULL)")]
+  form["/notebook\nJot Something Down"] -- "POST /api/notes" --> notes
+  notes -- "GENERATED ALWAYS\nsetweight(to_tsvector('english', …))" --> search[("search tsvector\nGIN index")]
+  page["/notebook?q=&tag=&story="] -- "GET /api/notes" --> query["websearch_to_tsquery('english', q)\ntags @> ARRAY[tag]\nstory_id = story"]
+  query --> search
+  query -- "ts_rank, then newest\n200 at most, more?" --> page
+  page -- "card" --> one["/notebook/:id\nNotePage"]
+  one -- "PATCH · DELETE /api/notes/:id" --> notes
+  overview["a story's overview"] -- "/notebook?story=…" --> page
+```
+
+### 17c · The Notebook in the browser, and Jot
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `frontend/src/content/site.ts`, `content/headings.test.ts` | Notebook as a live tool (features rewritten to what exists); every word in `notebook`, headings in title case and held to it |
+| `frontend/src/lib/notes.ts` | the API functions (filters only in the query string, ids through `encodeURIComponent`); pure: `cleanTag` and `parseTags` (as the server keeps tags), `tagsText`, `tagsProblem`, `noteHeading` (the title, or the first line cut at a word near 80 characters), `hasWords`, the edit form's draft and diff, `storyIdFromPath`; `NOTE_ADDED`, the event Jot sends |
+| `frontend/src/pages/NotebookPage.tsx`, `components/NoteCard.tsx` | `/notebook`: Jot Something Down (the note and its tags open; title, source and story folded away, open when a story is chosen by the address), the search in the address (`q`, `tag`, `story`) with tag chips as toggles and Show Every Note, the notes as cards (title in title case, or the first line as written; the rest of the excerpt; tags; the story linking to its notes; when edited), the "more than 200" line; the tags and the shelf are helpers, and the page works without them |
+| `frontend/src/pages/NotePage.tsx` | `/notebook/:id`: every field, only what changed sent, the story's link, a put-away story kept as a choice, delete after `ConfirmDialog`; a missing or malformed id is not there |
+| `frontend/src/components/JotButton.tsx`, `AppShell.tsx` | Jot beside Menu in the header on every page: a native `<dialog>`, the note and tags, "Tie it to the story open now" (ticked) when under `/stories/:id`, saved without leaving the page, a link to the new note, closed by its button, the backdrop or a new page |
+| `frontend/src/components/StoryNotesSection.tsx`, `pages/editor/OverviewView.tsx` | Notes on This Story on the overview: a link only, so the overview asks for nothing more |
+| `frontend/src/router.tsx` | `notebook` and `notebook/:id` ahead of the placeholder |
+| `frontend/src/test/fake-api.ts` | `makeNote()` and the notes routes with the real ones' refusals; `failAt(path, mode)` to fail one address at a time |
+| `frontend/e2e/notebook.spec.ts`, `e2e/a11y.spec.ts` | two journeys (see Verified); `/notebook` joins the colour-contrast sweep |
+| `frontend/src/components/AppShell.test.tsx`, `router.test.ts`, `pages/ToolPage.test.tsx`, `test/a11y.test.tsx` | the shell's tests name the menu sheet (Jot's dialog now comes first); the routes; the placeholder example is Art Grab; both notebook pages in the jsdom sweep |
+| `frontend/vite.config.ts` | `testTimeout` 15 s: a whole page checked by axe in jsdom took up to 5.1 s under the parallel run once Jot was on every page |
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| SQL injection through the search box, a tag, a story id or a note's text | parameters only; the search text only ever reaches `websearch_to_tsquery`, which cannot fail on syntax; ids must be UUIDs first; `sql-hygiene.test.ts` | the schema test, the repository against Postgres (seven hostile strings stored, read back and searched for), the schemas, the services |
+| Another account's notes read, changed, counted or tied to | every query names the account; the story key is composite | `notes.repository.integration.test.ts` |
+| Cross-site writes, wrong types, unknown keys, oversized bodies | `guardWrite()` / `refuseStranger()`; strict zod; V8's checks | the three route tests (403, 415, 400 for broken and for 300 KB JSON) |
+| A note's text, title, tags or a story's title rendered as markup | React text nodes only | `NoteCard.test.tsx` |
+| A source used to send the reader somewhere | shown as text, never as a link | `NotePage.test.tsx` |
+| A 500 telling a stranger about the inside | `publicMessage()` | `notes/route.test.ts` with `NODE_ENV=production` stubbed |
+| A note's address used as a path trick | `encodeURIComponent` for the id, filters only in the query string | `notes.test.ts` (`../stories` stays one escaped segment; `&storyId=` inside `q` stays inside it) |
+
+### 17d · Live (waiting)
+
+Not yet: V8 is on the local database only. Neon first, on Rick's explicit
+words, then `main`.
+
+**Verified**
+
+- Backend `npm run check` with `TEST_DATABASE_URL`: typecheck, lint with
+  zero warnings, 831 tests (87 files), statements, functions and lines
+  100 %, branches 99.5 %. Against the Docker Postgres 17: the schema test
+  at version 8 (46), 10 notes repository tests.
+- V8 applied locally with `npm run db:migrate`; a script through the local
+  API: two notes made (tags cleaned and folded), found by a word and by a
+  tag, counted, one changed, an empty note, a stranger's story and a
+  malformed story id refused, a hostile search answered with nothing; both
+  deleted, none left.
+- Frontend `npm run check`: 606 tests (63 files), statements 97.8 %,
+  branches 92.2 %, functions 97.7 %, lines 99.0 %.
+- `npm run e2e`: 74 passed, 2 skipped by design, in one run, with the two
+  notebook journeys on a phone and a desktop: two notes from the form (an
+  empty one refused first), found by a word and by a tag chip, axe with
+  real colour contrast, renamed on its page, deleted; Jot from the About
+  page, focused on open, cleared after saving, leading to the new note.
+- In the browser pane against the local servers and database: a note from
+  the form and one from Jot; "dragons" finding "A dragon sleeps…"; the tag
+  chips; the header on a phone with Jot and Menu side by side and no
+  sideways scroll. Both test notes deleted afterwards (none left).
+
+**Not verified**
+
+- Anything live; CI.
+- Jot from inside a story in a real browser (the unit tests cover it on a
+  story page; the journeys use the About page).
+- A notebook with thousands of notes: the list stops at 200 and the search
+  uses the index, but neither was timed.
