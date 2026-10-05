@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { currentAccountId } from '@/server/auth/current-account';
+import { authenticate } from '@/server/auth/current-account';
 import { entriesService } from '@/server/features/world-entries/world-entries.service';
 import { respondToError } from '@/server/http/feature-errors';
 import { ok } from '@/server/http/responses';
@@ -15,10 +15,12 @@ export type Context = { params: Promise<{ id: string }> };
  * GET /api/worlds/:id/entries   everything in one world, by name, without the write-ups
  * 200 { entries: EntrySummary[] }; 404 when the world is not this account's.
  */
-export async function GET(_request: NextRequest, { params }: Context) {
+export async function GET(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   try {
     const { id } = await params;
-    const entries = await entriesService().list(currentAccountId(), id);
+    const entries = await entriesService().list(signedIn.accountId, id);
     return ok({ entries });
   } catch (error) {
     return respondToError(error, 'Could not read the world’s entries.');
@@ -31,11 +33,13 @@ export async function GET(_request: NextRequest, { params }: Context) {
  * wrong; 404 for no such world.
  */
 export async function POST(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const guarded = await guardWrite(request);
   if ('refused' in guarded) return guarded.refused;
   try {
     const { id } = await params;
-    const entry = await entriesService().create(currentAccountId(), id, guarded.body);
+    const entry = await entriesService().create(signedIn.accountId, id, guarded.body);
     return ok({ entry }, { status: 201, headers: { Location: `/api/entries/${entry.id}` } });
   } catch (error) {
     return respondToError(error, 'Could not save the entry.');

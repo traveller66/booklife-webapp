@@ -1,5 +1,5 @@
 /* eslint-disable security/detect-object-injection -- the keys are the literal MANAGED list below, never input */
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { resetEnvCache } from '@/server/config/env';
 
 /**
@@ -23,4 +23,15 @@ afterEach(() => {
     else process.env[name] = saved[name];
   }
   resetEnvCache();
+});
+
+/**
+ * Every route test is signed in as the seeded writer unless it says
+ * otherwise, as every request was before sign-in. The real `authenticate`
+ * is tested on its own (current-account.test.ts) and against every route
+ * with no session (signed-out.test.ts), which unmock it.
+ */
+vi.mock('@/server/auth/current-account', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/server/auth/current-account')>();
+  return { ...real, authenticate: vi.fn(async () => ({ accountId: real.LOCAL_ACCOUNT_ID })) };
 });

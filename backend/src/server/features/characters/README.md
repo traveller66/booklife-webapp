@@ -20,5 +20,5 @@ account's story: Postgres refuses the insert and the feature answers "No such
 story." **Delete** is real; there is no put-away for a character. Deleting a
 story deletes its cast (V1 cascade).
 
-**Status:** phase 2, step 13a. The account is always the seeded local writer
-(`src/server/auth/current-account.ts`) until sign-in in phase 3.
+**Status:** phase 2, step 13a. The account is whoever signed in
+(`src/server/auth/current-account.ts`, step 23).

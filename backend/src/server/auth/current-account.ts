@@ -1,17 +1,38 @@
+import type { NextRequest, NextResponse } from 'next/server';
+import { authService, type AuthService } from '@/server/features/auth/auth.service';
+import { respondToError } from '@/server/http/feature-errors';
+import { problem } from '@/server/http/responses';
+import { clearSessionCookie, sessionToken } from '@/server/http/session-cookie';
+
 /**
- * Whose data a request is about.
+ * Whose data a request is about: the account its session cookie belongs to.
  *
- * Phase 2 has one writer and no sign-in, so every request belongs to the
- * account V1__init.sql seeded. This is the one seam phase 3 replaces with a
- * session lookup (it will take the request then): routes are the only
- * callers, so when sign-in lands only this file and the routes' one line
- * change, not the services or the SQL.
+ * Until step 23 every request was the seeded writer's; this was always the
+ * one seam that would change. Every route that reads or writes a person's
+ * work calls `authenticate()` first, before it reads a body, so a request
+ * without a live session is answered 401 having cost one indexed lookup at
+ * most, and a stranger's 10 MB upload is never read. Services and SQL are
+ * unchanged: they always took the account first.
  */
+export { LOCAL_ACCOUNT_ID } from './local-account';
 
-/** The account V1 inserted. Must match the INSERT at the end of V1__init.sql. */
-export const LOCAL_ACCOUNT_ID = '00000000-0000-4000-8000-000000000001';
+export const SIGNED_OUT = 'Sign in to use the workshop.';
 
-/** The account the request belongs to. Phase 2: always the local writer. */
-export function currentAccountId(): string {
-  return LOCAL_ACCOUNT_ID;
+export type SignedIn = { accountId: string } | { refused: NextResponse };
+
+export async function authenticate(
+  request: Pick<NextRequest, 'cookies'>,
+  service: AuthService = authService(),
+): Promise<SignedIn> {
+  const token = sessionToken(request);
+  let accountId: string | null;
+  try {
+    accountId = await service.accountForSession(token);
+  } catch (error) {
+    return { refused: respondToError(error, 'Could not check who is signed in.') };
+  }
+  if (accountId) return { accountId };
+  const refused = problem(401, SIGNED_OUT);
+  // A cookie that names no live session is told to go.
+  return { refused: token === undefined ? refused : clearSessionCookie(refused) };
 }

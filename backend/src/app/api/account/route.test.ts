@@ -14,10 +14,15 @@ vi.mock('@/server/features/accounts/accounts.service', () => ({ accountsService:
 
 import { dynamic, GET, PATCH, runtime } from './route';
 
+/** A GET of the route, as the site sends it. */
+const reading = () => new NextRequest('http://localhost:8457/api/account');
+
 const account: Account = {
   id: LOCAL_ACCOUNT_ID,
   displayName: 'Local writer',
   timeZone: 'UTC',
+  email: 'writer@example.com',
+  isOwner: true,
   createdAt: '2026-10-03T20:00:00.000Z',
   updatedAt: '2026-10-03T20:00:00.000Z',
 };
@@ -48,7 +53,7 @@ describe('/api/account', () => {
   describe('GET', () => {
     it('returns the current account', async () => {
       service.get.mockResolvedValue(account);
-      const response = await GET();
+      const response = await GET(reading());
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ account });
       expect(service.get).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID);
@@ -56,10 +61,10 @@ describe('/api/account', () => {
 
     it('answers 404 when the account is not there, and 500 on a surprise', async () => {
       service.get.mockRejectedValueOnce(new AccountError('not_found', 'No such account.'));
-      expect((await GET()).status).toBe(404);
+      expect((await GET(reading())).status).toBe(404);
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       service.get.mockRejectedValueOnce(new Error('boom'));
-      expect((await GET()).status).toBe(500);
+      expect((await GET(reading())).status).toBe(500);
       expect(log).toHaveBeenCalledWith('Could not read the account.', expect.any(Error));
     });
   });
@@ -116,7 +121,7 @@ describe('/api/account', () => {
     service.get.mockResolvedValue(account);
     service.update.mockResolvedValue(account);
     const responses = [
-      await GET(),
+      await GET(reading()),
       await PATCH(patch({ displayName: 'N' })),
       await PATCH(patch({ displayName: 'N' }, { 'sec-fetch-site': 'cross-site' })),
     ];

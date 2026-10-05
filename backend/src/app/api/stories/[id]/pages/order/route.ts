@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { currentAccountId } from '@/server/auth/current-account';
+import { authenticate } from '@/server/auth/current-account';
 import { artService } from '@/server/features/art/art.service';
 import { respondToError } from '@/server/http/feature-errors';
 import { ok } from '@/server/http/responses';
@@ -17,11 +17,13 @@ export type Context = { params: Promise<{ id: string }> };
  * 404 for no such story.
  */
 export async function PUT(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const guarded = await guardWrite(request);
   if ('refused' in guarded) return guarded.refused;
   try {
     const { id } = await params;
-    const pages = await artService().reorderPages(currentAccountId(), id, guarded.body);
+    const pages = await artService().reorderPages(signedIn.accountId, id, guarded.body);
     return ok({ pages });
   } catch (error) {
     return respondToError(error, 'Could not reorder the pages.');

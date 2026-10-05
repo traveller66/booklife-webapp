@@ -30,5 +30,5 @@ deleting the picture only clears the link.
 Not yet: links between entries beyond nesting, and a scene's "Where"
 pointing at a place.
 
-**Status:** phase 2, step 15. The account is always the seeded local writer
-(`src/server/auth/current-account.ts`) until sign-in in phase 3.
+**Status:** phase 2, step 15. The account is whoever signed in
+(`src/server/auth/current-account.ts`, step 23).

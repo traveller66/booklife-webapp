@@ -25,6 +25,8 @@ describe('toAccount', () => {
         id: ACCOUNT,
         display_name: 'Natahlia',
         time_zone: 'Europe/London',
+        email: 'natahlia@example.com',
+        is_owner: false,
         created_at: when,
         updated_at: when,
       }),
@@ -32,6 +34,8 @@ describe('toAccount', () => {
       id: ACCOUNT,
       displayName: 'Natahlia',
       timeZone: 'Europe/London',
+      email: 'natahlia@example.com',
+      isOwner: false,
       createdAt: '2026-10-04T09:00:00.000Z',
       updatedAt: '2026-10-04T09:00:00.000Z',
     });

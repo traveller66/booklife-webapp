@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { currentAccountId } from '@/server/auth/current-account';
+import { authenticate } from '@/server/auth/current-account';
 import { scenesService } from '@/server/features/scenes/scenes.service';
 import { respondToError } from '@/server/http/feature-errors';
 import { ok } from '@/server/http/responses';
@@ -17,11 +17,13 @@ export type Context = { params: Promise<{ id: string }> };
  * exactly the chapter's scenes; 404 for no such chapter.
  */
 export async function PUT(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const guarded = await guardWrite(request);
   if ('refused' in guarded) return guarded.refused;
   try {
     const { id } = await params;
-    const scenes = await scenesService().reorder(currentAccountId(), id, guarded.body);
+    const scenes = await scenesService().reorder(signedIn.accountId, id, guarded.body);
     return ok({ scenes });
   } catch (error) {
     return respondToError(error, 'Could not reorder the scenes.');

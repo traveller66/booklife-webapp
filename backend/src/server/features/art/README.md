@@ -13,13 +13,13 @@ then it is turned the right way up, shrunk to 2000 px on its longest side
 and written as WebP, which drops what a camera records. A 400 px thumbnail
 is made from the result.
 
-| File                 | Holds                                                                                                     |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| `art.schemas.ts`     | the upload's fields, a change, the list's filters, the page order; a title from a file's name             |
-| `art.images.ts`      | the sniff of a file's first bytes, and sharp: check, re-encode, thumbnail, hash (40 megapixels at most)   |
-| `art.repository.ts`  | static, parameterised queries; the picture and its file in one statement; refusals translated by name    |
-| `art.service.ts`     | validates, prepares the picture, calls the repository, throws `ArtError`                                  |
-| `art.errors.ts`      | `invalid`, `not_found`, `story_not_found`, `character_not_found`, on the shared `FeatureError` base       |
+| File                | Holds                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `art.schemas.ts`    | the upload's fields, a change, the list's filters, the page order; a title from a file's name           |
+| `art.images.ts`     | the sniff of a file's first bytes, and sharp: check, re-encode, thumbnail, hash (40 megapixels at most) |
+| `art.repository.ts` | static, parameterised queries; the picture and its file in one statement; refusals translated by name   |
+| `art.service.ts`    | validates, prepares the picture, calls the repository, throws `ArtError`                                |
+| `art.errors.ts`     | `invalid`, `not_found`, `story_not_found`, `character_not_found`, on the shared `FeatureError` base     |
 
 Routes: `src/app/api/art/route.ts` (`GET` with `storyId`, `characterId`,
 `kind`; `POST`, a multipart form read by `guardUpload`, 10 MB at most),

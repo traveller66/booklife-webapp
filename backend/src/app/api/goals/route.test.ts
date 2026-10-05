@@ -14,6 +14,9 @@ vi.mock('@/server/features/goals/goals.service', () => ({ goalsService: () => se
 
 import { dynamic, GET, PATCH, runtime } from './route';
 
+/** A GET of the route, as the site sends it. */
+const reading = () => new NextRequest('http://localhost:8457/api/goals');
+
 const goals: Goals = {
   today: '2026-10-07',
   timeZone: 'Europe/London',
@@ -53,7 +56,7 @@ describe('/api/goals', () => {
   describe('GET', () => {
     it('returns the current account’s goals', async () => {
       service.get.mockResolvedValue(goals);
-      const response = await GET();
+      const response = await GET(reading());
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ goals });
       expect(service.get).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID);
@@ -61,10 +64,10 @@ describe('/api/goals', () => {
 
     it('answers 404 when the account is not there, and 500 on a surprise', async () => {
       service.get.mockRejectedValueOnce(new GoalError('not_found', 'No such account.'));
-      expect((await GET()).status).toBe(404);
+      expect((await GET(reading())).status).toBe(404);
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
       service.get.mockRejectedValueOnce(new Error('boom'));
-      expect((await GET()).status).toBe(500);
+      expect((await GET(reading())).status).toBe(500);
       expect(log).toHaveBeenCalledWith('Could not read the goals.', expect.any(Error));
     });
 
@@ -72,7 +75,7 @@ describe('/api/goals', () => {
       vi.stubEnv('NODE_ENV', 'production');
       vi.spyOn(console, 'error').mockImplementation(() => {});
       service.get.mockRejectedValue(new Error('connect ECONNREFUSED 10.0.0.5:5432 password=hunter2'));
-      const body = await (await GET()).json();
+      const body = await (await GET(reading())).json();
       expect(body).toEqual({ error: 'Could not read the goals.' });
     });
   });
@@ -124,7 +127,7 @@ describe('/api/goals', () => {
     service.get.mockResolvedValue(goals);
     service.update.mockResolvedValue(goals);
     const responses = [
-      await GET(),
+      await GET(reading()),
       await PATCH(patch({ dailyTarget: 1 })),
       await PATCH(patch({ dailyTarget: 1 }, { 'sec-fetch-site': 'cross-site' })),
     ];

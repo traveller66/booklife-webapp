@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { currentAccountId } from '@/server/auth/current-account';
+import { authenticate } from '@/server/auth/current-account';
 import { scenesService } from '@/server/features/scenes/scenes.service';
 import { respondToError } from '@/server/http/feature-errors';
 import { ok } from '@/server/http/responses';
@@ -18,11 +18,13 @@ export type Context = { params: Promise<{ id: string }> };
  * The list itself is read through /api/stories/:id/manuscript.
  */
 export async function POST(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const guarded = await guardWrite(request);
   if ('refused' in guarded) return guarded.refused;
   try {
     const { id } = await params;
-    const scene = await scenesService().create(currentAccountId(), id, guarded.body);
+    const scene = await scenesService().create(signedIn.accountId, id, guarded.body);
     return ok({ scene }, { status: 201, headers: { Location: `/api/scenes/${scene.id}` } });
   } catch (error) {
     return respondToError(error, 'Could not save the scene.');

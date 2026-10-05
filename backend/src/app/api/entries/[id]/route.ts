@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { currentAccountId } from '@/server/auth/current-account';
+import { authenticate } from '@/server/auth/current-account';
 import { entriesService } from '@/server/features/world-entries/world-entries.service';
 import { respondToError } from '@/server/http/feature-errors';
 import { noContent, ok } from '@/server/http/responses';
@@ -12,10 +12,12 @@ export const runtime = 'nodejs';
 export type Context = { params: Promise<{ id: string }> };
 
 /** GET /api/entries/:id → 200 { entry } (with its write-up), or 404. */
-export async function GET(_request: NextRequest, { params }: Context) {
+export async function GET(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   try {
     const { id } = await params;
-    const entry = await entriesService().get(currentAccountId(), id);
+    const entry = await entriesService().get(signedIn.accountId, id);
     return ok({ entry });
   } catch (error) {
     return respondToError(error, 'Could not read the entry.');
@@ -28,11 +30,13 @@ export async function GET(_request: NextRequest, { params }: Context) {
  * itself); 404.
  */
 export async function PATCH(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const guarded = await guardWrite(request);
   if ('refused' in guarded) return guarded.refused;
   try {
     const { id } = await params;
-    const entry = await entriesService().update(currentAccountId(), id, guarded.body);
+    const entry = await entriesService().update(signedIn.accountId, id, guarded.body);
     return ok({ entry });
   } catch (error) {
     return respondToError(error, 'Could not save the change.');
@@ -44,11 +48,13 @@ export async function PATCH(request: NextRequest, { params }: Context) {
  * entry moves up to the top of the world.
  */
 export async function DELETE(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const refused = refuseStranger(request);
   if (refused) return refused;
   try {
     const { id } = await params;
-    await entriesService().remove(currentAccountId(), id);
+    await entriesService().remove(signedIn.accountId, id);
     return noContent();
   } catch (error) {
     return respondToError(error, 'Could not delete the entry.');

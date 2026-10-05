@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { currentAccountId } from '@/server/auth/current-account';
+import { authenticate } from '@/server/auth/current-account';
 import { worldsService } from '@/server/features/worlds/worlds.service';
 import { respondToError } from '@/server/http/feature-errors';
 import { noContent, ok } from '@/server/http/responses';
@@ -12,10 +12,12 @@ export const runtime = 'nodejs';
 export type Context = { params: Promise<{ id: string }> };
 
 /** GET /api/worlds/:id → 200 { world, stories } (the stories set in it), or 404. */
-export async function GET(_request: NextRequest, { params }: Context) {
+export async function GET(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   try {
     const { id } = await params;
-    const { world, stories } = await worldsService().get(currentAccountId(), id);
+    const { world, stories } = await worldsService().get(signedIn.accountId, id);
     return ok({ world, stories });
   } catch (error) {
     return respondToError(error, 'Could not read the world.');
@@ -27,11 +29,13 @@ export async function GET(_request: NextRequest, { params }: Context) {
  * 200 { world }; 400 with issues; 404.
  */
 export async function PATCH(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const guarded = await guardWrite(request);
   if ('refused' in guarded) return guarded.refused;
   try {
     const { id } = await params;
-    const world = await worldsService().update(currentAccountId(), id, guarded.body);
+    const world = await worldsService().update(signedIn.accountId, id, guarded.body);
     return ok({ world });
   } catch (error) {
     return respondToError(error, 'Could not save the change.');
@@ -43,11 +47,13 @@ export async function PATCH(request: NextRequest, { params }: Context) {
  * world goes with it; its stories stay on the shelf with no world set.
  */
 export async function DELETE(request: NextRequest, { params }: Context) {
+  const signedIn = await authenticate(request);
+  if ('refused' in signedIn) return signedIn.refused;
   const refused = refuseStranger(request);
   if (refused) return refused;
   try {
     const { id } = await params;
-    await worldsService().remove(currentAccountId(), id);
+    await worldsService().remove(signedIn.accountId, id);
     return noContent();
   } catch (error) {
     return respondToError(error, 'Could not delete the world.');

@@ -7,13 +7,13 @@ adds each save's new words to the writer's day in `writing_days`, so no
 code path that writes a scene can forget to count. This folder reads the
 days back and sets the targets.
 
-| File                  | Holds                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `goals.schemas.ts`    | the shape of a target change (whole words, daily 1 to 100 000, weekly 1 to 700 000, or null); V7's limits     |
-| `goals.days.ts`       | pure: days as `YYYY-MM-DD`, weeks from Monday, the thirty days with the gaps filled, the page's numbers       |
+| File                  | Holds                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `goals.schemas.ts`    | the shape of a target change (whole words, daily 1 to 100 000, weekly 1 to 700 000, or null); V7's limits           |
+| `goals.days.ts`       | pure: days as `YYYY-MM-DD`, weeks from Monday, the thirty days with the gaps filled, the page's numbers             |
 | `goals.repository.ts` | four static, parameterised queries: the settings with today in the writer's zone, the days, the streak, the targets |
-| `goals.service.ts`    | validates, reads the settings, then the days and the streak together, throws `GoalError`                      |
-| `goals.errors.ts`     | `invalid`, `not_found`, on the shared `FeatureError` base                                                     |
+| `goals.service.ts`    | validates, reads the settings, then the days and the streak together, throws `GoalError`                            |
+| `goals.errors.ts`     | `invalid`, `not_found`, on the shared `FeatureError` base                                                           |
 
 Route: `src/app/api/goals/route.ts` (`GET` the picture, `PATCH` the
 targets, answered with the picture). The targets and the time zone live on

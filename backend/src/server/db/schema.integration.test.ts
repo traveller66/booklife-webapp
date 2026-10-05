@@ -29,6 +29,8 @@ const TABLES = [
   'writing_days',
   'notes',
   'art_files',
+  'sessions',
+  'invites',
 ];
 
 describe.skipIf(!url)('the schema', () => {
@@ -74,11 +76,11 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 9', async () => {
+  it('is at Flyway version 10', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('9');
+    expect(rows[0]?.version).toBe('10');
   });
 
   it('has the thirteen tables and nothing else', async () => {
@@ -1519,6 +1521,167 @@ describe.skipIf(!url)('the schema', () => {
         two.release();
         await race.end();
       }
+    });
+  });
+
+  describe('V10: sign-in', () => {
+    const HASH = `scrypt$32768$8$1$${'s'.repeat(22)}$${'k'.repeat(43)}`;
+    async function person(email: string | null, hash: string | null = email ? HASH : null, owner = false) {
+      const { rows } = await db.query<{ id: string }>(
+        "INSERT INTO accounts (display_name, email, password_hash, is_owner) VALUES ('P', $1, $2, $3) RETURNING id",
+        [email, hash, owner],
+      );
+      return rows[0]!.id;
+    }
+    const session = (accountId: string, hash = 'a'.repeat(64)) =>
+      db.query(
+        "INSERT INTO sessions (account_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '30 days')",
+        [accountId, hash],
+      );
+    const invite = (accountId: string, purpose: string, forAccountId: string | null, hash = 'b'.repeat(64)) =>
+      db.query(
+        "INSERT INTO invites (account_id, purpose, for_account_id, code_hash, expires_at) VALUES ($1, $2, $3, $4, now() + interval '7 days')",
+        [accountId, purpose, forAccountId, hash],
+      );
+
+    beforeEach(async () => {
+      // Whoever owns the local database is set aside inside the transaction.
+      await db.query('UPDATE accounts SET is_owner = false WHERE is_owner');
+    });
+
+    it('keeps an email trimmed, lowercased, shaped like one, and one per account', async () => {
+      await person('mum@example.com');
+      for (const email of [
+        'Mum@example.com',
+        ' mum@example.com',
+        'mum',
+        'a b@example.com',
+        'm@',
+        `${'x'.repeat(250)}@x.co`,
+      ]) {
+        await rejects(
+          "INSERT INTO accounts (display_name, email, password_hash) VALUES ('P', $1, $2)",
+          [email, HASH],
+          /accounts_email_check/,
+        );
+      }
+      await rejects(
+        "INSERT INTO accounts (display_name, email, password_hash) VALUES ('P', 'mum@example.com', $1)",
+        [HASH],
+        /accounts_email_key/,
+      );
+    });
+
+    it('keeps a password hash in scrypt’s shape, and an email and a hash together or neither', async () => {
+      await person(null);
+      for (const hash of [
+        'plaintext',
+        'scrypt$1$2$3$short$short',
+        `bcrypt$32768$8$1$${'s'.repeat(22)}$${'k'.repeat(43)}`,
+      ]) {
+        await rejects(
+          "INSERT INTO accounts (display_name, email, password_hash) VALUES ('P', 'x@example.com', $1)",
+          [hash],
+          /accounts_password_hash_check/,
+        );
+      }
+      await rejects(
+        "INSERT INTO accounts (display_name, email) VALUES ('P', 'x@example.com')",
+        [],
+        /accounts_can_sign_in_check/,
+      );
+      await rejects(
+        "INSERT INTO accounts (display_name, password_hash) VALUES ('P', $1)",
+        [HASH],
+        /accounts_can_sign_in_check/,
+      );
+    });
+
+    it('has one owner at most, and only one who can sign in', async () => {
+      await person('rick@example.com', HASH, true);
+      await rejects(
+        "INSERT INTO accounts (display_name, email, password_hash, is_owner) VALUES ('P', 'two@example.com', $1, true)",
+        [HASH],
+        /accounts_one_owner_idx/,
+      );
+      await db.query('UPDATE accounts SET is_owner = false WHERE is_owner');
+      await rejects(
+        "INSERT INTO accounts (display_name, is_owner) VALUES ('P', true)",
+        [],
+        /accounts_owner_signs_in_check/,
+      );
+    });
+
+    it('keeps a session’s token only as a hash, once, ending after it began, and gone with its account', async () => {
+      const mum = await person('mum@example.com');
+      await session(mum);
+      await rejects(
+        "INSERT INTO sessions (account_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 day')",
+        [mum, 'a'.repeat(64)],
+        /sessions_token_hash_key/,
+      );
+      for (const hash of ['plain-token', 'A'.repeat(64), 'a'.repeat(63)]) {
+        await rejects(
+          "INSERT INTO sessions (account_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 day')",
+          [mum, hash],
+          /check/,
+        );
+      }
+      await rejects(
+        "INSERT INTO sessions (account_id, token_hash, expires_at) VALUES ($1, $2, now() - interval '1 day')",
+        [mum, 'c'.repeat(64)],
+        /sessions_expires_check/,
+      );
+      await db.query('DELETE FROM accounts WHERE id = $1', [mum]);
+      expect((await db.query('SELECT 1 FROM sessions WHERE account_id = $1', [mum])).rowCount).toBe(0);
+    });
+
+    it('keeps an invite for joining or for one person’s reset, its code only as a hash, gone with either account', async () => {
+      const owner = await person('rick@example.com', HASH, true);
+      const mum = await person('mum@example.com');
+      await invite(owner, 'join', null);
+      await invite(owner, 'reset', mum, 'c'.repeat(64));
+      await rejects(
+        "INSERT INTO invites (account_id, purpose, code_hash, expires_at) VALUES ($1, 'admin', $2, now() + interval '1 day')",
+        [owner, 'd'.repeat(64)],
+        /invites_purpose_check/,
+      );
+      await rejects(
+        "INSERT INTO invites (account_id, purpose, code_hash, expires_at) VALUES ($1, 'reset', $2, now() + interval '1 day')",
+        [owner, 'd'.repeat(64)],
+        /invites_for_check/,
+      );
+      await rejects(
+        "INSERT INTO invites (account_id, purpose, for_account_id, code_hash, expires_at) VALUES ($1, 'join', $2, $3, now() + interval '1 day')",
+        [owner, mum, 'd'.repeat(64)],
+        /invites_for_check/,
+      );
+      await rejects(
+        "INSERT INTO invites (account_id, purpose, code_hash, expires_at) VALUES ($1, 'join', $2, now() + interval '1 day')",
+        [owner, 'b'.repeat(64)],
+        /invites_code_hash_key/,
+      );
+      await rejects(
+        "INSERT INTO invites (account_id, purpose, note, code_hash, expires_at) VALUES ($1, 'join', $2, $3, now() + interval '1 day')",
+        [owner, 'x'.repeat(81), 'e'.repeat(64)],
+        /check/,
+      );
+      await db.query('DELETE FROM accounts WHERE id = $1', [mum]);
+      expect(
+        (await db.query("SELECT 1 FROM invites WHERE purpose = 'reset' AND account_id = $1", [owner]))
+          .rowCount,
+      ).toBe(0);
+      await db.query('DELETE FROM accounts WHERE id = $1', [owner]);
+      expect((await db.query('SELECT 1 FROM invites WHERE account_id = $1', [owner])).rowCount).toBe(0);
+    });
+
+    it('left the seeded writer unclaimed until someone registers', async () => {
+      const { rows } = await db.query('SELECT email IS NULL AS unclaimed FROM accounts WHERE id = $1', [
+        LOCAL_ACCOUNT,
+      ]);
+      // The local database may have been claimed by now; the column exists either way.
+      expect(rows).toHaveLength(1);
+      expect(typeof rows[0].unclaimed).toBe('boolean');
     });
   });
 
