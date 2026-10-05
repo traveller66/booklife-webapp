@@ -207,7 +207,8 @@ export const stories = {
   open: 'Open in the editor',
   unreachable: {
     heading: 'The workshop is out of reach',
-    text: 'BookLife could not reach the place your stories are kept. If you run BookLife on your own computer, start the backend and the database and try again. On the public website, stories arrive when the backend goes online.',
+    text: 'BookLife could not reach the place your stories are kept. On the website, the workshop sleeps after a quiet spell and takes up to a minute to wake. If you run BookLife on your own computer, start the backend and the database.',
+    waking: 'Waking it up: trying again in a moment…',
     retry: 'Try again',
   },
   story: {

@@ -37,8 +37,17 @@ describe('hosting headers (vercel.json)', () => {
     expect(rule).toBeDefined();
   });
 
-  it('serves index.html for every path, so client-side routes survive a refresh', () => {
-    expect(config.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }]);
+  it('forwards /api/* to the hosted backend, then serves index.html for every other path', () => {
+    expect(config.rewrites).toEqual([
+      { source: '/api/:path*', destination: 'https://booklife-api.onrender.com/api/:path*' },
+      { source: '/(.*)', destination: '/index.html' },
+    ]);
+  });
+
+  it('forwards the API to one https address of our own, and nothing else leaves the site', () => {
+    const [api] = config.rewrites;
+    expect(api?.destination).toMatch(/^https:\/\/booklife-api\.onrender\.com\/api\//);
+    expect(config.rewrites.filter((r) => /^https?:/.test(r.destination))).toHaveLength(1);
   });
 
   it('sets a Content-Security-Policy that allows only the site itself', () => {

@@ -375,3 +375,32 @@ nothing here leans on anyone's copyrighted text. **Rejected:** storing the
 explanations in the database (they are not the writer's data and would need
 a migration to reword); any AI judging the structure (the project rule, and
 a percentage of the book is a fact a writer can argue with).
+
+## 2026-10-04 · Go-live: Neon, Render, and a Vercel rewrite; the live database starts empty
+
+The hosted pieces are the ones the guides recommended: the database on Neon
+(free, Postgres 17, `us-east-2`), the backend on Render (free instance
+`booklife-api` in Ohio, beside Neon, built from `main` with the health
+check on `/api/health`), and the website on Vercel as before, reaching the
+API through a rewrite of `/api/:path*` so the browser only ever sees one
+origin (no CORS in play, the strict `connect-src 'self'` unchanged, and
+first-party cookies when sign-in comes). Rick chose to start the live
+database empty rather than copy his local writing across; the local
+Postgres stays his drafting copy until he decides otherwise. Flyway ran
+from the Docker image against Neon's direct connection string, read from
+the git-ignored `backend/.env.neon.local`, so no secret touched a shell
+history or a chat. **Rejected:** a Render Postgres (deleted after 30 days
+on the free plan); the website calling Render's address directly (CORS,
+a wider CSP, third-party cookies); deploying the website from GitHub
+Actions (one developer, one mover; the switch is three settings later).
+
+## 2026-10-04 · The "out of reach" notice tries once more by itself
+
+Render's free service sleeps after 15 idle minutes and takes up to a
+minute to wake, during which a call through the rewrite can fail. The
+notice now says so in the reader's terms and tries again by itself once,
+eight seconds after it appears; the page passes `autoRetry` only on its
+first attempt, so a backend that is truly away shows the notice once and
+waits for the button. **Rejected:** a pinger to keep Render awake (it would
+burn the 750 free hours BookLife and SpaceLife share, and is the kind of
+thing free tiers forbid); retrying forever (a page that never settles).

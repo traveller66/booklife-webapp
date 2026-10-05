@@ -28,3 +28,8 @@
 .text p {
   color: var(--ink-muted);
 }
+
+.waiting {
+  color: var(--leaf-700);
+  font-weight: 700;
+}

@@ -59,8 +59,13 @@ scanner decision comes up.
   database.
 - 750 free instance-hours a month: enough for one always-on service.
 
-**Source:** project notes from SpaceLife's deploy (2026-09-28); not
-re-verified against Render's pricing page. **Confirm before deploying.**
+**Source:** Render's own "Deploy for Free" page (https://render.com/docs/free),
+**checked 2026-10-04** before deploying: spin-down after 15 idle minutes,
+about a minute to wake, 750 free instance hours per workspace per month
+shared by every free service in it (a spun-down service uses none), all
+free services suspended until the next month when they run out, and the
+local filesystem lost on every spin-down. BookLife and SpaceLife share one
+workspace, so neither should be kept awake by a pinger or a frequent cron.
 
 ## Neon: the likely database host
 
@@ -75,8 +80,11 @@ them would fit. Images are the one thing that could grow, which is why
 object storage (see
 [../docs/backend-hosting-options.md](../docs/backend-hosting-options.md)).
 
-**Source:** project notes from SpaceLife's deploy (2026-09-28); re-verify
-before provisioning.
+**Source:** Neon's pricing and free-plan pages (https://neon.com/pricing,
+https://neon.com/faqs/free-plan-limits-and-quotas), **checked 2026-10-04**
+before provisioning: 0.5 GB storage and 100 compute-hours per project,
+scale-to-zero after 5 idle minutes, 5 GB of public network transfer per
+project per month, pooling (PgBouncer) on every plan, up to 100 projects.
 
 ## Unsplash: the photographs
 

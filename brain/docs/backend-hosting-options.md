@@ -1,8 +1,13 @@
-# Hosting the backend (phase 3)
+# Hosting the backend
 
 Why the backend needs a different kind of host than the website, the free
-options compared, and what changes when you deploy it. **Nothing here is
-set up yet.** In phase 1 the backend runs only on your PC.
+options compared, and what changes when you deploy it.
+
+**Status (2026-10-04):** done. The backend runs on Render as `booklife-api`
+(free instance, Ohio, branch `main`, root `backend`, health check
+`/api/health`) at `https://booklife-api.onrender.com`, against the Neon
+database; the website reaches it through the Vercel rewrite of `/api/*`
+(option A below). Build log, step 20.
 
 ---
 
@@ -143,8 +148,9 @@ forwards the call to Render. Because the browser only sees one address:
   `/api` to `localhost:8457`.
 
 One caveat with Render's free plan: the first call after the server has been
-asleep can be slow enough to time out through the forwarding. The website
-should retry once, or show "Waking up…", and it will then work.
+asleep can be slow enough to time out through the forwarding. The website's
+"out of reach" notice says the workshop may be waking up and tries once
+more by itself after eight seconds (`BackendNotice`, since 2026-10-04).
 
 **Option B: call the API's own address.** Set `VITE_API_BASE_URL` in the
 Vercel project's environment variables to `https://booklife-api.onrender.com`

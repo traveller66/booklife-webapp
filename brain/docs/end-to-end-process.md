@@ -13,9 +13,10 @@ to the guide with the details.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
 
-**Status (2026-10-03):** phase 1 is done. The website is live at
-https://booklife-webapp.vercel.app; the API and database run locally; the
-code is on GitHub with CI on every push.
+**Status (2026-10-04):** phases 1 and 2 (steps 12 to 14) are built, and
+go-live is done: the website at https://booklife-webapp.vercel.app talks to
+the API on Render (`https://booklife-api.onrender.com`), which talks to the
+Neon database. The code is on GitHub with CI on every push.
 
 ---
 
@@ -123,15 +124,19 @@ unlocks:
 
 ## Go-live: hosted database and backend (with phase 3)
 
-- [ ] **18. Create a hosted Postgres** (Neon recommended) and **run Flyway
-      against it**. Optionally copy local data with `pg_dump` /
-      `pg_restore`.
+- [x] **18. Create a hosted Postgres** (Neon recommended) and **run Flyway
+      against it**. Done 2026-10-04: Neon project `booklife`, Postgres 17,
+      `us-east-2`, migrated to V5; started empty by choice (no `pg_dump`).
       → [database-migrations.md](database-migrations.md)
-- [ ] **19. Deploy the backend** (Render free recommended). Set its
-      environment variables.
+- [x] **19. Deploy the backend** (Render free recommended). Set its
+      environment variables. Done 2026-10-04: `booklife-api` on Render, Ohio,
+      free instance, from `main`; `NODE_ENV`, `NODE_VERSION`, `DATABASE_URL`
+      (Neon pooled) and `CORS_ALLOWED_ORIGINS` set in its dashboard.
       → [backend-hosting-options.md](backend-hosting-options.md)
-- [ ] **20. Connect the website to the hosted backend** with a Vercel
-      rewrite of `/api/*` to the backend address.
+- [x] **20. Connect the website to the hosted backend** with a Vercel
+      rewrite of `/api/*` to the backend address. Done 2026-10-04 in
+      `frontend/vercel.json`, with the "out of reach" notice retrying once
+      by itself while Render wakes.
 - [ ] **21. Check it end to end.** The live site's `/api/health` returns
       `"ok"` with the expected `schemaVersion`, and a story saved on the
       live site is in Neon.

@@ -64,7 +64,7 @@ export function StoryPage() {
             {copy.story.loading}
           </p>
         ) : null}
-        {loaded.state === 'unreachable' ? <BackendNotice onRetry={retry} /> : null}
+        {loaded.state === 'unreachable' ? <BackendNotice onRetry={retry} autoRetry={attempt === 0} /> : null}
         {loaded.state === 'missing' ? (
           <section className={`mist ${styles.missing}`}>
             <span className="eyebrow">{copy.eyebrow}</span>

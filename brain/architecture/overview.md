@@ -121,7 +121,7 @@ links.
 From step 12 the website makes requests, through one door:
 `frontend/src/lib/api.ts`. It only ever calls relative `/api/...` addresses
 on the site's own origin (the Vite dev server forwards them to the backend;
-a Vercel rewrite will, at go-live), sends `credentials: 'same-origin'`, and
+a Vercel rewrite does on the live site, since 2026-10-04), sends `credentials: 'same-origin'`, and
 treats an answer that is not JSON as "no backend here" (a static host serves
 `index.html` for every path), so the live site shows a calm "out of reach"
 notice instead of an error. Two tests in `src/test/security.test.ts` hold
