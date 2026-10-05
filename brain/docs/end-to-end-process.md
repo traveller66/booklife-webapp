@@ -128,8 +128,8 @@ unlocks:
       **Art Grab**, step 18 (2026-10-05): 18a migration V9 (`art_files`
       beside `art_assets`, pictures kept in Postgres), sharp and the API;
       18b `/art`, a picture's page, the picture book, pictures on a
-      story, a character and a world entry; 18c notes, then V9 on Neon
-      and `main` on Rick's words. Build log, step 18. Rhyme
+      story, a character and a world entry; 18c notes; live with sign-in
+      on 2026-10-05 (V9 and V10 on Neon). Build log, step 18. Rhyme
       Helper was planned here and taken out of the app on 2026-10-05 at
       Rick's request (decision log).
 - [x] **17. Connect the website to the backend** as each tool lands. Done
@@ -161,13 +161,14 @@ unlocks:
 
 ## Phase 3: a home of its own (later)
 
-- [x] **22. Sign-in:** built 2026-10-05 (build log, step 23), not yet
-      live. 23a migration V10 (emails, scrypt passwords, an owner,
-      `sessions`, `invites`), the `auth` and `family` features, every
-      route keyed by the session; 23b Sign In, Join, Reset and the owner's
-      Family page. The first registration claims the seeded writer; family
-      members join by an invite link the owner sends. Live waits for V9 and
-      V10 on Neon, then `main`, on Rick's words.
+- [x] **22. Sign-in:** done 2026-10-05 (build log, step 23). 23a
+      migration V10 (emails, scrypt passwords, an owner, `sessions`,
+      `invites`), the `auth` and `family` features, every route keyed by
+      the session; 23b Sign In, Join, Reset and the owner's Family page.
+      The first registration claims the seeded writer; family members join
+      by an invite link the owner sends. 23c live: `main` merged (PR #10),
+      V9 and V10 on Neon, and Rick claimed the live workshop and his local
+      one. Step 24 added an eye to show a password while typing it.
 - [ ] **23. Optional custom domain** (about $10–15 a year): see the end of
       [vercel-hosting.md](vercel-hosting.md).
 - [ ] **24. Donations, if ever:** a link to a free donation page on a

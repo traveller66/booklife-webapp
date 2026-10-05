@@ -2318,8 +2318,8 @@ flowchart LR
 
 **Not verified**
 
-- CI, and anything live yet: V9 is not on Neon and `main` is not merged
-  (18c, on Rick's words).
+- CI passed on the step's pushes (Rick, 2026-10-05). Live since 23c (V9 on
+  Neon); the live checks below are still to do.
 - Whether Vercel's rewrite takes a 10 MB upload: its limits page names a
   120-second proxy timeout and no body limit for external rewrites. To be
   tried live.
@@ -2336,7 +2336,8 @@ Rick asked for sign-in so that "a few family members can work on their own
 stuff". The plan parked on 2026-10-04 was brought up to date and changed in
 one place: registration is by invite from the owner, not open and not
 closed. Rick said "go ahead". Art Grab's going live (V9) was set aside for
-a later session at his word, so V9 and V10 both wait for Neon.
+a later session at his word, so V9 and V10 both waited for Neon (23c
+put them there).
 
 **How it works:** the first person to register claims the seeded writer
 (and the work already in it) and becomes the owner. The owner makes invite
@@ -2442,9 +2443,93 @@ flowchart LR
   throwaway database) and stopped at Rick's word to save the session;
   the cookie through Vite's proxy and the Family page with real data were
   seen only through tests and the HTTP walkthrough.
-- Anything live: V9 and V10 are not on Neon, `main` is not merged, and the
-  cookie through Vercel's rewrite to Render is untried.
-- The local workshop is unclaimed: Rick's first registration at
-  `/sign-in` claims it (and his stories).
+- Live, beyond the claim (23c): the cookie through Vercel's rewrite to
+  Render, a 10 MB upload, picture headers, the preview under the real CSP.
+- Rick claimed his local workshop himself (2026-10-05).
 - Firefox and Safari (the `Secure` cookie on http://localhost only matters
   in development, where it is not set).
+
+### 23c · Live
+
+Rick merged `dev` into `main` through PR #10 (`6e34c22`) before V9 and V10
+were on Neon. At 23:26 UTC Render still ran the old code
+(`/api/auth/session` 404, health at `schemaVersion` 8). On Rick's words
+("apply migrations V9 and V10 to Neon") the Neon runner was rebuilt in the
+session scratchpad and Flyway applied both in 1.4 s. Two minutes later
+health said 10 and `/api/auth/session` answered
+`{"account":null,"ownerExists":false}`: Render had redeployed in between,
+so the new code may have met V8 for up to about two minutes. Rick then
+claimed the live workshop, and his local one.
+
+| Place | What |
+| --- | --- |
+| Neon `booklife` | V9 `art` and V10 `sign in` applied 2026-10-05 at 23:28 UTC; `flyway info` before: 1 to 8 Success, 9 and 10 Pending |
+| Session scratchpad `neon.cjs` | rebuilt: reads `NEON_DIRECT_URL` from `backend/.env.neon.local` and hands the `jdbc:` URL, user and password to the `flyway/flyway:11` container as environment variables, never on a command line; `info`, `migrate`, `validate` |
+| `main` | PR #10 (Rick), which deployed the website (Vercel serves `index-yWxbUFJ6.js`, the same name as a local build) and the API (Render) |
+
+**Verified:** Flyway's own output; live health at `schemaVersion` 10; the
+live page's script name equal to the local build's; `ownerExists` false
+before Rick's claim and true after, live and local.
+
+**Not verified:** anything that needs someone signed in on the live site
+(the cookie's attributes through Vercel's rewrite, a 10 MB upload, the
+picture headers, the preview under the real CSP); what the live site
+answered in the two minutes between Render's deploy and the migration.
+
+## Step 24 · An eye on the password, and a lighter haze on the home page
+
+Two requests from Rick once sign-in was live: "add a show password icon to
+the register and sign in password inputs", and, while that was being
+built, the big round haze in the middle of the home page moved "to the
+left a little", "a little thinner and less circular". The plan was
+presented and Rick said "go ahead but show me where in the code making
+changes to the fog so i can play with it later". The plan named the SVG fog
+bank in `ForestBackdrop.tsx`; measuring in the browser pane showed that
+the round shape is the hero's text haze (`.mist::before`, 776 × 675 px,
+centred on the page), so that is what changed, and the fog bank is as it
+was. Rick then steered it while watching: "move it left a little so a
+writers workshop is more visible", "a little more", "and a little
+lighter".
+
+### 24a · Show password
+
+| Path | What |
+| --- | --- |
+| `frontend/src/components/PasswordInput.tsx`, `.module.css` | the password box with an eye button inside its right edge: `type="button"`, one fixed name, "Show password", with `aria-pressed` and `aria-controls`; a native `submit` listener on the box's form hides the password again (in `flushSync`), so the browser still finds a password field to save; spell-check, autocorrect and autocapitalise off, so a shown password never goes to a spelling service; Edge's own `::-ms-reveal` eye hidden; the focus ring drawn inward |
+| `frontend/src/content/icons.ts` | `eye`, `eyeOff` |
+| `frontend/src/content/site.ts` | `auth.fields.showPassword` |
+| `frontend/src/pages/SignInPage.tsx` | the sign-in password and `NewPasswordField` (Make This Workshop Yours, Join, Reset) use it |
+| tests | `PasswordInput.test.tsx`, 8 tests: hidden at first; on and off, keeping the value; never submits; hidden again on submit; its listener removed on unmount; outside a form; spelling off; axe hidden and shown. `SignInPage.test.tsx`: the eye on both forms. `e2e/auth.spec.ts`: the eye clicked, the type and `aria-pressed` checked, hidden again after a submit; the `Password` locator is now `exact`, since Playwright matches labels by substring and "Show password" would match too |
+
+### 24b · The haze behind the headline
+
+| Path | What |
+| --- | --- |
+| `frontend/src/pages/HomePage.module.css` | `:global(.mist).hero::before` gives the hero its own haze shape (colours and blur stay with `.mist::before` in `styles/global.css`): `inset: -1rem 6rem 2rem -14rem` (further left, a little higher, wider than tall), an uneven `border-radius`, `opacity: 0.7`. On a phone the inset is `-1rem -1rem 0 -4rem`, so the right edge still reaches where a phone's lines end. The comment above it names the three settings to play with |
+
+**Verified**
+
+- Frontend `npm run check`: 749 tests (75 files), statements 98.0 %,
+  branches 92.7 %, functions 97.7 %, lines 99.1 %. One of three runs had
+  one failing test that passed on the next run; which one was not kept.
+- `npm run e2e`, the whole suite at once: 85 passed, 2 skipped by
+  design, 3 over the 30 s budget, all axe checks on the phone (`/`,
+  `/about`, the set-up journey). Run alone, the phone's accessibility and
+  sign-in journeys passed, 13 of 13, the slowest in 25.8 s. `/about` was
+  not changed, so this is load, not the haze, but it is close to the
+  budget.
+- In the browser pane on the local servers: the eye on Sign In (dots,
+  then the words and the crossed-out eye; nothing submitted); the home
+  page at 1440 × 900 before and after each of the four adjustments, and at
+  375 × 812 (no sideways scroll, the text readable).
+- The backend's half of `npm run check` was not run: nothing in
+  `backend/` changed.
+
+**Not verified**
+
+- Password managers saving after the eye was used (Chrome, Edge,
+  Firefox): hiding on submit is tested in jsdom and in Chromium's `type`
+  attribute only.
+- Neither part is live until `dev` is merged into `main`.
+- Seen in passing: on a 375 px phone the header's "Sign in" button wraps
+  onto two lines (from step 23; untouched here).
