@@ -141,6 +141,38 @@
   cursor: pointer;
 }
 
+/* A button that looks like the links beside it (Sign out). */
+.navButton {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.navButton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+/* Signed out, Sign in stands where Jot does, on every screen. */
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.5em 1em;
+  border-radius: var(--radius-pill);
+  background: var(--blue-600);
+  color: var(--on-blue);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.signIn:hover {
+  background: var(--blue-700);
+}
+
 @media (min-width: 860px) {
   .nav {
     display: flex;

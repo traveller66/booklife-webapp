@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 import { BEAT_KEYS } from '../content/beats';
 import { browserTimeZone, DEFAULT_DISPLAY_NAME, type Account } from '../lib/account';
+import type { Family, InviteInfo, Member, PendingInvite } from '../lib/auth';
 import {
   ACCEPTED_TYPES,
   ART_KINDS,
@@ -48,6 +49,16 @@ export interface FakeApi {
   notes: Note[];
   /** Art Grab's pictures (the bytes are never fetched in jsdom). */
   pictures: Picture[];
+  /** Whether the browser holds a live session: every route but sign-in's own answers 401 without one. */
+  signedIn: boolean;
+  /** Whether the workshop has been claimed. */
+  ownerExists: boolean;
+  /** The account's password, for the fake's sign-in. */
+  password: string;
+  /** Invite and reset codes that will work, and what each is for. */
+  codes: Record<string, InviteInfo>;
+  /** The owner's Family page: who can sign in, and the links waiting. */
+  family: { members: Member[]; invites: PendingInvite[] };
   /** Every request made, oldest first. */
   calls: Array<{ method: string; url: string; body?: unknown }>;
   fail(mode: Mode): void;
@@ -308,12 +319,19 @@ export function fakeApi(
       displayName: DEFAULT_DISPLAY_NAME,
       // The browser's own zone, so a page test makes no PATCH unless it changes this.
       timeZone: browserTimeZone() ?? 'UTC',
+      email: 'writer@example.com',
+      isOwner: true,
       createdAt: stamp,
       updatedAt: stamp,
     },
     goals: data.goals ?? makeGoals(),
     notes: [...(data.notes ?? [])],
     pictures: [...(data.pictures ?? [])],
+    signedIn: true,
+    ownerExists: true,
+    password: 'a long family password',
+    codes: {},
+    family: { members: [], invites: [] },
     calls: [],
     fail(mode) {
       failure = mode;
@@ -1189,6 +1207,120 @@ export function fakeApi(
     });
   };
 
+  /* ---- sign-in and the family */
+
+  const SIGNED_OUT = 'Sign in to use the workshop.';
+  const WRONG = 'That email and password do not match.';
+  const spentLink = () =>
+    problem(404, 'That link has been used, has run out, or was never sent. Ask for a new one.');
+  const tooShort = (password: unknown) =>
+    typeof password !== 'string' || password.length < 10
+      ? problem(400, 'That cannot be used to join as it is.', [
+          { path: 'password', message: 'A password needs at least 10 characters.' },
+        ])
+      : null;
+  const signIn = (account: typeof state.account, status = 200) => {
+    state.account = account;
+    state.signedIn = true;
+    return json({ account }, status);
+  };
+
+  const handleAuth = (method: string, path: string, body: unknown): Response => {
+    const input = (body ?? {}) as Record<string, unknown>;
+    if (path === '/api/auth/session' && method === 'GET')
+      return json({ account: state.signedIn ? state.account : null, ownerExists: state.ownerExists });
+    if (method !== 'POST') return problem(405, 'Method not allowed.');
+    if (path === '/api/auth/login') {
+      const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+      if (email !== state.account.email || input.password !== state.password)
+        return problem(400, WRONG, [{ path: 'password', message: WRONG }]);
+      return signIn(state.account);
+    }
+    if (path === '/api/auth/logout') {
+      state.signedIn = false;
+      return new Response(null, { status: 204 });
+    }
+    if (path === '/api/auth/invite') {
+      const info = state.codes[String(input.code)];
+      return info ? json({ invite: info }) : spentLink();
+    }
+    if (path === '/api/auth/register') {
+      const weak = tooShort(input.password);
+      if (weak) return weak;
+      const email = String(input.email ?? '')
+        .trim()
+        .toLowerCase();
+      const displayName = String(input.displayName ?? '').trim();
+      if (input.code !== undefined) {
+        const info = state.codes[String(input.code)];
+        if (!info || info.purpose !== 'join') return spentLink();
+        delete state.codes[String(input.code)];
+        return signIn({ ...state.account, id: nextId(), displayName, email, isOwner: false }, 201);
+      }
+      if (state.ownerExists)
+        return problem(400, 'This workshop already has an owner. Joining takes an invite from them.');
+      state.ownerExists = true;
+      return signIn({ ...state.account, displayName, email, isOwner: true }, 201);
+    }
+    if (path === '/api/auth/reset') {
+      const info = state.codes[String(input.code)];
+      if (!info || info.purpose !== 'reset') return spentLink();
+      const weak = tooShort(input.password);
+      if (weak) return weak;
+      delete state.codes[String(input.code)];
+      state.password = String(input.password);
+      return signIn(state.account);
+    }
+    return problem(404, 'No such route.');
+  };
+
+  let codeCount = 0;
+  const handleFamily = (method: string, path: string, body: unknown): Response => {
+    if (!state.account.isOwner) return problem(403, 'Only the workshop’s owner looks after the family.');
+    if (path === '/api/family' && method === 'GET') {
+      const answer: Family = {
+        members: state.family.members,
+        invites: state.family.invites,
+        storage: { usedBytes: 9_437_184, limitBytes: 536_870_912 },
+      };
+      return json(answer);
+    }
+    if (path === '/api/family/invites' && method === 'POST') {
+      const input = (body ?? {}) as { purpose?: string; note?: string; accountId?: string };
+      const forMember = state.family.members.find((m) => m.id === input.accountId);
+      if (input.purpose === 'reset' && !forMember)
+        return problem(404, 'There is no one in the family by that id.');
+      codeCount += 1;
+      const code = String(codeCount).padStart(43, 'c');
+      const invite: PendingInvite = {
+        id: nextId(),
+        purpose: input.purpose === 'reset' ? 'reset' : 'join',
+        note: input.purpose === 'reset' ? '' : (input.note ?? '').trim(),
+        forAccountId: forMember?.id ?? null,
+        forName: forMember?.displayName ?? null,
+        expiresAt: '2026-10-12T20:00:00.000Z',
+        createdAt: later,
+      };
+      state.family.invites = [invite, ...state.family.invites];
+      state.codes[code] = {
+        purpose: invite.purpose,
+        fromName: state.account.displayName,
+        forName: invite.forName,
+        expiresAt: invite.expiresAt,
+      };
+      return json({ invite, code }, 201);
+    }
+    const one = /^\/api\/family\/invites\/([^/]+)$/.exec(path);
+    if (one && method === 'DELETE') {
+      const before = state.family.invites.length;
+      state.family.invites = state.family.invites.filter((i) => i.id !== decodeURIComponent(one[1]!));
+      return state.family.invites.length < before
+        ? new Response(null, { status: 204 })
+        : problem(404, 'No such link is waiting.');
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
   const handle = async (method: string, url: string, body: unknown): Promise<Response> => {
     const parsed = new URL(url, 'http://test.local');
     const path = parsed.pathname;
@@ -1198,6 +1330,9 @@ export function fakeApi(
       return new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } });
     if (typeof mode === 'object') return json(mode.body, mode.status);
 
+    if (path.startsWith('/api/auth/')) return handleAuth(method, path, body);
+    if (!state.signedIn) return problem(401, SIGNED_OUT);
+    if (path === '/api/family' || path.startsWith('/api/family/')) return handleFamily(method, path, body);
     if (path === '/api/account') return handleAccount(method, body);
     if (path === '/api/goals') return handleGoals(method, body);
     if (path === '/api/notes/tags') return handleTags();

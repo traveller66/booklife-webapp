@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { primaryNav, site, tools } from '../content/site';
-import { useToolName } from './account-context';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { auth, primaryNav, site, tools } from '../content/site';
+import { signOut } from '../lib/auth';
+import { useAccount, useToolName } from './account-context';
 import { AccountProvider } from './AccountProvider';
 import { BrandMark } from './BrandMark';
 import { ForestBackdrop } from './ForestBackdrop';
@@ -14,6 +15,8 @@ import styles from './AppShell.module.css';
  * the page itself, and a footer. On phones the navigation lives in a
  * bottom sheet (a native <dialog>); on wider screens it sits in the header
  * with the tools in a drop-down. Jot, beside it, catches a note from any page.
+ * Signed out, Sign In takes Jot's place; signed in, Sign Out (and, for the
+ * owner, Family) sits with the navigation.
  */
 export function AppShell() {
   return (
@@ -28,6 +31,25 @@ function Shell() {
   const toolName = useToolName();
   const sheet = useRef<HTMLDialogElement>(null);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { account, status, signedOut } = useAccount();
+  const [leaving, setLeaving] = useState(false);
+  const signedIn = status === 'signed-in';
+  const owner = signedIn && account?.isOwner === true;
+
+  const leave = async () => {
+    setLeaving(true);
+    try {
+      await signOut();
+    } catch {
+      // The cookie may already be gone, or the workshop out of reach: the page forgets the account either way.
+    }
+    setLeaving(false);
+    // Home first, committed at once (not in a transition): forgetting the account while a
+    // guarded page is still on screen would send the writer to Sign In instead.
+    await navigate('/', { flushSync: true });
+    signedOut();
+  };
 
   // Any navigation closes the sheet and returns the reader to the top.
   useEffect(() => {
@@ -73,10 +95,32 @@ function Shell() {
                 ))}
               </ul>
             </details>
+            {owner ? (
+              <NavLink to="/family" className={navClass}>
+                {auth.header.family}
+              </NavLink>
+            ) : null}
+            {signedIn ? (
+              <button
+                type="button"
+                className={`${styles.navLink} ${styles.navButton}`}
+                onClick={() => void leave()}
+                disabled={leaving}
+              >
+                {leaving ? auth.header.signingOut : auth.header.signOut}
+              </button>
+            ) : null}
           </nav>
 
           <div className={styles.headerActions}>
-            <JotButton />
+            {status === 'signed-out' ? (
+              <Link to="/sign-in" className={styles.signIn}>
+                <Icon name="arrowRight" size={18} />
+                {auth.header.signIn}
+              </Link>
+            ) : (
+              <JotButton />
+            )}
             <button
               type="button"
               className={styles.menuButton}
@@ -135,6 +179,34 @@ function Shell() {
                 </li>
               ))}
             </ul>
+            {signedIn ? (
+              <>
+                <p className={styles.sheetLabel}>
+                  {auth.header.signedInAs} {account?.displayName}
+                </p>
+                <ul className={styles.sheetList}>
+                  {owner ? (
+                    <li>
+                      <NavLink to="/family" className={navClass}>
+                        <Icon name="people" size={20} />
+                        {auth.header.family}
+                      </NavLink>
+                    </li>
+                  ) : null}
+                  <li>
+                    <button
+                      type="button"
+                      className={`${styles.navLink} ${styles.navButton}`}
+                      onClick={() => void leave()}
+                      disabled={leaving}
+                    >
+                      <Icon name="arrowLeft" size={20} />
+                      {leaving ? auth.header.signingOut : auth.header.signOut}
+                    </button>
+                  </li>
+                </ul>
+              </>
+            ) : null}
           </nav>
         </div>
       </dialog>

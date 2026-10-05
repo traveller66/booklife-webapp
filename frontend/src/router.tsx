@@ -1,10 +1,12 @@
 import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppShell } from './components/AppShell';
+import { RequireSignIn } from './components/RequireSignIn';
 import { AboutPage } from './pages/AboutPage';
 import { ArtPage } from './pages/ArtPage';
 import { CharacterPage } from './pages/CharacterPage';
 import { CharactersPage } from './pages/CharactersPage';
 import { EntryPage } from './pages/EntryPage';
+import { FamilyPage } from './pages/FamilyPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { BeatsView } from './pages/editor/BeatsView';
 import { ManuscriptView } from './pages/editor/ManuscriptView';
@@ -12,10 +14,13 @@ import { OutlineView } from './pages/editor/OutlineView';
 import { OverviewView } from './pages/editor/OverviewView';
 import { WriteView } from './pages/editor/WriteView';
 import { HomePage } from './pages/HomePage';
+import { JoinPage } from './pages/JoinPage';
 import { NotebookPage } from './pages/NotebookPage';
 import { NotePage } from './pages/NotePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PicturePage } from './pages/PicturePage';
+import { ResetPage } from './pages/ResetPage';
+import { SignInPage } from './pages/SignInPage';
 import { StoriesPage } from './pages/StoriesPage';
 import { StoryPage } from './pages/StoryPage';
 import { ToolPage } from './pages/ToolPage';
@@ -35,6 +40,10 @@ import { WorldsPage } from './pages/WorldsPage';
  * writer rather than to a story, so they have addresses of their own, as
  * do the writer's goals (step 16), the notebook (step 17) and Art Grab
  * (step 18).
+ *
+ * Since step 23 every page that holds a person's work sits inside
+ * RequireSignIn, which sends a signed-out visitor to /sign-in and back.
+ * Home, About, Sign In, Join, Reset and the placeholder pages are open.
  */
 export const routes: RouteObject[] = [
   {
@@ -43,28 +52,37 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, Component: HomePage },
       { path: 'about', Component: AboutPage },
-      { path: 'stories', Component: StoriesPage },
+      { path: 'sign-in', Component: SignInPage },
+      { path: 'join', Component: JoinPage },
+      { path: 'reset', Component: ResetPage },
       {
-        path: 'stories/:id',
-        Component: StoryPage,
+        Component: RequireSignIn,
         children: [
-          { index: true, Component: OverviewView },
-          { path: 'manuscript', Component: ManuscriptView },
-          { path: 'write/:sceneId', Component: WriteView },
-          { path: 'outline', Component: OutlineView },
-          { path: 'beats', Component: BeatsView },
+          { path: 'stories', Component: StoriesPage },
+          {
+            path: 'stories/:id',
+            Component: StoryPage,
+            children: [
+              { index: true, Component: OverviewView },
+              { path: 'manuscript', Component: ManuscriptView },
+              { path: 'write/:sceneId', Component: WriteView },
+              { path: 'outline', Component: OutlineView },
+              { path: 'beats', Component: BeatsView },
+            ],
+          },
+          { path: 'stories/:id/characters/:characterId', Component: CharacterPage },
+          { path: 'characters', Component: CharactersPage },
+          { path: 'worlds', Component: WorldsPage },
+          { path: 'worlds/:id', Component: WorldPage },
+          { path: 'worlds/:id/entries/:entryId', Component: EntryPage },
+          { path: 'goals', Component: GoalsPage },
+          { path: 'notebook', Component: NotebookPage },
+          { path: 'notebook/:id', Component: NotePage },
+          { path: 'art', Component: ArtPage },
+          { path: 'art/:id', Component: PicturePage },
+          { path: 'family', Component: FamilyPage },
         ],
       },
-      { path: 'stories/:id/characters/:characterId', Component: CharacterPage },
-      { path: 'characters', Component: CharactersPage },
-      { path: 'worlds', Component: WorldsPage },
-      { path: 'worlds/:id', Component: WorldPage },
-      { path: 'worlds/:id/entries/:entryId', Component: EntryPage },
-      { path: 'goals', Component: GoalsPage },
-      { path: 'notebook', Component: NotebookPage },
-      { path: 'notebook/:id', Component: NotePage },
-      { path: 'art', Component: ArtPage },
-      { path: 'art/:id', Component: PicturePage },
       { path: ':slug', Component: ToolPage },
       { path: '*', Component: NotFoundPage },
     ],

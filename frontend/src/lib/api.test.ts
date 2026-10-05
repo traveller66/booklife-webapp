@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, ApiError, isUnreachable, kindOf, type ApiPath } from './api';
+import { api, ApiError, isUnreachable, kindOf, SIGNED_OUT_EVENT, type ApiPath } from './api';
 
 const json = (body: unknown, status = 200, type = 'application/json; charset=utf-8') =>
   new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'content-type': type } });
@@ -46,6 +46,18 @@ describe('api', () => {
     expect((init?.headers as Record<string, string>)['content-type']).toBeUndefined();
     expect((init?.headers as Record<string, string>).accept).toBe('application/json');
     expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin' });
+  });
+
+  it('tells the site when the API says no one is signed in, except on sign-in’s own routes', async () => {
+    const heard = vi.fn();
+    window.addEventListener(SIGNED_OUT_EVENT, heard);
+    fetchMock.mockImplementation(async () => json({ error: 'Sign in to use the workshop.' }, 401));
+    const error = await api('/api/stories').catch((e: unknown) => e);
+    expect(error).toMatchObject({ kind: 'signed_out', status: 401, message: 'Sign in to use the workshop.' });
+    expect(heard).toHaveBeenCalledTimes(1);
+    await api('/api/auth/login', { method: 'POST', body: {} }).catch(() => {});
+    expect(heard).toHaveBeenCalledTimes(1);
+    window.removeEventListener(SIGNED_OUT_EVENT, heard);
   });
 
   it('resolves to undefined on 204', async () => {
@@ -135,6 +147,7 @@ describe('api', () => {
 describe('kindOf', () => {
   it('names each status', () => {
     expect(kindOf(404)).toBe('not_found');
+    expect(kindOf(401)).toBe('signed_out');
     expect(kindOf(400)).toBe('invalid');
     expect(kindOf(415)).toBe('invalid');
     expect(kindOf(411)).toBe('invalid');

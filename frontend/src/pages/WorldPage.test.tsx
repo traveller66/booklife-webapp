@@ -53,7 +53,7 @@ describe('WorldPage', () => {
     expect(
       api.calls
         .map((c) => c.url)
-        .filter((u) => u !== '/api/account')
+        .filter((u) => u !== '/api/auth/session')
         .sort(),
     ).toEqual([`/api/worlds/${world.id}`, `/api/worlds/${world.id}/entries`].sort());
   });

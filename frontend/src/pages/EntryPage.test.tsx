@@ -57,7 +57,7 @@ describe('EntryPage', () => {
     expect(
       api.calls
         .map((c) => c.url)
-        .filter((u) => u !== '/api/account')
+        .filter((u) => u !== '/api/auth/session')
         .sort(),
     ).toEqual(
       [

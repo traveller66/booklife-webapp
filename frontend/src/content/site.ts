@@ -782,6 +782,108 @@ export const art = {
   },
 };
 
+/* ------------------------------------------------------------------ Sign-in and the family (step 23) */
+
+/** Every word on Sign In, Join, Reset and the owner's Family page, and in the header. */
+export const auth = {
+  eyebrow: 'Your Workshop',
+  fields: {
+    displayName: 'Your name',
+    displayNameHint: 'What your shelf is called by: “Natahlia’s Stories”.',
+    email: 'Email',
+    password: 'Password',
+    newPassword: 'Choose a password',
+    passwordHint: 'At least 10 characters. A few words together are easy to remember and hard to guess.',
+  },
+  header: {
+    signIn: 'Sign in',
+    signOut: 'Sign out',
+    signingOut: 'Signing out…',
+    family: 'Family',
+    signedInAs: 'Signed in as',
+  },
+  /** /sign-in, and the first visit's setting up. */
+  signIn: {
+    heading: 'Sign In',
+    intro: 'Your stories, characters, worlds and notes are waiting.',
+    submit: 'Sign in',
+    working: 'Signing in…',
+    invited: 'New here? Open the invite link you were sent.',
+    forgotten: 'Forgotten your password? Ask the person who invited you for a reset link.',
+    checking: 'Opening the workshop…',
+  },
+  setUp: {
+    heading: 'Make This Workshop Yours',
+    intro:
+      'You are the first one here. The account you make now owns this workshop: the stories already in it become yours, and you can invite your family from the Family page.',
+    submit: 'Set up the workshop',
+    working: 'Setting up…',
+  },
+  /** /join#code: an invite link. */
+  join: {
+    heading: 'Join the Workshop',
+    invitedBy:
+      'invited you to their BookLife workshop. Everything you write here is your own: no one else sees it.',
+    submit: 'Join',
+    working: 'Joining…',
+    checking: 'Reading the invite…',
+    noCode: 'This page needs the whole invite link. Open the link you were sent again, or ask for a new one.',
+  },
+  /** /reset#code: a reset link. */
+  reset: {
+    heading: 'Choose a New Password',
+    forName: 'A new password for',
+    submit: 'Save the new password',
+    working: 'Saving…',
+    checking: 'Reading the link…',
+    noCode: 'This page needs the whole reset link. Open the link you were sent again, or ask for a new one.',
+    after: 'Every other place you were signed in is signed out.',
+  },
+  /** A link that will not do, on Join or Reset. */
+  spent: {
+    heading: 'This Link Will Not Work',
+    signIn: 'Go to sign in',
+  },
+  /** /family: the owner's page. */
+  family: {
+    back: 'Your Stories',
+    heading: 'Your Family',
+    intro:
+      'Invite the people you want to write here. Each one gets a workshop of their own: their stories, characters, worlds, notes and pictures are theirs alone.',
+    loading: 'Gathering the family…',
+    notOwner: 'Only the person who set up this workshop looks after the family.',
+    membersHeading: 'Who Can Sign In',
+    owner: 'Owner',
+    you: 'you',
+    joined: 'Joined',
+    lastSeen: 'Last signed in',
+    never: 'Not signed in yet',
+    resetLink: 'Make a reset link',
+    inviteHeading: 'Invite Someone',
+    inviteIntro: 'Make a link and send it yourself, by text or however you like. BookLife sends no email.',
+    noteLabel: 'Who is it for?',
+    noteHint: 'Only for your list here: “Mum”, “Sam”.',
+    inviteSubmit: 'Make an invite link',
+    working: 'Making the link…',
+    linkHeading: 'The Link to Send',
+    linkLabel: 'Link',
+    linkJoin: 'Send this to them. It works once, for a week, and is not shown again.',
+    linkReset:
+      'Send this to them. It sets a new password once, for a week, and signs them out everywhere else.',
+    copy: 'Copy the link',
+    copied: 'Copied.',
+    waitingHeading: 'Links Waiting',
+    waitingEmpty: 'No links waiting to be used.',
+    joinFor: 'Invite',
+    resetFor: 'Reset link for',
+    expires: 'Works until',
+    cancel: 'Cancel',
+    storageHeading: 'Room Left',
+    storageOf: 'of',
+    storageUsed: 'used, everyone’s writing and pictures together.',
+  },
+};
+
 /* ------------------------------------------------------------------ The editor (live) */
 
 /** How tense a scene is, 1 to 5. Keys match the API. */

@@ -10,7 +10,8 @@
 export type ApiFailure =
   | 'unreachable' // no backend answered: the network failed, or a static host answered with the page itself
   | 'not_found' // 404
-  | 'invalid' // 400 or 415: the server refused the input; `issues` says where
+  | 'invalid' // 400, 411, 413 or 415: the server refused the input; `issues` says where
+  | 'signed_out' // 401: no one is signed in, or the session has ended
   | 'refused' // 403 or 429: not allowed from here, or too fast
   | 'failed'; // anything else
 
@@ -32,6 +33,13 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+/**
+ * The window event the door sends when the API answers 401 to anything but
+ * sign-in's own routes: the session has ended, so the site should ask the
+ * writer to sign in (AccountProvider listens).
+ */
+export const SIGNED_OUT_EVENT = 'booklife:signed-out';
 
 /** A relative address on the site's own API. The type forbids anything else at compile time. */
 export type ApiPath = `/api/${string}`;
@@ -81,6 +89,8 @@ export async function api<T>(
     error?: unknown;
     issues?: unknown;
   };
+  if (response.status === 401 && !path.startsWith('/api/auth/'))
+    window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
   const message = typeof body.error === 'string' ? body.error : 'Something went wrong.';
   const issues = Array.isArray(body.issues) ? body.issues.filter(isIssue) : [];
   throw new ApiError(kindOf(response.status), message, issues, response.status);
@@ -101,6 +111,7 @@ function isIssue(value: unknown): value is Issue {
 
 export function kindOf(status: number): ApiFailure {
   if (status === 404) return 'not_found';
+  if (status === 401) return 'signed_out';
   if (status === 400 || status === 411 || status === 413 || status === 415) return 'invalid';
   if (status === 403 || status === 429) return 'refused';
   return 'failed';
