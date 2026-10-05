@@ -18,6 +18,8 @@ const live = process.env.E2E_BASE_URL;
 
 export default defineConfig({
   testDir: './e2e',
+  // A live address is reached over the internet, photos and all; the local build is not.
+  timeout: live ? 90_000 : 30_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI, // a stray test.only must not slip through CI
   retries: process.env.CI ? 1 : 0,
