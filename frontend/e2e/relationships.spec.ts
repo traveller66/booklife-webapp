@@ -172,7 +172,7 @@ test.describe('the relationship map', () => {
     await expect(fromAsh.getByRole('button', { name: 'Save' })).toBeDisabled();
 
     // The map on the story page draws the tie and lists it in words.
-    await page.getByRole('link', { name: 'The story' }).first().click();
+    await page.getByRole('link', { name: 'The Story' }).first().click();
     await expect(map.locator('svg circle')).toHaveCount(3);
     await expect(map.locator('svg line')).toHaveCount(1);
     const inWords = map.getByRole('list', { name: 'Every tie, in words' }).getByRole('listitem');
@@ -187,7 +187,7 @@ test.describe('the relationship map', () => {
     await page.getByRole('form', { name: 'Tie with Ash' }).getByRole('button', { name: 'Remove' }).click();
     await expect(page.getByRole('region', { name: 'Relationships' }).getByText('No ties yet')).toBeVisible();
     expect(store.count()).toBe(0);
-    await page.getByRole('link', { name: 'The story' }).first().click();
+    await page.getByRole('link', { name: 'The Story' }).first().click();
     await expect(map.getByText('No ties yet', { exact: false })).toBeVisible();
 
     expectClean(w, baseURL!);

@@ -185,7 +185,7 @@ test.describe('characters', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wren of the Glade');
 
     // Back to the story: the cast shows the new name.
-    await page.getByRole('link', { name: 'The story' }).first().click();
+    await page.getByRole('link', { name: 'The Story' }).first().click();
     await expect(page).toHaveURL(new RegExp(`/stories/${STORY.id}$`));
     await expect(cast.getByRole('link', { name: /wren of the glade/i })).toBeVisible();
 

@@ -16,7 +16,7 @@ test.describe('home', () => {
     await page.goto('/');
     await expect(page).toHaveTitle('BookLife');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a Story from a Seed.');
-    const workshop = page.getByRole('region', { name: 'The workshop' });
+    const workshop = page.getByRole('region', { name: 'The Workshop' });
     await expect(workshop.getByRole('link')).toHaveCount(6);
     await expectForestPhoto(page, info.project.name === 'phone' ? 'phone' : 'desktop');
     await expectNoHorizontalScroll(page);
@@ -27,7 +27,7 @@ test.describe('home', () => {
     const w = watch(page);
     await page.goto('/');
     await page
-      .getByRole('region', { name: 'The workshop' })
+      .getByRole('region', { name: 'The Workshop' })
       .getByRole('link', { name: /rhyme helper/i })
       .click();
     await expect(page).toHaveURL(/\/rhymes$/);

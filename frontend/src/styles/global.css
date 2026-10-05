@@ -148,12 +148,12 @@ ol {
   border-radius: 50%;
   background: radial-gradient(
     ellipse at 45% 50%,
-    rgba(248, 250, 252, 0.88) 0%,
-    rgba(248, 250, 252, 0.74) 40%,
-    rgba(248, 250, 252, 0.3) 72%,
+    rgba(248, 250, 252, 0.97) 0%,
+    rgba(248, 250, 252, 0.92) 45%,
+    rgba(248, 250, 252, 0.6) 76%,
     rgba(248, 250, 252, 0) 90%
   );
-  filter: blur(34px);
+  filter: blur(26px);
   pointer-events: none;
 }
 

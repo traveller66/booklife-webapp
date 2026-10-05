@@ -212,7 +212,7 @@ export const stories = {
     retry: 'Try again',
   },
   story: {
-    back: 'The shelf',
+    back: 'The Shelf',
     loading: 'Opening the story…',
     notFound: 'There is no story at this address. It may have been deleted.',
     titleLabel: 'Title',
@@ -280,7 +280,7 @@ export const characters = {
   },
   /** /stories/:id/characters/:characterId: one profile. */
   profile: {
-    back: 'The story',
+    back: 'The Story',
     loading: 'Opening the profile…',
     notFound: 'There is no character at this address. They may have been deleted.',
     nameLabel: 'Name',
@@ -430,7 +430,7 @@ export const editor = {
     },
   },
   write: {
-    back: 'The manuscript',
+    back: 'The Manuscript',
     loading: 'Opening the scene…',
     notFound: 'There is no scene at this address. It may have been deleted.',
     titleLabel: 'Scene title',
