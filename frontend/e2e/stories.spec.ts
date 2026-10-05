@@ -21,6 +21,9 @@ interface Story {
   kind: string;
   status: string;
   synopsis: string;
+  targetWords: number | null;
+  chapterCount: number;
+  wordCount: number;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -41,6 +44,8 @@ async function fakeApi(page: Page, initial: Story[] = []) {
     route.fulfill(json({ relationships: [] })),
   );
   await page.route(/\/api\/stories\/[^/?]+\/characters$/, (route) => route.fulfill(json({ characters: [] })));
+  // The editor (14b) also asks for the manuscript; here it is empty.
+  await page.route(/\/api\/stories\/[^/?]+\/manuscript$/, (route) => route.fulfill(json({ chapters: [] })));
 
   await page.route(/\/api\/stories(\/[^/?]+)?(\?.*)?$/, async (route) => {
     const request = route.request();
@@ -73,6 +78,9 @@ async function fakeApi(page: Page, initial: Story[] = []) {
         kind: String(body?.kind ?? 'novel'),
         status: 'idea',
         synopsis: '',
+        targetWords: null,
+        chapterCount: 0,
+        wordCount: 0,
         archivedAt: null,
         createdAt: stamp(),
         updatedAt: stamp(),
@@ -105,6 +113,8 @@ test.describe('my stories', () => {
     page,
     baseURL,
   }) => {
+    // Against a live address (E2E_BASE_URL) there is a backend behind the site, so this cannot be seen there.
+    test.skip(!!process.env.E2E_BASE_URL, 'the live site has a backend behind it');
     const w = watch(page);
     await page.goto('/stories');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The shelf');
@@ -193,6 +203,9 @@ test.describe('my stories', () => {
         kind: 'novel',
         status: 'idea',
         synopsis: '',
+        targetWords: null,
+        chapterCount: 0,
+        wordCount: 0,
         archivedAt: null,
         createdAt: '2026-10-01T10:00:00.000Z',
         updatedAt: '2026-10-01T10:00:00.000Z',
@@ -220,6 +233,9 @@ test.describe('my stories', () => {
         kind: 'short_story',
         status: 'revising',
         synopsis: 'A pixie clears the mist.',
+        targetWords: null,
+        chapterCount: 0,
+        wordCount: 0,
         archivedAt: '2026-10-02T10:00:00.000Z',
         createdAt: '2026-10-01T10:00:00.000Z',
         updatedAt: '2026-10-02T10:00:00.000Z',

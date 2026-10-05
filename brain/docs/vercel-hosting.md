@@ -104,8 +104,8 @@ them, go to Project → **Settings → Build and Deployment**, find the
 | `Strict-Transport-Security` | Browsers remember to use HTTPS for two years. |
 | the other headers | No content sniffing, no framing, a tight referrer policy, camera/microphone/location/payment switched off, same-origin opener policy. |
 
-When the API goes live, one more rewrite goes in **before** the catch-all:
-`/api/:path*` → the backend's address. The site then talks to its own
+Since 2026-10-04 one more rewrite sits **before** the catch-all:
+`/api/:path*` → `https://booklife-api.onrender.com/api/:path*`. The site then talks to its own
 origin and the CSP's `connect-src 'self'` still holds.
 
 ### Node.js version

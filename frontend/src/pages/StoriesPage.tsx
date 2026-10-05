@@ -117,7 +117,7 @@ export function StoriesPage() {
             {copy.loading}
           </p>
         ) : null}
-        {shelf.state === 'unreachable' ? <BackendNotice onRetry={retry} /> : null}
+        {shelf.state === 'unreachable' ? <BackendNotice onRetry={retry} autoRetry={attempt === 0} /> : null}
         {shelf.state === 'failed' ? (
           <p className="alert" role="alert">
             {shelf.message}

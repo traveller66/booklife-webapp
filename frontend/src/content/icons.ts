@@ -28,6 +28,10 @@ export const ICON_PATHS = {
   check: 'm5 12 5 5L20 7',
   archive: 'M4 4h16v4H4Zm1 4v11.5a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5V8M10 12h4',
   trash: 'M5 7h14M9 7V4h6v3M8 7l.7 13h6.6L16 7M10 11v6m4-6v6',
+  pen: 'M4 20h4l11-11a2.1 2.1 0 0 0-3-3L5 17l-1 3Zm10.5-12.5 3 3',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  arrowUp: 'M12 19V5m-6 6 6-6 6 6',
+  arrowDown: 'M12 5v14m6-6-6 6-6-6',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

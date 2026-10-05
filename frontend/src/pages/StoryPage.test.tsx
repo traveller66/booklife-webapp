@@ -1,9 +1,14 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { stories as copy } from '../content/site';
-import { fakeApi, makeStory, type FakeApi } from '../test/fake-api';
+import { editor, stories as copy } from '../content/site';
+import { fakeApi, makeChapter, makeScene, makeStory, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
 
+/**
+ * The editor shell and its first view, the overview: the story loads once,
+ * the rail shows the book's size, and the story form saves, puts away and
+ * deletes as before, now with a target length.
+ */
 describe('StoryPage', () => {
   let api: FakeApi;
 
@@ -21,14 +26,42 @@ describe('StoryPage', () => {
     return { story, ...rendered };
   };
 
-  it('opens the story with its fields filled in', async () => {
-    const { story } = await open({ kind: 'childrens_book', status: 'drafting' });
+  it('opens the story in the editor, with the rail, and its fields filled in', async () => {
+    const { story } = await open({ kind: 'childrens_book', status: 'drafting', targetWords: 20000 });
+    expect(screen.getByText(editor.eyebrow)).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: editor.nav.label })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: editor.nav.overview })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByLabelText(copy.story.titleLabel)).toHaveValue('The Mossy Glade');
     expect(screen.getByLabelText(copy.story.kindLabel)).toHaveValue('childrens_book');
     expect(screen.getByLabelText(copy.story.statusLabel)).toHaveValue('drafting');
     expect(screen.getByLabelText(copy.story.synopsisLabel)).toHaveValue('A pixie clears the mist.');
+    expect(screen.getByLabelText(copy.story.targetLabel)).toHaveValue('20000');
     expect(screen.getByRole('link', { name: copy.story.back })).toHaveAttribute('href', '/stories');
     expect(api.calls[0]).toEqual({ method: 'GET', url: `/api/stories/${story.id}` });
+    expect(api.calls).toContainEqual({ method: 'GET', url: `/api/stories/${story.id}/manuscript` });
+    expect(await screen.findByText('0% of 20,000 target')).toBeInTheDocument();
+  });
+
+  it('shows the book’s size on the rail from the manuscript, and keeps it after a save', async () => {
+    const story = makeStory({ title: 'Mist' });
+    const chapter = makeChapter(story.id, { title: 'One' });
+    api = fakeApi({
+      stories: [story],
+      chapters: [chapter],
+      scenes: [makeScene(chapter, { body: 'one two three' })],
+    });
+    renderAt(`/stories/${story.id}`);
+    expect(await screen.findByText('1 chapter')).toBeInTheDocument();
+    expect(await screen.findByText('1 scene')).toBeInTheDocument();
+    expect(screen.getByText('3 words', { exact: false })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(copy.story.targetLabel), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
+    expect(await screen.findByText('25% of 12 target')).toBeInTheDocument();
+    expect(api.calls.at(-1)).toEqual({
+      method: 'PATCH',
+      url: `/api/stories/${story.id}`,
+      body: { targetWords: 12 },
+    });
   });
 
   it('saves only what changed, and says so', async () => {
@@ -55,18 +88,22 @@ describe('StoryPage', () => {
     expect(api.calls).toHaveLength(before);
   });
 
-  it('refuses an emptied title locally, and shows the server’s issues otherwise', async () => {
+  it('refuses an emptied title or an unreadable target locally, and shows the server’s issues otherwise', async () => {
     await open();
     fireEvent.change(screen.getByLabelText(copy.story.titleLabel), { target: { value: '   ' } });
     fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
     expect(await screen.findByRole('alert')).toHaveTextContent('A story needs a title.');
+    fireEvent.change(screen.getByLabelText(copy.story.titleLabel), { target: { value: 'Fine' } });
+    fireEvent.change(screen.getByLabelText(copy.story.targetLabel), { target: { value: 'lots' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(copy.story.targetInvalid));
     expect(api.calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
 
     api.fail({
       status: 400,
       body: { error: 'Refused.', issues: [{ path: 'synopsis', message: 'Too long.' }] },
     });
-    fireEvent.change(screen.getByLabelText(copy.story.titleLabel), { target: { value: 'Fine' } });
+    fireEvent.change(screen.getByLabelText(copy.story.targetLabel), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: copy.story.save }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Too long.'));
   });
@@ -121,11 +158,48 @@ describe('StoryPage', () => {
     const { story } = await open();
     expect(await screen.findByRole('heading', { level: 2, name: 'The cast' })).toBeInTheDocument();
     expect(await screen.findByText('No one yet.', { exact: false })).toBeInTheDocument();
-    expect(api.calls).toEqual([
-      { method: 'GET', url: `/api/stories/${story.id}` },
-      { method: 'GET', url: `/api/stories/${story.id}/characters` },
-      { method: 'GET', url: `/api/stories/${story.id}/relationships` },
-    ]);
+    expect(api.calls.map((c) => c.url).sort()).toEqual(
+      [
+        `/api/stories/${story.id}`,
+        `/api/stories/${story.id}/characters`,
+        `/api/stories/${story.id}/manuscript`,
+        `/api/stories/${story.id}/relationships`,
+      ].sort(),
+    );
+  });
+
+  it('moves between the views without loading the story again', async () => {
+    const { story, router } = await open();
+    fireEvent.click(screen.getByRole('link', { name: editor.nav.manuscript }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: editor.manuscript.heading }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/stories/${story.id}/manuscript`);
+    expect(screen.getByRole('heading', { level: 1, name: story.title })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: editor.nav.outline }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: editor.outline.heading }),
+    ).toBeInTheDocument();
+    expect(api.calls.filter((c) => c.url === `/api/stories/${story.id}`)).toHaveLength(1);
+    expect(api.calls.filter((c) => c.url === `/api/stories/${story.id}/manuscript`)).toHaveLength(1);
+  });
+
+  it('shows the manuscript’s own failure in the view, with a retry when the backend was out of reach', async () => {
+    const story = makeStory({ title: 'Mist' });
+    api = fakeApi([story]);
+    const originalFetch = fetch;
+    let manuscriptCalls = 0;
+    // Only the manuscript request fails, the first time.
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/manuscript') && manuscriptCalls++ === 0)
+        throw new TypeError('Failed to fetch');
+      return originalFetch(input, init);
+    }) as typeof fetch;
+    renderAt(`/stories/${story.id}/manuscript`);
+    expect(await screen.findByRole('alert')).toHaveTextContent(copy.unreachable.heading);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(editor.manuscript.empty)).toBeInTheDocument();
+    globalThis.fetch = originalFetch;
   });
 
   it('says plainly when there is no story at the address', async () => {
@@ -135,6 +209,7 @@ describe('StoryPage', () => {
     const back = screen.getAllByRole('link', { name: copy.story.back });
     expect(back.length).toBeGreaterThanOrEqual(1);
     for (const link of back) expect(link).toHaveAttribute('href', '/stories');
+    expect(screen.queryByRole('navigation', { name: editor.nav.label })).not.toBeInTheDocument();
   });
 
   it('shows the out-of-reach notice when no backend answers, and the server’s message on other failures', async () => {

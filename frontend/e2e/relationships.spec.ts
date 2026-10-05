@@ -16,6 +16,9 @@ const STORY = {
   kind: 'childrens_book',
   status: 'drafting',
   synopsis: '',
+  targetWords: null,
+  chapterCount: 0,
+  wordCount: 0,
   archivedAt: null,
   createdAt: '2026-10-01T10:00:00.000Z',
   updatedAt: '2026-10-02T10:00:00.000Z',
@@ -121,6 +124,9 @@ async function fakeApi(page: Page) {
     }
     return route.fulfill(json({ error: 'No such route.' }, 404));
   });
+
+  // The editor (14b) also asks for the manuscript; here it is empty. Registered last, so it wins over the catch-all above.
+  await page.route(/\/api\/stories\/[^/?]+\/manuscript$/, (route) => route.fulfill(json({ chapters: [] })));
 
   return { count: () => relationships.length };
 }

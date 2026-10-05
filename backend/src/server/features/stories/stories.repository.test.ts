@@ -29,6 +29,9 @@ describe('toStory', () => {
         kind: 'novel',
         status: 'idea',
         synopsis: '',
+        target_words: 80000,
+        chapter_count: 3,
+        word_count: 1200,
         archived_at: null,
         created_at: created,
         updated_at: created,
@@ -40,6 +43,9 @@ describe('toStory', () => {
       kind: 'novel',
       status: 'idea',
       synopsis: '',
+      targetWords: 80000,
+      chapterCount: 3,
+      wordCount: 1200,
       archivedAt: null,
       createdAt: '2026-10-03T20:00:00.000Z',
       updatedAt: '2026-10-03T20:00:00.000Z',
@@ -55,6 +61,9 @@ describe('toStory', () => {
       kind: 'other',
       status: 'finished',
       synopsis: 'S',
+      target_words: null,
+      chapter_count: 0,
+      word_count: 0,
       archived_at: when,
       created_at: when,
       updated_at: when,
@@ -72,7 +81,14 @@ describe('the repository with a fake database', () => {
     const { db } = fakeDb(undefined);
     (db.query as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(refused);
     const repo = createStoriesRepository(db);
-    const input = { title: 'T', kind: 'novel' as const, status: 'idea' as const, synopsis: '', worldId: ID };
+    const input = {
+      title: 'T',
+      kind: 'novel' as const,
+      status: 'idea' as const,
+      synopsis: '',
+      worldId: ID,
+      targetWords: null,
+    };
     await expect(repo.create(ACCOUNT, input)).rejects.toMatchObject({
       code: 'world_not_found',
       issues: [{ path: 'worldId' }],
@@ -86,7 +102,14 @@ describe('the repository with a fake database', () => {
     (db.query as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(broken);
     const repo = createStoriesRepository(db);
     await expect(
-      repo.create(ACCOUNT, { title: 'T', kind: 'novel', status: 'idea', synopsis: '', worldId: null }),
+      repo.create(ACCOUNT, {
+        title: 'T',
+        kind: 'novel',
+        status: 'idea',
+        synopsis: '',
+        worldId: null,
+        targetWords: null,
+      }),
     ).rejects.toBe(broken);
     (db.query as unknown as ReturnType<typeof vi.fn>).mockRejectedValue('not even an Error');
     await expect(repo.update(ACCOUNT, ID, { title: 'T' })).rejects.toBe('not even an Error');
@@ -108,7 +131,11 @@ describe('the repository with a fake database', () => {
     const { db, query } = fakeDb({ rows: [] });
     await createStoriesRepository(db).update(ACCOUNT, ID, { worldId: null, archived: false });
     const params = query.mock.calls[0]![1] as unknown[];
-    expect(params).toEqual([ID, ACCOUNT, null, null, null, null, true, null, true, false]);
+    expect(params).toEqual([ID, ACCOUNT, null, null, null, null, true, null, true, false, false, null]);
+    await createStoriesRepository(db).update(ACCOUNT, ID, { targetWords: 90000 });
+    expect((query.mock.calls[1]![1] as unknown[]).slice(10)).toEqual([true, 90000]);
+    await createStoriesRepository(db).update(ACCOUNT, ID, { targetWords: null });
+    expect((query.mock.calls[2]![1] as unknown[]).slice(10)).toEqual([true, null]);
   });
 
   it('uses the shared pool when not given a database, and only at the first query', async () => {

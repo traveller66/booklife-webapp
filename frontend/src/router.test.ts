@@ -6,6 +6,7 @@ describe('routes', () => {
   const root = routes[0];
   const children = root.children ?? [];
   const paths = children.map((route) => (route.index ? '(index)' : route.path));
+  const editor = children.find((route) => route.path === 'stories/:id');
 
   it('has one root layout with the pages as children', () => {
     expect(routes).toHaveLength(1);
@@ -23,6 +24,17 @@ describe('routes', () => {
       'characters',
       ':slug',
       '*',
+    ]);
+  });
+
+  it('nests the editor’s views under the story, with the overview first', () => {
+    expect(editor?.Component).toBeDefined();
+    expect((editor?.children ?? []).map((route) => (route.index ? '(index)' : route.path))).toEqual([
+      '(index)',
+      'manuscript',
+      'write/:sceneId',
+      'outline',
+      'beats',
     ]);
   });
 

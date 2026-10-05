@@ -15,6 +15,8 @@ export type StoryStatus = (typeof STORY_STATUSES)[number];
 
 export const TITLE_MAX = 200;
 export const SYNOPSIS_MAX = 20_000;
+/** The longest target a writer can set, in words (V4). */
+export const TARGET_WORDS_MAX = 10_000_000;
 
 /** A story's address: a UUID, nothing else. */
 export const StoryIdSchema = z.uuid();
@@ -26,6 +28,11 @@ const Title = z
   .max(TITLE_MAX, `A title is at most ${TITLE_MAX} characters.`);
 const Synopsis = z.string().max(SYNOPSIS_MAX, `A synopsis is at most ${SYNOPSIS_MAX} characters.`);
 const WorldId = z.uuid().nullable();
+const TargetWords = z
+  .int('A target is a whole number of words.')
+  .min(1, 'A target is at least one word.')
+  .max(TARGET_WORDS_MAX, `A target is at most ${TARGET_WORDS_MAX} words.`)
+  .nullable();
 
 /** POST /api/stories. Only the title is required. */
 export const CreateStorySchema = z.strictObject({
@@ -34,6 +41,7 @@ export const CreateStorySchema = z.strictObject({
   status: z.enum(STORY_STATUSES).default('idea'),
   synopsis: Synopsis.default(''),
   worldId: WorldId.default(null),
+  targetWords: TargetWords.default(null),
 });
 
 /** PATCH /api/stories/:id. Every field optional; at least one must be present. */
@@ -44,6 +52,8 @@ export const UpdateStorySchema = z
     status: z.enum(STORY_STATUSES).optional(),
     synopsis: Synopsis.optional(),
     worldId: WorldId.optional(),
+    /** The length aimed for, in words; null clears it. */
+    targetWords: TargetWords.optional(),
     /** true puts the story away; false brings it back to the shelf. */
     archived: z.boolean().optional(),
   })

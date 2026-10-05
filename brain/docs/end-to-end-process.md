@@ -13,9 +13,10 @@ to the guide with the details.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
 
-**Status (2026-10-03):** phase 1 is done. The website is live at
-https://booklife-webapp.vercel.app; the API and database run locally; the
-code is on GitHub with CI on every push.
+**Status (2026-10-04):** phases 1 and 2 (steps 12 to 14) are built, and
+go-live is done: the website at https://booklife-webapp.vercel.app talks to
+the API on Render (`https://booklife-api.onrender.com`), which talks to the
+Neon database. The code is on GitHub with CI on every push.
 
 ---
 
@@ -30,7 +31,7 @@ code is on GitHub with CI on every push.
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
   - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "2"` (V1 and V2 applied).
+    `"schemaVersion": "5"` (V1 to V5 applied).
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -97,11 +98,20 @@ unlocks:
       relationship map (migration V3 `character_relationships`, ties made on
       a profile, a plain-SVG map on the story page). Build log, steps 13a
       and 13b.
-- [ ] **14. Worldbuilding:** worlds and entries by kind, nested; maps hang
+- [x] **14. The book editor:** done 2026-10-04 in three parts, on Rick's
+      direction that the editor is the heart of the app. 14a, migration V4
+      (`chapters`, `scenes` with a generated word count, `stories.target_words`)
+      and the manuscript API. 14b, `/stories/:id` as the editor: overview,
+      manuscript (chapters and scenes, reordered with buttons), a writing
+      page that saves by itself, and the outline. 14c, migration V5
+      (`story_beats`) and the beat sheet: fifteen beats in three acts with
+      explanations and examples on hover, the writer's notes, and a check of
+      where each beat's scene falls. Build log, step 14.
+- [ ] **15. Worldbuilding:** worlds and entries by kind, nested; maps hang
       off `art_assets`.
-- [ ] **15. Goals:** word counts need text, so this comes with the first
-      drafting surface (chapters and scenes, a migration).
-- [ ] **16. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
+- [ ] **16. Goals:** word counts exist since step 14; this adds targets per
+      day and week, streaks and charts.
+- [ ] **17. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
       bundled, no AI), **Art Grab** (file storage; see the picture note in
       [backend-hosting-options.md](backend-hosting-options.md)).
 - [x] **17. Connect the website to the backend** as each tool lands. Done
@@ -114,15 +124,19 @@ unlocks:
 
 ## Go-live: hosted database and backend (with phase 3)
 
-- [ ] **18. Create a hosted Postgres** (Neon recommended) and **run Flyway
-      against it**. Optionally copy local data with `pg_dump` /
-      `pg_restore`.
+- [x] **18. Create a hosted Postgres** (Neon recommended) and **run Flyway
+      against it**. Done 2026-10-04: Neon project `booklife`, Postgres 17,
+      `us-east-2`, migrated to V5; started empty by choice (no `pg_dump`).
       → [database-migrations.md](database-migrations.md)
-- [ ] **19. Deploy the backend** (Render free recommended). Set its
-      environment variables.
+- [x] **19. Deploy the backend** (Render free recommended). Set its
+      environment variables. Done 2026-10-04: `booklife-api` on Render, Ohio,
+      free instance, from `main`; `NODE_ENV`, `NODE_VERSION`, `DATABASE_URL`
+      (Neon pooled) and `CORS_ALLOWED_ORIGINS` set in its dashboard.
       → [backend-hosting-options.md](backend-hosting-options.md)
-- [ ] **20. Connect the website to the hosted backend** with a Vercel
-      rewrite of `/api/*` to the backend address.
+- [x] **20. Connect the website to the hosted backend** with a Vercel
+      rewrite of `/api/*` to the backend address. Done 2026-10-04 in
+      `frontend/vercel.json`, with the "out of reach" notice retrying once
+      by itself while Render wakes.
 - [ ] **21. Check it end to end.** The live site's `/api/health` returns
       `"ok"` with the expected `schemaVersion`, and a story saved on the
       live site is in Neon.

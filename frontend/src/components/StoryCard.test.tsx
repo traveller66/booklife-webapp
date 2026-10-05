@@ -11,6 +11,9 @@ const story: Story = {
   kind: 'childrens_book',
   status: 'drafting',
   synopsis: '',
+  targetWords: null,
+  chapterCount: 3,
+  wordCount: 1240,
   archivedAt: null,
   createdAt: '2026-10-03T17:00:00.000Z',
   updatedAt: '2026-10-03T17:00:00.000Z',
@@ -28,14 +31,24 @@ function renderCard(s: Story) {
 }
 
 describe('StoryCard', () => {
-  it('links to the story and shows its title, kind, status and last edit', () => {
+  it('is one link into the editor, showing title, kind, status, size and last edit', () => {
     renderCard(story);
     const link = screen.getByRole('link', { name: /the mossy glade/i });
     expect(link).toHaveAttribute('href', `/stories/${story.id}`);
+    expect(link).toHaveTextContent('Open in the editor');
     expect(screen.getByText('Children’s book')).toBeInTheDocument();
     expect(screen.getByText('Drafting')).toBeInTheDocument();
+    expect(screen.getByText('3 chapters · 1,240 words')).toBeInTheDocument();
     expect(screen.getByText('Edited 3 hours ago')).toBeInTheDocument();
     expect(screen.queryByText('Put away')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('says plainly when the manuscript is empty', () => {
+    renderCard({ ...story, chapterCount: 0, wordCount: 0 });
+    expect(screen.getByText('no chapters yet · no words yet')).toBeInTheDocument();
+    renderCard({ ...story, chapterCount: 1, wordCount: 1 });
+    expect(screen.getByText('1 chapter · 1 word')).toBeInTheDocument();
   });
 
   it('marks a story that is put away', () => {

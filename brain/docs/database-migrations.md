@@ -116,7 +116,14 @@ fix forward with a new version instead.
 
 ---
 
-## Moving to a hosted database (phase 3)
+## Moving to a hosted database
+
+**Status (2026-10-04):** done. The live database is a Neon project
+(`booklife`, Postgres 17, region `us-east-2`), migrated to V5 with the
+command in step 2 below, which read the direct connection string from the
+git-ignored `backend/.env.neon.local`. It started empty by Rick's choice;
+step 3 (copying local data) was not run. Run step 2 again for every new
+migration, before the backend that needs it is deployed.
 
 Your local Postgres lives only on your PC. When BookLife goes online, the
 backend needs a database on the internet. The plan is the same for any
@@ -215,5 +222,5 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
 ```
 
 For Neon, use the **pooled** connection string for the app. The backend's
-health check will show `"schemaVersion": "1"` (or higher) once it's
+health check will show `"schemaVersion": "5"` (or higher) once it's
 connected.

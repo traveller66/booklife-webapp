@@ -1,0 +1,167 @@
+.view {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.head h2 {
+  font-size: var(--step-2);
+}
+
+.intro {
+  color: var(--ink);
+  max-width: 40rem;
+}
+
+.quiet {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.failed {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.chapters {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapter {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+  justify-items: start;
+}
+
+.chapterHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.chapterTitle {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.chapterTitle h3 {
+  font-size: var(--step-1);
+  overflow-wrap: anywhere;
+}
+
+.words {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.tools,
+.sceneTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tool {
+  padding-inline: 0.7em;
+}
+
+.summary {
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.noScenes {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.scenes {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sky-50);
+}
+
+.sceneLink {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.8rem;
+  min-height: 44px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.sceneLink:hover .sceneName {
+  text-decoration: underline;
+}
+
+.sceneName {
+  font-weight: 700;
+  color: var(--blue-700);
+  overflow-wrap: anywhere;
+}
+
+.sceneWords {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.chapterForm,
+.addForm {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  justify-items: start;
+}
+
+.chapterForm .field,
+.addForm .field {
+  width: 100%;
+  max-width: 34rem;
+}
+
+.addForm {
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+}
+
+.addForm h3 {
+  font-size: var(--step-1);
+}
+
+.short {
+  min-height: 5.5rem;
+}

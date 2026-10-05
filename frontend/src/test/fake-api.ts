@@ -1,13 +1,18 @@
 import { vi } from 'vitest';
+import { BEAT_KEYS } from '../content/beats';
+import type { StoryBeat } from '../lib/beats';
 import type { Character } from '../lib/characters';
+import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
 import type { Relationship } from '../lib/relationships';
 import type { Story } from '../lib/stories';
+import { countWords } from '../lib/words';
 
 /**
  * A stand-in for the backend, for the page tests: `fetch` is replaced with a
- * function that keeps stories, characters and relationships in memory and answers like the
- * real routes do (same shapes, same statuses, same refusals). Nothing here
- * touches the network. `fail(...)` makes every call fail in a chosen way.
+ * function that keeps stories, characters, relationships, chapters and
+ * scenes in memory and answers like the real routes do (same shapes, same
+ * statuses, same refusals). Nothing here touches the network. `fail(...)`
+ * makes every call fail in a chosen way.
  */
 
 type Mode = 'ok' | 'unreachable' | 'html' | { status: number; body: unknown };
@@ -16,6 +21,9 @@ export interface FakeApi {
   stories: Story[];
   characters: Character[];
   relationships: Relationship[];
+  chapters: Chapter[];
+  scenes: Scene[];
+  beats: StoryBeat[];
   /** Every request made, oldest first. */
   calls: Array<{ method: string; url: string; body?: unknown }>;
   fail(mode: Mode): void;
@@ -40,6 +48,9 @@ export function makeStory(overrides: Partial<Story> = {}): Story {
     kind: 'novel',
     status: 'idea',
     synopsis: '',
+    targetWords: null,
+    chapterCount: 0,
+    wordCount: 0,
     archivedAt: null,
     createdAt: stamp,
     updatedAt: stamp,
@@ -84,15 +95,67 @@ export function makeRelationship(
   };
 }
 
+export function makeChapter(storyId: string, overrides: Partial<Chapter> = {}): Chapter {
+  const id = nextId();
+  return {
+    id,
+    storyId,
+    position: 1,
+    title: '',
+    summary: '',
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...overrides,
+  };
+}
+
+/** A scene in a chapter already in the fake; the word count follows the body unless given. */
+export function makeScene(chapter: Chapter, overrides: Partial<Scene> = {}): Scene {
+  const id = nextId();
+  const body = overrides.body ?? '';
+  return {
+    id,
+    storyId: chapter.storyId,
+    chapterId: chapter.id,
+    position: 1,
+    title: '',
+    summary: '',
+    goal: '',
+    location: '',
+    povCharacterId: null,
+    tension: null,
+    wordCount: countWords(body),
+    body,
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...overrides,
+  };
+}
+
+export interface FakeData {
+  stories?: Story[];
+  characters?: Character[];
+  relationships?: Relationship[];
+  chapters?: Chapter[];
+  scenes?: Scene[];
+  beats?: StoryBeat[];
+}
+
 export function fakeApi(
-  initialStories: Story[] = [],
+  initialStories: Story[] | FakeData = [],
   initialCharacters: Character[] = [],
   initialRelationships: Relationship[] = [],
 ): FakeApi {
+  const data: FakeData = Array.isArray(initialStories)
+    ? { stories: initialStories, characters: initialCharacters, relationships: initialRelationships }
+    : initialStories;
   const state: FakeApi = {
-    stories: [...initialStories],
-    characters: [...initialCharacters],
-    relationships: [...initialRelationships],
+    stories: [...(data.stories ?? [])],
+    characters: [...(data.characters ?? [])],
+    relationships: [...(data.relationships ?? [])],
+    chapters: [...(data.chapters ?? [])],
+    scenes: [...(data.scenes ?? [])],
+    beats: [...(data.beats ?? [])],
     calls: [],
     fail(mode) {
       failure = mode;
@@ -106,12 +169,50 @@ export function fakeApi(
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
   const problem = (status: number, error: string, issues: unknown[] = []) => json({ error, issues }, status);
+  const nothingToChange = () =>
+    problem(400, 'That change cannot be saved as it is.', [{ path: '', message: 'Nothing to change.' }]);
   const byName = (a: Character, b: Character) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+  const byPosition = (a: { position: number; id: string }, b: { position: number; id: string }) =>
+    a.position - b.position || a.id.localeCompare(b.id);
+
+  /** A story as the server returns it: with its chapter and word counts, as the real queries count them. */
+  const withCounts = (story: Story): Story => ({
+    ...story,
+    chapterCount: state.chapters.filter((c) => c.storyId === story.id).length,
+    wordCount: state.scenes.filter((s) => s.storyId === story.id).reduce((sum, s) => sum + s.wordCount, 0),
+  });
+  const summaryOf = (scene: Scene): SceneSummary => {
+    const { body, ...summary } = scene;
+    void body;
+    return summary;
+  };
+  const scenesOf = (chapterId: string): SceneSummary[] =>
+    state.scenes
+      .filter((s) => s.chapterId === chapterId)
+      .sort(byPosition)
+      .map(summaryOf);
+  const manuscriptOf = (storyId: string): ManuscriptChapter[] =>
+    state.chapters
+      .filter((c) => c.storyId === storyId)
+      .sort(byPosition)
+      .map((chapter) => {
+        const scenes = scenesOf(chapter.id);
+        return { ...chapter, scenes, wordCount: scenes.reduce((sum, s) => sum + s.wordCount, 0) };
+      });
+  const nextPosition = (rows: Array<{ position: number }>) => Math.max(0, ...rows.map((r) => r.position)) + 1;
+  /** True when `order` names every id in `rows` exactly once. */
+  const sameSet = (order: unknown, rows: Array<{ id: string }>) =>
+    Array.isArray(order) &&
+    order.length === rows.length &&
+    new Set(order).size === order.length &&
+    rows.every((row) => order.includes(row.id));
 
   const handleStories = (method: string, id: string | undefined, query: URLSearchParams, body: unknown) => {
     if (!id && method === 'GET') {
       const archived = query.get('archived') === 'true';
-      return json({ stories: state.stories.filter((s) => (s.archivedAt !== null) === archived) });
+      return json({
+        stories: state.stories.filter((s) => (s.archivedAt !== null) === archived).map(withCounts),
+      });
     }
     if (!id && method === 'POST') {
       const input = body as Partial<Story>;
@@ -126,27 +227,31 @@ export function fakeApi(
     }
     const story = id ? state.stories.find((s) => s.id === id) : undefined;
     if (!story) return problem(404, 'No such story.');
-    if (method === 'GET') return json({ story });
+    if (method === 'GET') return json({ story: withCounts(story) });
     if (method === 'PATCH') {
       const patch = body as Partial<Story> & { archived?: boolean };
-      if (Object.keys(patch).length === 0)
-        return problem(400, 'That change cannot be saved as it is.', [
-          { path: '', message: 'Nothing to change.' },
-        ]);
+      if (Object.keys(patch).length === 0) return nothingToChange();
       if (patch.title !== undefined && patch.title.trim() === '')
         return problem(400, 'That change cannot be saved as it is.', [
           { path: 'title', message: 'A story needs a title.' },
+        ]);
+      if (patch.targetWords !== undefined && patch.targetWords !== null && !(patch.targetWords >= 1))
+        return problem(400, 'That change cannot be saved as it is.', [
+          { path: 'targetWords', message: 'A target is at least one word.' },
         ]);
       const { archived, ...fields } = patch;
       Object.assign(story, fields, { updatedAt: later });
       if (archived === true) story.archivedAt ??= later;
       if (archived === false) story.archivedAt = null;
-      return json({ story });
+      return json({ story: withCounts(story) });
     }
     if (method === 'DELETE') {
       state.stories = state.stories.filter((s) => s.id !== id);
       state.characters = state.characters.filter((c) => c.storyId !== id);
       state.relationships = state.relationships.filter((r) => r.storyId !== id);
+      state.chapters = state.chapters.filter((c) => c.storyId !== id);
+      state.scenes = state.scenes.filter((s) => s.storyId !== id);
+      state.beats = state.beats.filter((b) => b.storyId !== id);
       return new Response(null, { status: 204 });
     }
     return problem(405, 'Method not allowed.');
@@ -177,10 +282,7 @@ export function fakeApi(
     if (method === 'GET') return json({ character });
     if (method === 'PATCH') {
       const patch = body as Partial<Character>;
-      if (Object.keys(patch).length === 0)
-        return problem(400, 'That change cannot be saved as it is.', [
-          { path: '', message: 'Nothing to change.' },
-        ]);
+      if (Object.keys(patch).length === 0) return nothingToChange();
       if (patch.name !== undefined && patch.name.trim() === '')
         return problem(400, 'That change cannot be saved as it is.', [
           { path: 'name', message: 'A character needs a name.' },
@@ -193,6 +295,7 @@ export function fakeApi(
       state.relationships = state.relationships.filter(
         (r) => r.characterA.id !== id && r.characterB.id !== id,
       );
+      for (const scene of state.scenes) if (scene.povCharacterId === id) scene.povCharacterId = null;
       return new Response(null, { status: 204 });
     }
     return problem(405, 'Method not allowed.');
@@ -260,15 +363,198 @@ export function fakeApi(
     if (method === 'GET') return json({ relationship: withNames(relationship) });
     if (method === 'PATCH') {
       const patch = body as Partial<Relationship>;
-      if (Object.keys(patch).length === 0)
-        return problem(400, 'That change cannot be saved as it is.', [
-          { path: '', message: 'Nothing to change.' },
-        ]);
+      if (Object.keys(patch).length === 0) return nothingToChange();
       Object.assign(relationship, patch, { updatedAt: later });
       return json({ relationship: withNames(relationship) });
     }
     if (method === 'DELETE') {
       state.relationships = state.relationships.filter((r) => r.id !== id);
+      return new Response(null, { status: 204 });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  /* ---- the manuscript (14a) */
+
+  const handleManuscript = (method: string, storyId: string) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (method === 'GET') return json({ chapters: manuscriptOf(storyId) });
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleChapters = (method: string, storyId: string, body: unknown) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (method === 'POST') {
+      const input = body as Partial<Chapter>;
+      const title = typeof input.title === 'string' ? input.title.trim() : '';
+      if (title.length > 200)
+        return problem(400, 'That chapter cannot be saved as it is.', [
+          { path: 'title', message: 'A title is at most 200 characters.' },
+        ]);
+      const chapter = makeChapter(storyId, {
+        title,
+        summary: input.summary ?? '',
+        position: nextPosition(state.chapters.filter((c) => c.storyId === storyId)),
+      });
+      state.chapters.push(chapter);
+      return json({ chapter }, 201);
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleChapterOrder = (method: string, storyId: string, body: unknown) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (method !== 'PUT') return problem(405, 'Method not allowed.');
+    const order = (body as { order?: unknown }).order;
+    const rows = state.chapters.filter((c) => c.storyId === storyId);
+    if (!sameSet(order, rows))
+      return problem(400, 'The order must name every chapter of this story exactly once.', [
+        { path: 'order', message: 'The order must name every chapter of this story exactly once.' },
+      ]);
+    for (const chapter of rows) chapter.position = (order as string[]).indexOf(chapter.id) + 1;
+    return json({ chapters: manuscriptOf(storyId) });
+  };
+
+  const handleChapter = (method: string, id: string, body: unknown) => {
+    const chapter = state.chapters.find((c) => c.id === id);
+    if (!chapter) return problem(404, 'No such chapter.');
+    if (method === 'GET') return json({ chapter });
+    if (method === 'PATCH') {
+      const patch = body as Partial<Chapter>;
+      if (Object.keys(patch).length === 0) return nothingToChange();
+      Object.assign(chapter, patch, { title: (patch.title ?? chapter.title).trim(), updatedAt: later });
+      return json({ chapter });
+    }
+    if (method === 'DELETE') {
+      state.chapters = state.chapters.filter((c) => c.id !== id);
+      state.scenes = state.scenes.filter((s) => s.chapterId !== id);
+      return new Response(null, { status: 204 });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleScenes = (method: string, chapterId: string, body: unknown) => {
+    const chapter = state.chapters.find((c) => c.id === chapterId);
+    if (!chapter) return problem(404, 'No such chapter.');
+    if (method === 'POST') {
+      const input = body as Partial<Scene>;
+      if (
+        input.povCharacterId &&
+        !state.characters.some((c) => c.id === input.povCharacterId && c.storyId === chapter.storyId)
+      )
+        return problem(400, 'That character is not in this story.', [
+          { path: 'povCharacterId', message: 'That character is not in this story.' },
+        ]);
+      const scene = makeScene(chapter, {
+        ...input,
+        title: (input.title ?? '').trim(),
+        position: nextPosition(state.scenes.filter((s) => s.chapterId === chapterId)),
+      });
+      state.scenes.push(scene);
+      return json({ scene }, 201);
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleSceneOrder = (method: string, chapterId: string, body: unknown) => {
+    if (!state.chapters.some((c) => c.id === chapterId)) return problem(404, 'No such chapter.');
+    if (method !== 'PUT') return problem(405, 'Method not allowed.');
+    const order = (body as { order?: unknown }).order;
+    const rows = state.scenes.filter((s) => s.chapterId === chapterId);
+    if (!sameSet(order, rows))
+      return problem(400, 'The order must name every scene of this chapter exactly once.', [
+        { path: 'order', message: 'The order must name every scene of this chapter exactly once.' },
+      ]);
+    for (const scene of rows) scene.position = (order as string[]).indexOf(scene.id) + 1;
+    return json({ scenes: scenesOf(chapterId) });
+  };
+
+  const handleScene = (method: string, id: string, body: unknown) => {
+    const scene = state.scenes.find((s) => s.id === id);
+    if (!scene) return problem(404, 'No such scene.');
+    if (method === 'GET') return json({ scene });
+    if (method === 'PATCH') {
+      const patch = body as Partial<Scene>;
+      if (Object.keys(patch).length === 0) return nothingToChange();
+      if (
+        patch.povCharacterId &&
+        !state.characters.some((c) => c.id === patch.povCharacterId && c.storyId === scene.storyId)
+      )
+        return problem(400, 'That character is not in this story.', [
+          { path: 'povCharacterId', message: 'That character is not in this story.' },
+        ]);
+      const { chapterId, ...fields } = patch;
+      if (chapterId !== undefined && chapterId !== scene.chapterId) {
+        const target = state.chapters.find((c) => c.id === chapterId && c.storyId === scene.storyId);
+        if (!target)
+          return problem(400, 'That chapter is not in this story.', [
+            { path: 'chapterId', message: 'That chapter is not in this story.' },
+          ]);
+        scene.chapterId = chapterId;
+        scene.position = nextPosition(state.scenes.filter((s) => s.chapterId === chapterId && s.id !== id));
+      }
+      Object.assign(scene, fields, { updatedAt: later });
+      if (fields.title !== undefined) scene.title = fields.title.trim();
+      scene.wordCount = countWords(scene.body);
+      return json({ scene });
+    }
+    if (method === 'DELETE') {
+      state.scenes = state.scenes.filter((s) => s.id !== id);
+      for (const beat of state.beats) if (beat.sceneId === id) beat.sceneId = null;
+      return new Response(null, { status: 204 });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  /* ---- the beat sheet (14c) */
+
+  const handleSheet = (method: string, storyId: string) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (method === 'GET')
+      return json({
+        beats: state.beats
+          .filter((b) => b.storyId === storyId)
+          .sort((a, b) => a.beat.localeCompare(b.beat) || a.id.localeCompare(b.id)),
+      });
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleBeat = (method: string, storyId: string, key: string, body: unknown) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (!(BEAT_KEYS as string[]).includes(key)) return problem(404, 'No such beat.');
+    const beat = key as StoryBeat['beat'];
+    const existing = state.beats.find((b) => b.storyId === storyId && b.beat === beat);
+    if (method === 'PUT') {
+      const input = body as { note?: string; sceneId?: string | null };
+      if (Object.keys(input).length === 0)
+        return problem(400, 'That beat cannot be saved as it is.', [
+          { path: '', message: 'Nothing to save.' },
+        ]);
+      if (input.sceneId && !state.scenes.some((s) => s.id === input.sceneId && s.storyId === storyId))
+        return problem(400, 'That scene is not in this story.', [
+          { path: 'sceneId', message: 'That scene is not in this story.' },
+        ]);
+      if (existing) {
+        if (input.note !== undefined) existing.note = input.note;
+        if (input.sceneId !== undefined) existing.sceneId = input.sceneId;
+        existing.updatedAt = later;
+        return json({ beat: existing });
+      }
+      const row: StoryBeat = {
+        id: nextId(),
+        storyId,
+        beat,
+        note: input.note ?? '',
+        sceneId: input.sceneId ?? null,
+        createdAt: stamp,
+        updatedAt: stamp,
+      };
+      state.beats.push(row);
+      return json({ beat: row });
+    }
+    if (method === 'DELETE') {
+      if (!existing) return problem(404, 'No such beat.');
+      state.beats = state.beats.filter((b) => b !== existing);
       return new Response(null, { status: 204 });
     }
     return problem(405, 'Method not allowed.');
@@ -281,15 +567,26 @@ export function fakeApi(
     if (typeof failure === 'object') return json(failure.body, failure.status);
 
     const parsed = new URL(url, 'http://test.local');
-    const cast = /^\/api\/stories\/([^/]+)\/characters$/.exec(parsed.pathname);
-    if (cast) return handleCast(method, decodeURIComponent(cast[1]!), body);
-    const ties = /^\/api\/stories\/([^/]+)\/relationships$/.exec(parsed.pathname);
-    if (ties) return handleTies(method, decodeURIComponent(ties[1]!), body);
-    const tie = /^\/api\/relationships\/([^/]+)$/.exec(parsed.pathname);
-    if (tie) return handleTie(method, decodeURIComponent(tie[1]!), body);
-    const character = /^\/api\/characters\/([^/]+)$/.exec(parsed.pathname);
-    if (character) return handleCharacter(method, decodeURIComponent(character[1]!), body);
-    const stories = /^\/api\/stories(?:\/([^/]+))?$/.exec(parsed.pathname);
+    const path = parsed.pathname;
+    const id = (match: RegExpExecArray) => decodeURIComponent(match[1]!);
+    let m: RegExpExecArray | null;
+    if ((m = /^\/api\/stories\/([^/]+)\/characters$/.exec(path))) return handleCast(method, id(m), body);
+    if ((m = /^\/api\/stories\/([^/]+)\/relationships$/.exec(path))) return handleTies(method, id(m), body);
+    if ((m = /^\/api\/stories\/([^/]+)\/manuscript$/.exec(path))) return handleManuscript(method, id(m));
+    if ((m = /^\/api\/stories\/([^/]+)\/beats$/.exec(path))) return handleSheet(method, id(m));
+    if ((m = /^\/api\/stories\/([^/]+)\/beats\/([^/]+)$/.exec(path)))
+      return handleBeat(method, id(m), decodeURIComponent(m[2]!), body);
+    if ((m = /^\/api\/stories\/([^/]+)\/chapters\/order$/.exec(path)))
+      return handleChapterOrder(method, id(m), body);
+    if ((m = /^\/api\/stories\/([^/]+)\/chapters$/.exec(path))) return handleChapters(method, id(m), body);
+    if ((m = /^\/api\/chapters\/([^/]+)\/scenes\/order$/.exec(path)))
+      return handleSceneOrder(method, id(m), body);
+    if ((m = /^\/api\/chapters\/([^/]+)\/scenes$/.exec(path))) return handleScenes(method, id(m), body);
+    if ((m = /^\/api\/chapters\/([^/]+)$/.exec(path))) return handleChapter(method, id(m), body);
+    if ((m = /^\/api\/scenes\/([^/]+)$/.exec(path))) return handleScene(method, id(m), body);
+    if ((m = /^\/api\/relationships\/([^/]+)$/.exec(path))) return handleTie(method, id(m), body);
+    if ((m = /^\/api\/characters\/([^/]+)$/.exec(path))) return handleCharacter(method, id(m), body);
+    const stories = /^\/api\/stories(?:\/([^/]+))?$/.exec(path);
     if (stories)
       return handleStories(
         method,

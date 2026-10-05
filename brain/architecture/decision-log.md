@@ -302,3 +302,105 @@ with a 403 whatever `permissions:` said. **Rejected:** a personal access
 token for that job (a long-lived secret to protect, for a scan the push
 run does anyway minutes later); dropping the PR scan altogether (a human's
 PR could still carry a leaked key).
+
+## 2026-10-04 · The editor is the heart of the app, and it lives at the story's address
+
+Rick's direction for step 14: the book editor and organiser is the main part
+of BookLife. So `/stories/:id` *is* the editor (one shell that loads the
+story and the manuscript once, with the overview, the manuscript, a scene to
+write, the outline and the beat sheet nested under it), the shelf card says
+"Open in the editor" and carries the book's size, and the home page's first
+button opens the shelf. Worldbuilding moved from step 14 to step 15.
+**Rejected:** a separate `/editor/:id` address (every existing link and
+journey already pointed at `/stories/:id`, and a story page that was not the
+editor would have been a second door to the same room).
+
+## 2026-10-04 · Prose is plain text, one scene at a time, saved by itself
+
+A scene's body is a plain `TEXT` column edited in a wide textarea: a blank
+line is a paragraph, and the words save themselves a moment after typing
+stops, on Ctrl+S, on the Save button and when the page is left with changes
+pending. **Rejected:** a rich-text editor library (a large dependency to
+audit, HTML to sanitise on both sides, and nothing a first draft needs);
+one document for the whole book (a 90,000-word textarea, and no place for
+the outline to hang its facts); saving only on a button (a writer who
+forgets loses an afternoon).
+
+## 2026-10-04 · Pages are counted, not stored
+
+The editor shows "about 5 pages" at 250 words to the manuscript page (the
+convention for a double-spaced typescript). A page break is a fact of
+layout, not something a writer organises by, so there is no pages table and
+no page column. **Rejected:** pages as a level between chapter and scene
+(nothing to put in them that a scene does not already hold).
+
+## 2026-10-04 · Postgres counts the words
+
+`scenes.word_count` is a generated column kept by Postgres from the body
+(runs of non-whitespace), so the count on the shelf, the rail and the
+outline can never drift from the prose, whatever path saved it. The writing
+page counts the same way in JavaScript (`lib/words.ts`) for the live number
+while typing. **Rejected:** counting in the service on save (one more code
+path that could forget) and summing on the client (the shelf would have to
+fetch every scene of every story).
+
+## 2026-10-04 · Order is a position per parent, unique and deferred; gaps are fine
+
+Chapters are ordered by `position` within a story and scenes within a
+chapter. The unique key is `DEFERRABLE INITIALLY DEFERRED` so one UPDATE
+can renumber a whole list through a transient duplicate, and a reorder is
+one statement that does nothing unless the list names every row exactly
+once (the service turns "fewer rows than named" into a refusal). A deleted
+row leaves a gap, which every reader tolerates by ordering by position then
+id; the next append goes after the highest. Moving is done with up and down
+buttons rather than drag, so a keyboard can do it and a test can prove it.
+**Rejected:** fractional positions (clever, and a nightmare to read in
+`psql`); renumbering on every delete (a second statement for no reader's
+benefit); drag-and-drop (a library, and nothing a keyboard user could do;
+it can sit on top of the buttons later).
+
+## 2026-10-04 · The beat sheet is content; the server keeps only the writer's part
+
+The fifteen beats of the three-act structure, with what each is for, an
+example and where it usually falls, live in `frontend/src/content/beats.ts`
+and change there only. The server (migration V5, `story_beats`) stores one
+row per story and beat: the writer's note and the scene it happens in. The
+placement check is arithmetic in `lib/beats.ts`: the chosen scene's middle,
+in words from the start of the book, against the target length (or the
+draft's own length once it is longer), compared with the beat's usual
+range. The explanations and examples are written for BookLife; the examples
+come from novels in the public domain (A Christmas Carol, Pride and
+Prejudice, The Wonderful Wizard of Oz, Treasure Island, Jane Eyre), so
+nothing here leans on anyone's copyrighted text. **Rejected:** storing the
+explanations in the database (they are not the writer's data and would need
+a migration to reword); any AI judging the structure (the project rule, and
+a percentage of the book is a fact a writer can argue with).
+
+## 2026-10-04 · Go-live: Neon, Render, and a Vercel rewrite; the live database starts empty
+
+The hosted pieces are the ones the guides recommended: the database on Neon
+(free, Postgres 17, `us-east-2`), the backend on Render (free instance
+`booklife-api` in Ohio, beside Neon, built from `main` with the health
+check on `/api/health`), and the website on Vercel as before, reaching the
+API through a rewrite of `/api/:path*` so the browser only ever sees one
+origin (no CORS in play, the strict `connect-src 'self'` unchanged, and
+first-party cookies when sign-in comes). Rick chose to start the live
+database empty rather than copy his local writing across; the local
+Postgres stays his drafting copy until he decides otherwise. Flyway ran
+from the Docker image against Neon's direct connection string, read from
+the git-ignored `backend/.env.neon.local`, so no secret touched a shell
+history or a chat. **Rejected:** a Render Postgres (deleted after 30 days
+on the free plan); the website calling Render's address directly (CORS,
+a wider CSP, third-party cookies); deploying the website from GitHub
+Actions (one developer, one mover; the switch is three settings later).
+
+## 2026-10-04 · The "out of reach" notice tries once more by itself
+
+Render's free service sleeps after 15 idle minutes and takes up to a
+minute to wake, during which a call through the rewrite can fail. The
+notice now says so in the reader's terms and tries again by itself once,
+eight seconds after it appears; the page passes `autoRetry` only on its
+first attempt, so a backend that is truly away shows the notice once and
+waits for the button. **Rejected:** a pinger to keep Render awake (it would
+burn the 750 free hours BookLife and SpaceLife share, and is the kind of
+thing free tiers forbid); retrying forever (a page that never settles).

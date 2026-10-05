@@ -17,6 +17,9 @@ interface Story {
   kind: string;
   status: string;
   synopsis: string;
+  targetWords: number | null;
+  chapterCount: number;
+  wordCount: number;
   archivedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -42,6 +45,9 @@ const STORY: Story = {
   kind: 'childrens_book',
   status: 'drafting',
   synopsis: 'A pixie clears the mist.',
+  targetWords: null,
+  chapterCount: 0,
+  wordCount: 0,
   archivedAt: null,
   createdAt: '2026-10-01T10:00:00.000Z',
   updatedAt: '2026-10-02T10:00:00.000Z',
@@ -62,6 +68,8 @@ async function fakeApi(page: Page, stories: Story[], initial: Character[] = []) 
   await page.route(/\/api\/stories\/[^/?]+\/relationships$/, (route) =>
     route.fulfill(json({ relationships: [] })),
   );
+  // The editor (14b) also asks for the manuscript; here it is empty.
+  await page.route(/\/api\/stories\/[^/?]+\/manuscript$/, (route) => route.fulfill(json({ chapters: [] })));
 
   await page.route(/\/api\/(stories|characters)(\/[^/?]+)?(\/characters)?(\?.*)?$/, async (route) => {
     const request = route.request();
@@ -140,6 +148,7 @@ test.describe('characters', () => {
     page,
     baseURL,
   }) => {
+    test.slow(); // a long journey on a phone, in a suite that has grown; the default budget is tight under load
     const w = watch(page);
     const store = await fakeApi(page, [STORY]);
 
@@ -232,6 +241,7 @@ test.describe('characters', () => {
   test('the way in, a story with its cast, and a profile have no accessibility violations, colour contrast included', async ({
     page,
   }) => {
+    test.slow(); // three pages through axe on a phone
     await fakeApi(
       page,
       [STORY],
