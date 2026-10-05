@@ -120,11 +120,10 @@ unlocks:
       targets) and the `goals` feature. 16b, `/goals`: today, the week, the
       streak, thirty days as a chart, the targets. 16c, V7 on Neon first, then
       `main`, live. Build log, step 16.
-- [ ] **17. Notebook** (built 2026-10-05 on `dev`: 17b migration V8 and the
+- [x] **17. Notebook** (done 2026-10-05: 17b migration V8 and the
       `notes` feature, 17c `/notebook`, a note's page, Jot in the header;
-      17d, V8 on Neon and `main` merged; the API is live, Vercel had not yet
-      deployed the website when the session ended) and
-      **Art Grab** (file storage; see the picture note in
+      17d, V8 on Neon first, then `main`, live) and
+      **Art Grab**, still to come (file storage; see the picture note in
       [backend-hosting-options.md](backend-hosting-options.md)). Rhyme
       Helper was planned here and taken out of the app on 2026-10-05 at
       Rick's request (decision log).

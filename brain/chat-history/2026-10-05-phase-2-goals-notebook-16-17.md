@@ -1,4 +1,4 @@
-# 2026-10-05 · Phase 2, steps 16 and 17: Goals live, Rhyme Helper out, the Notebook built
+# 2026-10-05 · Phase 2, steps 16 and 17: Goals, Rhyme Helper out, the Notebook, all live
 
 **Where it started:** "new session continue booklife". The step 16 plan
 saved at the end of the worldbuilding session was presented again, with
@@ -34,8 +34,9 @@ the Notebook plan was presented and Rick said "go".
   on This Story on the overview; Vitest's per-test timeout raised to 15 s.
 - **17d:** these notes; then, on Rick's "apply migration V8 to Neon, then
   merge dev into main", V8 on Neon and `main` merged (`745148b`). The API
-  went live; **the website did not**: Vercel had not deployed the merge
-  twenty minutes later (see Open).
+  went live at once; the website only with the next push to `main` (the
+  notes, `7aaef6b`): Vercel never deployed `745148b`, and deployed the
+  next push in about 75 seconds.
 
 ## Decided
 
@@ -80,8 +81,9 @@ saving, for a second thought.
 ## Not verified
 
 - CI on any of today's pushes.
-- The new website live: Vercel still served the old script (Rhyme Helper
-  in the menu, the placeholder at `/notebook`).
+- Why Vercel skipped `745148b` (the dashboard was not looked at). After
+  the next push: the live `/notebook` empty, Jot in the header, six tools
+  in the menu and no Rhyme Helper, no console errors.
 - Typing in the editor and seeing Today change, in a browser (driven
   through the API instead); a real midnight; Jot from inside a story in a
   real browser (unit-tested on a story page).
@@ -89,11 +91,9 @@ saving, for a second thought.
 
 ## Open / next
 
-1. **Why Vercel did not deploy `745148b`.** Look at Vercel → the project
-   → Deployments: a failed, blocked or queued deployment, or none. Redeploy
-   if it failed for a passing reason. Then look at the live `/notebook`,
-   Jot, and the menu without Rhyme Helper, and tick the Notebook in
-   `../docs/end-to-end-process.md`.
+1. If Rick wants to know why Vercel skipped `745148b`: Vercel → the project
+   → Deployments. If a deploy ever seems missing again, compare the live
+   script's name with the local build's, then push again or redeploy.
 2. For the next migration, the same words worked: "apply migration V9 to
    Neon, then merge dev into main".
 3. Next after the Notebook: Art Grab (needs file storage; check the free
