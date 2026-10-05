@@ -2143,7 +2143,7 @@ flowchart LR
 | A 500 telling a stranger about the inside | `publicMessage()` | `notes/route.test.ts` with `NODE_ENV=production` stubbed |
 | A note's address used as a path trick | `encodeURIComponent` for the id, filters only in the query string | `notes.test.ts` (`../stories` stays one escaped segment; `&storyId=` inside `q` stays inside it) |
 
-### 17d · Live: the API yes, the website not yet
+### 17d · Live
 
 Rick wrote "apply migration V8 to Neon, then merge dev into main", and both
 ran without the safety check stopping them. Neon was read first (version
@@ -2153,16 +2153,19 @@ search tried in Neon itself. `dev` was then merged to `main` (`745148b`),
 and Render answered `/api/notes` at `schemaVersion` 8 about a minute
 later.
 
-The website did not follow. Twenty minutes and more after the push,
-Vercel still served the script from before step 17 (`index-D5J1KVum.js`,
-Rhyme Helper in the menu, the placeholder at `/notebook`), with no new
-production deployment (the page's cache age kept rising). `main` built
-from a clean copy with `npm ci` and `npm run build` as Vercel builds it
-succeeds and gives the same script as the local build; the commit's author
-is the one whose merge deployed an hour earlier; Vercel's status page
-showed no incident. Only the Vercel dashboard can say what happened to the
-deployment; Rick has been asked to look. The old website works with the
-new API (nothing it calls changed), so nothing is broken meanwhile.
+The website did not follow that push. For over half an hour Vercel still
+served the script from before step 17 (`index-D5J1KVum.js`, Rhyme Helper
+in the menu, the placeholder at `/notebook`), with no new production
+deployment (the page's cache age kept rising). `main` built from a clean
+copy with `npm ci` and `npm run build`, as Vercel builds it, succeeded and
+gave the same script as the local build; the commit's author was the one
+whose merge had deployed an hour earlier; Vercel's status page showed no
+incident. The next push to `main` (the notes, `7aaef6b`) was deployed in
+about 75 seconds with the new script (`index-CXfi-05v.js`), so Vercel most
+likely never received or acted on the first push. The old website had
+worked with the new API meanwhile (nothing it calls changed). If a deploy
+ever seems missing again: check the live script's name against the local
+build's, then push again or redeploy from the Vercel dashboard.
 
 **Verified**
 
@@ -2197,9 +2200,15 @@ new API (nothing it calls changed), so nothing is broken meanwhile.
   of Render, before it reached the API; a writer searching for text like
   that would see "out of reach".
 
+- The live website after the second push: `/notebook` in the browser
+  pane, "Nothing jotted yet", Jot in the header, the Workshop menu with
+  six tools and no Rhyme Helper, no console errors. Render restarting for
+  the same push held the first requests for a few seconds (the page showed
+  "Turning the pages…" until it answered; health took 5.6 s once).
+
 **Not verified**
 
-- The new website live: Vercel had not deployed `745148b` (above).
+- Why Vercel skipped `745148b`: the dashboard was not looked at.
 - CI.
 - Jot from inside a story in a real browser (the unit tests cover it on a
   story page; the journeys use the About page).
