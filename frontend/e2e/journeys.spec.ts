@@ -17,7 +17,7 @@ test.describe('home', () => {
     await expect(page).toHaveTitle('BookLife');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a Story from a Seed.');
     const workshop = page.getByRole('region', { name: 'The Workshop' });
-    await expect(workshop.getByRole('link')).toHaveCount(7);
+    await expect(workshop.getByRole('link')).toHaveCount(6);
     await expectForestPhoto(page, info.project.name === 'phone' ? 'phone' : 'desktop');
     await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);
@@ -28,10 +28,10 @@ test.describe('home', () => {
     await page.goto('/');
     await page
       .getByRole('region', { name: 'The Workshop' })
-      .getByRole('link', { name: /rhyme helper/i })
+      .getByRole('link', { name: /art grab/i })
       .click();
-    await expect(page).toHaveURL(/\/rhymes$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rhyme Helper');
+    await expect(page).toHaveURL(/\/art$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Art Grab');
     await expect(page.getByText('Coming in phase 2')).toBeVisible();
     await page.getByRole('link', { name: /the workshop/i }).click();
     await expect(page).toHaveURL(/\/#tools$/);
@@ -92,10 +92,10 @@ test.describe('navigation', () => {
 test.describe('addresses', () => {
   test('a deep link survives a refresh (client-side routing on the server)', async ({ page, baseURL }) => {
     const w = watch(page);
-    await page.goto('/rhymes');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rhyme Helper');
+    await page.goto('/art');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Art Grab');
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rhyme Helper');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Art Grab');
     expectClean(w, baseURL!);
   });
 

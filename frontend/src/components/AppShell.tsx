@@ -6,13 +6,14 @@ import { AccountProvider } from './AccountProvider';
 import { BrandMark } from './BrandMark';
 import { ForestBackdrop } from './ForestBackdrop';
 import { Icon } from './Icon';
+import { JotButton } from './JotButton';
 import styles from './AppShell.module.css';
 
 /**
  * The frame around every page: the garden behind, a header with navigation,
  * the page itself, and a footer. On phones the navigation lives in a
  * bottom sheet (a native <dialog>); on wider screens it sits in the header
- * with the tools in a drop-down.
+ * with the tools in a drop-down. Jot, beside it, catches a note from any page.
  */
 export function AppShell() {
   return (
@@ -74,15 +75,18 @@ function Shell() {
             </details>
           </nav>
 
-          <button
-            type="button"
-            className={styles.menuButton}
-            onClick={() => sheet.current?.showModal()}
-            aria-haspopup="dialog"
-          >
-            <Icon name="menu" size={22} />
-            <span>Menu</span>
-          </button>
+          <div className={styles.headerActions}>
+            <JotButton />
+            <button
+              type="button"
+              className={styles.menuButton}
+              onClick={() => sheet.current?.showModal()}
+              aria-haspopup="dialog"
+            >
+              <Icon name="menu" size={22} />
+              <span>Menu</span>
+            </button>
+          </div>
         </div>
       </header>
 

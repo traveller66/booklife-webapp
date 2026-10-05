@@ -27,6 +27,10 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     css: false,
+    // A whole page checked by axe in jsdom takes 1.5 to 5 seconds while the
+    // suite runs in parallel (the beat sheet crossed Vitest's 5 s default
+    // once Jot joined every page); a slower CI machine needs room as well.
+    testTimeout: 15_000,
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],

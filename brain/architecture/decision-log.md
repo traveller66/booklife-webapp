@@ -505,3 +505,38 @@ words already in scenes (nobody knows which day they were written); a
 chart library (thirty bars and a line are a little SVG, and nothing leaves
 the site); the server's clock or UTC as the writer's day (a writer in
 Chicago would see "today" end at seven in the evening).
+
+## 2026-10-05 · Rhyme Helper is out of the app
+
+At Rick's request, Rhyme Helper is gone: the tool, its placeholder page
+(`/rhymes` is now simply not found), its place on the roadmap, the About
+page's line about rhymes coming from a pronouncing dictionary, and its icon.
+The workshop has six tools and the roadmap twenty-two; `site.test.ts` holds
+both counts to what the pages say, and holds the name out of the content.
+Tests that used it as their example of a placeholder now use Art Grab.
+**Rejected:** keeping it on the roadmap as "planned" (Rick asked for it out
+of the app, not postponed); leaving `/rhymes` to redirect somewhere (nothing
+ever lived there, so there is nothing to keep a link to).
+
+## 2026-10-05 · The Notebook: the writer's notes, searched by Postgres, jotted from anywhere
+
+A note belongs to the writer and can be tied to one story; deleting the
+story keeps the note and only clears the link. Search is Postgres's own
+full-text search in English: V8 keeps a generated, weighted `tsvector`
+over the title, the body and the source with a GIN index, and the site
+sends what the writer typed to `websearch_to_tsquery`, so a phrase in
+quotes and a minus before a word work, "dragons" finds "dragon", and no
+input can be a syntax error. It does not match part of a word or a typo.
+Tags are free words kept lowercased, trimmed and single-spaced by a CHECK,
+at most twenty, and are filtered on their own. A list answers at most 200
+notes, newest first or best match first, and says when there were more.
+Jot, in the header of every page, saves a note without leaving the page
+and ties it to the story open at the time unless the writer unticks it.
+A clipping's source is shown as text, never as a link, so the site never
+sends anyone to an address a note holds. **Rejected:** `ILIKE` substring
+search (no word forms, no ranking, and a full scan per keystroke); a
+search library or service (the database already has one, and nothing
+leaves the site); tags as their own table (a checked array is enough for
+one writer and keeps a note one row); linking notes to characters and
+places now (a later step if wanted); a web clipper (it would mean fetching
+other sites).

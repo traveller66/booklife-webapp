@@ -4,6 +4,7 @@ import { browserTimeZone, DEFAULT_DISPLAY_NAME, type Account } from '../lib/acco
 import type { StoryBeat } from '../lib/beats';
 import type { Character } from '../lib/characters';
 import type { Goals, WordsOnDay } from '../lib/goals';
+import { cleanTag, type Note } from '../lib/notes';
 import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
 import type { Relationship } from '../lib/relationships';
 import type { Story } from '../lib/stories';
@@ -14,7 +15,7 @@ import { countWords } from '../lib/words';
 /**
  * A stand-in for the backend, for the page tests: `fetch` is replaced with a
  * function that keeps stories, characters, relationships, chapters, scenes,
- * worlds and their entries, and the writer's goals, in memory and answers like the real routes do (same shapes, same
+ * worlds and their entries, the writer's goals and notes, in memory and answers like the real routes do (same shapes, same
  * statuses, same refusals). Nothing here touches the network. `fail(...)`
  * makes every call fail in a chosen way.
  */
@@ -35,9 +36,13 @@ export interface FakeApi {
   account: Account;
   /** The writer's goals as GET /api/goals answers them (the zone is the account's). */
   goals: Goals;
+  /** Notes, newest edit first as the list answers them. */
+  notes: Note[];
   /** Every request made, oldest first. */
   calls: Array<{ method: string; url: string; body?: unknown }>;
   fail(mode: Mode): void;
+  /** Makes only the calls to one address fail, the way `fail` makes them all. */
+  failAt(path: string, mode: Mode): void;
   restore(): void;
 }
 
@@ -143,6 +148,22 @@ export function makeScene(chapter: Chapter, overrides: Partial<Scene> = {}): Sce
   };
 }
 
+export function makeNote(overrides: Partial<Note> = {}): Note {
+  const id = nextId();
+  return {
+    id,
+    storyId: null,
+    storyTitle: null,
+    title: '',
+    body: `Note ${counter}`,
+    source: '',
+    tags: [],
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...overrides,
+  };
+}
+
 export function makeWorld(overrides: Partial<World> = {}): World {
   const id = nextId();
   return {
@@ -212,6 +233,7 @@ export interface FakeData {
   worlds?: World[];
   entries?: Entry[];
   goals?: Goals;
+  notes?: Note[];
 }
 
 export function fakeApi(
@@ -240,15 +262,20 @@ export function fakeApi(
       updatedAt: stamp,
     },
     goals: data.goals ?? makeGoals(),
+    notes: [...(data.notes ?? [])],
     calls: [],
     fail(mode) {
       failure = mode;
+    },
+    failAt(path, mode) {
+      failures.set(path, mode);
     },
     restore() {
       vi.unstubAllGlobals();
     },
   };
   let failure: Mode = 'ok';
+  const failures = new Map<string, Mode>();
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -839,18 +866,133 @@ export function fakeApi(
     return problem(405, 'Method not allowed.');
   };
 
-  const handle = async (method: string, url: string, body: unknown): Promise<Response> => {
-    if (failure === 'unreachable') throw new TypeError('Failed to fetch');
-    if (failure === 'html')
-      return new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } });
-    if (typeof failure === 'object') return json(failure.body, failure.status);
+  /* ---- notes */
 
+  const NOTE_KEYS = ['title', 'body', 'source', 'tags', 'storyId'];
+  /** The real schema's checks, roughly: something written, clean tags, a story on the shelf. */
+  const checkNote = (input: Record<string, unknown>, creating: boolean): Response | Partial<Note> => {
+    const keys = Object.keys(input);
+    if (keys.some((key) => !NOTE_KEYS.includes(key)) || (!creating && keys.length === 0))
+      return nothingToChange();
+    const out: Partial<Note> = {};
+    for (const key of ['title', 'body', 'source'] as const) {
+      if (key in input) {
+        if (typeof input[key] !== 'string')
+          return problem(400, 'That note cannot be saved as it is.', [
+            { path: key, message: 'Text, please.' },
+          ]);
+        out[key] = input[key] as string;
+      }
+    }
+    if ('tags' in input) {
+      if (!Array.isArray(input.tags))
+        return problem(400, 'That note cannot be saved as it is.', [
+          { path: 'tags', message: 'Tags are a list of words.' },
+        ]);
+      out.tags = [...new Set((input.tags as string[]).map(cleanTag).filter((tag) => tag !== ''))];
+      if (out.tags.length > 20)
+        return problem(400, 'That note cannot be saved as it is.', [
+          { path: 'tags', message: 'A note has at most 20 tags.' },
+        ]);
+    }
+    if ('storyId' in input && input.storyId !== null) {
+      const story = state.stories.find((s) => s.id === input.storyId);
+      if (!story)
+        return problem(400, 'That story is not on your shelf.', [
+          { path: 'storyId', message: 'That story is not on your shelf.' },
+        ]);
+      out.storyId = story.id;
+      out.storyTitle = story.title;
+    } else if ('storyId' in input) {
+      out.storyId = null;
+      out.storyTitle = null;
+    }
+    return out;
+  };
+  const written = (note: Pick<Note, 'title' | 'body'>) => /\S/.test(note.title) || /\S/.test(note.body);
+  const noteSummaryOf = ({ body, ...rest }: Note) => ({ ...rest, excerpt: body.slice(0, 280) });
+
+  const handleNotes = (method: string, query: URLSearchParams, body: unknown) => {
+    if (method === 'GET') {
+      // Search, roughly: every word typed (lowercased, an s dropped) somewhere in the note.
+      const words = (query.get('q') ?? '')
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => w.replace(/s$/, ''));
+      const tag = cleanTag(query.get('tag') ?? '');
+      const storyId = query.get('storyId');
+      const notes = state.notes.filter((note) => {
+        const text = `${note.title} ${note.body} ${note.source}`.toLowerCase();
+        return (
+          words.every((word) => text.includes(word)) &&
+          (!tag || note.tags.includes(tag)) &&
+          (!storyId || note.storyId === storyId)
+        );
+      });
+      // As the real route: 200 at most, and a word when there were more.
+      return json({ notes: notes.slice(0, 200).map(noteSummaryOf), more: notes.length > 200 });
+    }
+    if (method === 'POST') {
+      const checked = checkNote((body ?? {}) as Record<string, unknown>, true);
+      if (checked instanceof Response) return checked;
+      const note = makeNote({ title: '', body: '', ...checked, updatedAt: later });
+      if (!written(note))
+        return problem(400, 'That note cannot be saved as it is.', [
+          { path: 'body', message: 'A note needs a few words.' },
+        ]);
+      state.notes = [note, ...state.notes];
+      return json({ note }, 201);
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleNote = (method: string, id: string, body: unknown) => {
+    const note = state.notes.find((n) => n.id === id);
+    if (!note) return problem(404, 'No such note.');
+    if (method === 'GET') return json({ note });
+    if (method === 'PATCH') {
+      const checked = checkNote((body ?? {}) as Record<string, unknown>, false);
+      if (checked instanceof Response) return checked;
+      const changed = { ...note, ...checked, updatedAt: later };
+      if (!written(changed))
+        return problem(400, 'A note needs a few words.', [
+          { path: 'body', message: 'A note needs a few words.' },
+        ]);
+      state.notes = [changed, ...state.notes.filter((n) => n.id !== id)];
+      return json({ note: changed });
+    }
+    if (method === 'DELETE') {
+      state.notes = state.notes.filter((n) => n.id !== id);
+      return new Response(null, { status: 204 });
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  const handleTags = () => {
+    const counts = new Map<string, number>();
+    for (const note of state.notes) for (const tag of note.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    const tags = [...counts].map(([tag, count]) => ({ tag, count }));
+    tags.sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+    return json({ tags });
+  };
+
+  const handle = async (method: string, url: string, body: unknown): Promise<Response> => {
     const parsed = new URL(url, 'http://test.local');
     const path = parsed.pathname;
+    const mode = failures.get(path) ?? failure;
+    if (mode === 'unreachable') throw new TypeError('Failed to fetch');
+    if (mode === 'html')
+      return new Response('<!doctype html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    if (typeof mode === 'object') return json(mode.body, mode.status);
+
     if (path === '/api/account') return handleAccount(method, body);
     if (path === '/api/goals') return handleGoals(method, body);
+    if (path === '/api/notes/tags') return handleTags();
+    if (path === '/api/notes') return handleNotes(method, parsed.searchParams, body);
     const id = (match: RegExpExecArray) => decodeURIComponent(match[1]!);
     let m: RegExpExecArray | null;
+    if ((m = /^\/api\/notes\/([^/]+)$/.exec(path))) return handleNote(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/characters$/.exec(path))) return handleCast(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/relationships$/.exec(path))) return handleTies(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/manuscript$/.exec(path))) return handleManuscript(method, id(m));

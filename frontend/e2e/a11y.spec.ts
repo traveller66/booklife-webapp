@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
  * Unlike the jsdom tests, this one has a layout engine, so colour contrast
  * is measured for real here.
  */
-for (const path of ['/', '/about', '/stories', '/worlds', '/goals', '/rhymes', '/no-such-page']) {
+for (const path of ['/', '/about', '/stories', '/worlds', '/goals', '/notebook', '/art', '/no-such-page']) {
   test(`${path} has no accessibility violations, colour contrast included`, async ({ page }) => {
     await page.goto(path);
     await page.locator('picture img').evaluate((el: HTMLImageElement) => el.decode().catch(() => undefined));

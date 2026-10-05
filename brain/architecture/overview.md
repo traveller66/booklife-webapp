@@ -103,7 +103,9 @@ that belong to the writer rather than to a story: a world can hold a
 series, and a story points at it. `goals` (step 16) reads what Postgres
 records: a trigger on `scenes` adds the words each save adds to the
 writer's day, so the feature only reads the days back and sets the two
-targets on the account. Every feature's error extends
+targets on the account. `notes` (step 17) is the Notebook: a note belongs
+to the writer and may be tied to a story; Postgres keeps its search index
+from the text, so the feature only queries it. Every feature's error extends
 `features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
 
@@ -135,7 +137,7 @@ this: `fetch` appears in that file only, and every address is `/api/...`.
 
 ## The database today
 
-Twelve tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Thirteen tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
 without losing its status). V3 added `character_relationships`: one row per
@@ -155,10 +157,14 @@ language and map. V7 added `writing_days` (one row per account and local
 date, the words added that day), a trigger on `scenes` that fills it as
 scenes save, and three columns on `accounts`: `time_zone` (only names
 Postgres knows; the website sets it from the browser) and a daily and a
-weekly word target. The diagram and every constraint are in
+weekly word target. V8 added `notes`: a title or a body, a source, clean
+tags (a checked list), one optional story that only clears the link when
+it goes, and a generated English `tsvector` over the title, body and
+source with a GIN index for search. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
 [step 13b](build-log.md#step-13b--the-relationship-map),
 [step 14](build-log.md#step-14--the-book-editor),
-[step 15](build-log.md#step-15--worldbuilding) and
-[step 16](build-log.md#step-16--goals).
+[step 15](build-log.md#step-15--worldbuilding),
+[step 16](build-log.md#step-16--goals) and
+[step 17](build-log.md#step-17--notebook).

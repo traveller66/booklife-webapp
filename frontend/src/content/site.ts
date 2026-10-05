@@ -127,22 +127,6 @@ export const tools: Tool[] = [
     status: 'coming-soon',
   },
   {
-    slug: 'rhymes',
-    name: 'Rhyme Helper',
-    icon: 'music',
-    tagline: 'The right word, in the right sound',
-    summary:
-      'Type a word and get rhymes that fit the meaning you’re after. Say what the line needs to mean, or let the helper ask, and it narrows the list to words that actually work.',
-    features: [
-      'Perfect and near rhymes from an open pronouncing dictionary',
-      'Filter by meaning, syllable count and stress',
-      'Works offline: the word lists live in the app',
-      'Save favourites to a story’s notebook',
-    ],
-    stage: 'drafting',
-    status: 'coming-soon',
-  },
-  {
     slug: 'goals',
     name: 'Goals',
     icon: 'target',
@@ -166,13 +150,13 @@ export const tools: Tool[] = [
     summary:
       'Jot a thought before it flutters off. Snippets, overheard lines, research clippings and half-formed ideas, tagged and searchable so they turn up when a story needs them.',
     features: [
-      'Quick capture from any page',
-      'Tags and full-text search',
+      'Jot a note from any page, tied to the story you are in',
+      'Tags, and search that knows "dragons" from "dragon"',
       'Research clippings with their sources',
-      'Attach a note to a story, a character or a place',
+      'Every note on a story, a click away',
     ],
     stage: 'ideation',
-    status: 'coming-soon',
+    status: 'live',
   },
 ];
 
@@ -592,6 +576,92 @@ export const goals = {
   },
 };
 
+/* ------------------------------------------------------------------ Notebook (live) */
+
+/** Every word of the Notebook: the list, one note, and Jot in the header. */
+export const notebook = {
+  eyebrow: 'Notebook',
+  /** /notebook: every note, searchable. */
+  list: {
+    back: 'The Workshop',
+    heading: 'Your Notebook',
+    intro:
+      'Ideas, overheard lines, research and half-formed thoughts. Tag them, tie them to a story, and find them again when the story needs them.',
+    loading: 'Turning the pages…',
+    empty: 'Nothing jotted yet. The first note is a sentence away.',
+    noMatch: 'No note matches that. Try other words, or fewer.',
+    more: 'Showing the newest 200 notes. Search to reach the older ones.',
+    edited: 'Edited',
+    untitled: 'An empty note',
+  },
+  newNote: {
+    heading: 'Jot Something Down',
+    bodyLabel: 'The note',
+    bodyHint: 'A line, a scene idea, a quotation: anything.',
+    titleLabel: 'Title',
+    titleHint: 'Optional. Without one, the first line names the note.',
+    tagsLabel: 'Tags',
+    tagsHint: 'Words to find it by, with commas between: dragons, old map.',
+    sourceLabel: 'Source',
+    sourceHint: 'Where a clipping came from: a link, a book and page, a conversation.',
+    storyLabel: 'Story',
+    noStory: 'No story',
+    more: 'Title, source and story',
+    submit: 'Add to the notebook',
+    saving: 'Adding…',
+    added: 'Added to the notebook.',
+    needsWords: 'A note needs a few words.',
+  },
+  search: {
+    label: 'Search your notes',
+    hint: 'Words find their other forms too. Put a phrase in quotes; put a minus before a word to leave it out.',
+    submit: 'Search',
+    clear: 'Show every note',
+    tagsLabel: 'Tags',
+    storyFilter: 'Notes on',
+  },
+  /** /notebook/:id: one note. */
+  note: {
+    back: 'Your Notebook',
+    eyebrow: 'Note',
+    loading: 'Opening the note…',
+    notFound: 'There is no note at this address. It may have been deleted.',
+    save: 'Save changes',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    nothingToSave: 'Nothing has changed.',
+    delete: 'Delete this note',
+    openStory: 'Open the story',
+    confirm: {
+      heading: 'Delete This Note for Good?',
+      text: 'This removes the note from your notebook. It cannot be brought back.',
+      cancel: 'Keep it',
+      confirm: 'Delete it',
+      deleting: 'Deleting…',
+    },
+  },
+  /** The notes on a story, from its overview. */
+  storyNotes: {
+    heading: 'Notes on This Story',
+    intro: 'Ideas and research tied to this story. Jot, at the top of every page, adds one while you work.',
+    open: 'Open the notes',
+  },
+  /** Jot, in the header of every page. */
+  jot: {
+    button: 'Jot',
+    heading: 'Jot It Down',
+    bodyLabel: 'What is on your mind?',
+    tagsLabel: 'Tags',
+    tagsHint: 'Optional, with commas between.',
+    tieToStory: 'Tie it to the story open now',
+    submit: 'Save the note',
+    saving: 'Saving…',
+    saved: 'Saved to your notebook.',
+    open: 'Open it',
+    close: 'Close',
+  },
+};
+
 /* ------------------------------------------------------------------ The editor (live) */
 
 /** How tense a scene is, 1 to 5. Keys match the API. */
@@ -820,7 +890,6 @@ export const roadmap: RoadmapStage[] = [
     items: [
       { name: 'My Stories', blurb: 'Every draft, saved and within reach.', slug: 'stories' },
       { name: 'Goals', blurb: 'Word counts, streaks and progress charts.', slug: 'goals' },
-      { name: 'Rhyme Helper', blurb: 'Rhymes that fit the meaning you need.', slug: 'rhymes' },
       {
         name: 'Thesaurus & Vocabulary',
         blurb: 'Synonyms and phrasing that suit the tone of the scene.',
@@ -883,7 +952,7 @@ export const home = {
   primaryCta: { to: '/stories', label: 'Open your stories' },
   secondaryCta: { to: '/about', label: 'See how it works' },
   toolsHeading: 'The Workshop',
-  toolsIntro: 'Seven tools to start with. Each one is a small, honest helper, not a ghostwriter.',
+  toolsIntro: 'Six tools to start with. Each one is a small, honest helper, not a ghostwriter.',
   journeyHeading: 'From Seed to Book',
   journey: [
     {
@@ -912,9 +981,9 @@ export const about = {
   paragraphs: [
     'Writing a novel asks for creativity, organisation, discipline and refinement, all at once, over months. Most tools help with one of those. BookLife is designed, from research in writing pedagogy, cognitive science and workflow design, to help with all four, in one quiet place.',
     'It is being built for one writer first, with the structure to welcome many later. It runs on a laptop today and on a free website when it is ready.',
-    'And it does its work without artificial intelligence. Rhymes come from a pronouncing dictionary, structure from the templates writers have used for decades, and insight from counting and comparing your own words. Nothing you write is sent anywhere.',
+    'And it does its work without artificial intelligence. Structure comes from the templates writers have used for decades, and insight from counting and comparing your own words. Nothing you write is sent anywhere.',
   ],
   roadmapHeading: 'The Whole Workshop',
   roadmapIntro:
-    'Twenty-three tools, each for a part of the journey. The ones with a page already are linked; the rest are planned.',
+    'Twenty-two tools, each for a part of the journey. The ones with a page already are linked; the rest are planned.',
 };
