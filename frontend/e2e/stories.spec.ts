@@ -113,6 +113,8 @@ test.describe('my stories', () => {
     page,
     baseURL,
   }) => {
+    // Against a live address (E2E_BASE_URL) there is a backend behind the site, so this cannot be seen there.
+    test.skip(!!process.env.E2E_BASE_URL, 'the live site has a backend behind it');
     const w = watch(page);
     await page.goto('/stories');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The shelf');
