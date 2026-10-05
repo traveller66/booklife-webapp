@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { primaryNav, site, tools } from '../content/site';
+import { useToolName } from './account-context';
+import { AccountProvider } from './AccountProvider';
 import { BrandMark } from './BrandMark';
 import { ForestBackdrop } from './ForestBackdrop';
 import { Icon } from './Icon';
@@ -13,6 +15,16 @@ import styles from './AppShell.module.css';
  * with the tools in a drop-down.
  */
 export function AppShell() {
+  return (
+    <AccountProvider>
+      <Shell />
+    </AccountProvider>
+  );
+}
+
+/** The frame itself; inside the account provider so the menus can name the writer's shelf. */
+function Shell() {
+  const toolName = useToolName();
   const sheet = useRef<HTMLDialogElement>(null);
   const location = useLocation();
 
@@ -54,7 +66,7 @@ export function AppShell() {
                   <li key={tool.slug}>
                     <NavLink to={`/${tool.slug}`} className={navClass}>
                       <Icon name={tool.icon} size={18} />
-                      {tool.name}
+                      {toolName(tool)}
                     </NavLink>
                   </li>
                 ))}
@@ -114,7 +126,7 @@ export function AppShell() {
                 <li key={tool.slug}>
                   <NavLink to={`/${tool.slug}`} className={navClass}>
                     <Icon name={tool.icon} size={20} />
-                    {tool.name}
+                    {toolName(tool)}
                   </NavLink>
                 </li>
               ))}
@@ -148,7 +160,7 @@ export function AppShell() {
             <ul>
               {tools.map((tool) => (
                 <li key={tool.slug}>
-                  <Link to={`/${tool.slug}`}>{tool.name}</Link>
+                  <Link to={`/${tool.slug}`}>{toolName(tool)}</Link>
                 </li>
               ))}
             </ul>

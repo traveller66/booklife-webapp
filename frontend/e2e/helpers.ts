@@ -31,13 +31,48 @@ export function watch(page: Page): Watch {
  */
 export function expectClean(w: Watch, baseURL: string, allowConsole: RegExp[] = []) {
   const origin = new URL(baseURL).origin;
+  // Every page asks for the account (the shelf's name); a static host with no backend answers 404,
+  // which Chromium logs as a console error. That is the expected answer there, not a fault.
+  const allowed = [...allowConsole, /status of 404 .*\/api\/account/];
   const offOrigin = w.requests
     .map((r) => r.url())
     .filter((url) => !url.startsWith(origin) && !url.startsWith('data:'));
   expect(offOrigin, 'requests that left the site').toEqual([]);
   expect(w.pageErrors, 'uncaught errors').toEqual([]);
-  const unexpected = w.consoleErrors.filter((text) => !allowConsole.some((allowed) => allowed.test(text)));
+  const unexpected = w.consoleErrors.filter((text) => !allowed.some((pattern) => pattern.test(text)));
   expect(unexpected, 'console errors').toEqual([]);
+}
+
+/**
+ * Answers /api/account from inside the browser: the seeded local writer, or
+ * the name given, renamed by a PATCH as the real route does.
+ */
+export async function answerAccount(page: Page, displayName = 'Local writer') {
+  let account = {
+    id: '00000000-0000-4000-8000-000000000001',
+    displayName,
+    createdAt: '2026-10-01T10:00:00.000Z',
+    updatedAt: '2026-10-01T10:00:00.000Z',
+  };
+  await page.route(/\/api\/account$/, async (route) => {
+    const request = route.request();
+    if (request.method() === 'PATCH') {
+      const body = request.postDataJSON() as { displayName?: unknown };
+      const name = typeof body?.displayName === 'string' ? body.displayName.trim() : '';
+      if (!name)
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            error: 'That name cannot be saved as it is.',
+            issues: [{ path: 'displayName', message: 'A name needs at least one letter.' }],
+          }),
+        });
+      account = { ...account, displayName: name, updatedAt: new Date().toISOString() };
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ account }) });
+  });
+  return { name: () => account.displayName };
 }
 
 /** Waits for the forest photograph to have really loaded. */

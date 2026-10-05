@@ -158,7 +158,12 @@ describe('StoryPage', () => {
     const { story } = await open();
     expect(await screen.findByRole('heading', { level: 2, name: 'The Cast' })).toBeInTheDocument();
     expect(await screen.findByText('No one yet.', { exact: false })).toBeInTheDocument();
-    expect(api.calls.map((c) => c.url).sort()).toEqual(
+    expect(
+      api.calls
+        .map((c) => c.url)
+        .filter((u) => u !== '/api/account')
+        .sort(),
+    ).toEqual(
       [
         `/api/stories/${story.id}`,
         `/api/stories/${story.id}/characters`,

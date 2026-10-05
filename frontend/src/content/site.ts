@@ -205,6 +205,21 @@ export const stories = {
   edited: 'Edited',
   putAway: 'Put away',
   open: 'Open in the editor',
+  /** The writer's name, which the shelf is called by. */
+  you: {
+    label: 'Your name',
+    formLabel: 'Name the shelf',
+    hint: 'The shelf is named after you: “Natahlia’s Stories”. First name or full name, as you like.',
+    unnamed: 'This shelf has no name yet.',
+    writingAs: 'Writing as',
+    set: 'Put your name on it',
+    change: 'Change your name',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    cancel: 'Cancel',
+    needed: 'A name needs at least one letter.',
+  },
   unreachable: {
     heading: 'The Workshop Is Out of Reach',
     text: 'BookLife could not reach the place your stories are kept. On the website, the workshop sleeps after a quiet spell and takes up to a minute to wake. If you run BookLife on your own computer, start the backend and the database.',

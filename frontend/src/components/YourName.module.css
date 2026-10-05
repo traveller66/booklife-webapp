@@ -1,0 +1,50 @@
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.8rem;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.change {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--blue-600);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.change:hover {
+  color: var(--blue-700);
+}
+
+.note {
+  color: var(--leaf-700);
+  font-weight: 700;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+}
+
+.form .field {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

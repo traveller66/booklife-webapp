@@ -42,7 +42,12 @@ describe('CharacterPage', () => {
       'href',
       `/stories/${story.id}`,
     );
-    expect(api.calls.map((c) => c.url).sort()).toEqual(
+    expect(
+      api.calls
+        .map((c) => c.url)
+        .filter((u) => u !== '/api/account')
+        .sort(),
+    ).toEqual(
       [
         `/api/characters/${character.id}`,
         `/api/stories/${story.id}/characters`,

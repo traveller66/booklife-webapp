@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import { answerAccount, expectClean, expectNoHorizontalScroll, watch } from './helpers';
 
 /**
  * My Stories in a real browser, on a phone and on a desktop.
@@ -30,6 +30,7 @@ interface Story {
 }
 
 async function fakeApi(page: Page, initial: Story[] = []) {
+  await answerAccount(page);
   let stories = [...initial];
   let n = initial.length;
   const stamp = () => new Date().toISOString();
@@ -220,6 +221,35 @@ test.describe('my stories', () => {
     await page.getByLabel('Title').fill('   ');
     await page.getByRole('button', { name: 'Add to the shelf' }).click();
     await expect(page.getByRole('alert')).toHaveText('A story needs a title.');
+    expectClean(w, baseURL!);
+  });
+
+  test('the shelf takes the writer’s name, and every menu follows', async ({ page, baseURL }) => {
+    const w = watch(page);
+    await fakeApi(page);
+    await page.goto('/stories');
+    await expect(page.getByText('This shelf has no name yet.')).toBeVisible();
+    await expect(page.locator('.eyebrow').first()).toHaveText('My Stories');
+
+    await page.getByRole('button', { name: 'Put your name on it' }).click();
+    await page.getByLabel('Your name').fill('  Natahlia ');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Writing as Natahlia.')).toBeVisible();
+    await expect(page.locator('.eyebrow').first()).toHaveText('Natahlia’s Stories');
+    // The Workshop menu and the footer name the shelf the same way.
+    await expect(page.getByRole('link', { name: 'Natahlia’s Stories' }).first()).toBeAttached();
+    await expect(page.getByRole('link', { name: 'My Stories' })).toHaveCount(0);
+
+    // A blank name is refused on the spot.
+    await page.getByRole('button', { name: 'Change your name' }).click();
+    await expect(page.getByLabel('Your name')).toHaveValue('Natahlia');
+    await page.getByLabel('Your name').fill('   ');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('alert')).toHaveText('A name needs at least one letter.');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('Writing as Natahlia.')).toBeVisible();
+
+    await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);
   });
 

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import { answerAccount, expectClean, expectNoHorizontalScroll, watch } from './helpers';
 
 /**
  * Characters in a real browser, on a phone and on a desktop. As with the
@@ -54,6 +54,7 @@ const STORY: Story = {
 };
 
 async function fakeApi(page: Page, stories: Story[], initial: Character[] = []) {
+  await answerAccount(page);
   let characters = [...initial];
   let n = 100;
   const stamp = () => new Date().toISOString();

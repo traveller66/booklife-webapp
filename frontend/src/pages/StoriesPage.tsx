@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { useStoriesTitle } from '../components/account-context';
 import { BackendNotice } from '../components/BackendNotice';
 import { Icon } from '../components/Icon';
 import { StoryCard } from '../components/StoryCard';
+import { YourName } from '../components/YourName';
 import { findTool, site, stories as copy, storyKinds } from '../content/site';
 import { isUnreachable } from '../lib/api';
 import { describeError } from '../lib/describe-error';
@@ -30,6 +32,7 @@ type Shelf =
  */
 export function StoriesPage() {
   const tool = findTool('stories');
+  const title = useStoriesTitle();
   const [archived, setArchived] = useState(false);
   const [shelf, setShelf] = useState<Shelf>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -77,11 +80,13 @@ export function StoriesPage() {
           <Icon name={tool?.icon ?? 'book'} size={34} />
         </span>
         <div>
-          <span className="eyebrow">{copy.eyebrow}</span>
+          <span className="eyebrow">{title}</span>
           <h1>{copy.heading}</h1>
           <p className={styles.intro}>{copy.intro}</p>
         </div>
       </header>
+
+      <YourName />
 
       <NewStoryForm onAdded={added} disabled={shelf.state === 'unreachable'} />
 

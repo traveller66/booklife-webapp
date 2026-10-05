@@ -31,7 +31,7 @@ feature nests under another. Every feature's error extends
 
 | Folder             | Tables                               | Routes                                                                                                                                           |
 | ------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `accounts`         | `accounts`                           | the single local account now; sign-in later                                                                                                      |
+| `accounts` ✅      | `accounts`                           | `GET/PATCH /api/account` (the current account and its name; sign-in later)                                                                       |
 | `stories` ✅       | `stories`                            | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id`                                                                                     |
 | `characters` ✅    | `characters`                         | `GET/POST /api/stories/:id/characters`, `GET/PATCH/DELETE /api/characters/:id`                                                                   |
 | `relationships` ✅ | `character_relationships`            | `GET/POST /api/stories/:id/relationships`, `GET/PATCH/DELETE /api/relationships/:id`                                                             |

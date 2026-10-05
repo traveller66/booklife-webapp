@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router';
+import { useStoriesTitle } from '../components/account-context';
 import { BackendNotice } from '../components/BackendNotice';
 import { EditorNav } from '../components/EditorNav';
 import { Icon } from '../components/Icon';
@@ -30,6 +31,7 @@ type Loaded =
 export function StoryPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const storiesTitle = useStoriesTitle();
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
@@ -68,7 +70,7 @@ export function StoryPage() {
         {loaded.state === 'unreachable' ? <BackendNotice onRetry={retry} autoRetry={attempt === 0} /> : null}
         {loaded.state === 'missing' ? (
           <section className={`mist ${styles.missing}`}>
-            <span className="eyebrow">{copy.eyebrow}</span>
+            <span className="eyebrow">{storiesTitle}</span>
             <h1>{copy.story.notFound}</h1>
             <Link to="/stories" className="btn btn-primary">
               <Icon name="arrowLeft" size={18} />
