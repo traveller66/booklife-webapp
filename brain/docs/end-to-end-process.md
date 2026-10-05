@@ -32,7 +32,7 @@ Neon database. The code is on GitHub with CI on every push.
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
   - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "6"` (V1 to V6 applied).
+    `"schemaVersion": "7"` (V1 to V7 applied).
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -114,8 +114,12 @@ unlocks:
       with its entries as a tree, an entry's page, and The World on a
       story's overview. 15c, V6 on Neon, live. Build log, step 15. Maps are
       words for now; their pictures hang off `art_assets` with Art Grab.
-- [ ] **16. Goals:** word counts exist since step 14; this adds targets per
-      day and week, streaks and charts.
+- [ ] **16. Goals:** built 2026-10-05 on `dev`, not live yet. 16a,
+      migration V7 (`writing_days`, filled by a trigger on `scenes` with the
+      words each save adds, on the writer's own day; the account's zone and
+      targets) and the `goals` feature. 16b, `/goals`: today, the week, the
+      streak, thirty days as a chart, the targets. 16c, V7 on Neon, then
+      `main`: waiting for Rick to allow Neon access. Build log, step 16.
 - [ ] **17. Notebook,** **Rhyme Helper** (the CMU Pronouncing Dictionary,
       bundled, no AI), **Art Grab** (file storage; see the picture note in
       [backend-hosting-options.md](backend-hosting-options.md)).

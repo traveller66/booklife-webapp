@@ -480,3 +480,28 @@ reaches least. Prompted by Rick's screenshot of the live home page in a
 wide window. **Rejected:** a solid backing behind the eyebrow (a shape, and
 the mist was chosen to be a haze, never a shape); a separate rule for the
 home page's hero only (every block over the photo starts the same way).
+
+## 2026-10-05 · Goals: Postgres counts the words added, on the writer's own day
+
+A writer's day is recorded where the words are kept. V4 already had
+Postgres count a scene's words (`word_count`, generated from the body), so
+V7 adds a trigger on `scenes` that, after a save, adds the gain in that
+count to the writer's row for the day in `writing_days`, one upsert per
+save. No code path that writes a scene can forget to count, there is no
+read-before-write to race, and two saves at once both count. The rules,
+decided with Rick: only words added count (a save that cuts words, a
+deleted scene or a moved one changes nothing, so revising is never
+punished); goals belong to the writer, not to a story (the targets are two
+columns on `accounts`); a day is the writer's local day, midnight to
+midnight in `accounts.time_zone`, which the website sets from the browser
+once when it differs and which only accepts names Postgres knows; weeks
+run Monday to Sunday; a streak is days in a row at the daily target (one
+word while there is none), still alive until a whole day passes without
+it; history starts the day V7 ran. **Rejected:** counting in the scenes
+service (planned first; it would read the old count, then write, and a
+second path that saves a scene could skip it); storing every save (a log
+nobody reads, when the page needs one number a day); a backfill from the
+words already in scenes (nobody knows which day they were written); a
+chart library (thirty bars and a line are a little SVG, and nothing leaves
+the site); the server's clock or UTC as the writer's day (a writer in
+Chicago would see "today" end at seven in the evening).
