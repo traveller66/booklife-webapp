@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fromOwnSite, isJsonRequest, MAX_BODY_BYTES, readJson } from './guards';
+import {
+  declaredLength,
+  fromOwnSite,
+  isFormRequest,
+  isJsonRequest,
+  MAX_BODY_BYTES,
+  MAX_UPLOAD_BYTES,
+  readCapped,
+  readJson,
+} from './guards';
 
 const allowed = ['http://localhost:5174', 'https://booklife.example'];
 const req = (headers: Record<string, string>) => ({ headers: new Headers(headers) });
@@ -91,5 +100,77 @@ describe('readJson', () => {
     // Each of these characters is 4 bytes in UTF-8.
     const text = JSON.stringify({ t: '🦋'.repeat(MAX_BODY_BYTES / 4) });
     expect(await readJson(body(text))).toBeUndefined();
+  });
+});
+
+describe('isFormRequest', () => {
+  it('accepts a multipart form with a boundary, in any case', () => {
+    expect(isFormRequest(req({ 'content-type': 'multipart/form-data; boundary=----x' }))).toBe(true);
+    expect(isFormRequest(req({ 'content-type': 'Multipart/Form-Data;Boundary=abc' }))).toBe(true);
+  });
+
+  it('refuses no boundary, other types, lookalikes and no type', () => {
+    for (const type of [
+      'multipart/form-data',
+      'multipart/form-data; boundary=',
+      'multipart/mixed; boundary=x',
+      'application/json',
+      'image/png',
+      'multipart/form-dataX; boundary=x',
+      '',
+    ]) {
+      expect(isFormRequest(req({ 'content-type': type })), type).toBe(false);
+    }
+    expect(isFormRequest(req({}))).toBe(false);
+  });
+});
+
+describe('declaredLength', () => {
+  it('reads a plain number of bytes', () => {
+    expect(declaredLength(req({ 'content-length': '1234' }))).toBe(1234);
+    expect(declaredLength(req({ 'content-length': '0' }))).toBe(0);
+  });
+
+  it('is null when the length is missing or nonsense', () => {
+    expect(declaredLength(req({}))).toBeNull();
+    for (const raw of ['', '-1', '1e6', '12abc', '0x10', '9'.repeat(13), ' ']) {
+      expect(declaredLength(req({ 'content-length': raw })), raw).toBeNull();
+    }
+  });
+});
+
+describe('readCapped', () => {
+  const streamOf = (...chunks: Uint8Array<ArrayBuffer>[]) => ({
+    body: new ReadableStream<Uint8Array<ArrayBuffer>>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk);
+        controller.close();
+      },
+    }),
+  });
+
+  it('reads every chunk of a body within the limit', async () => {
+    const read = await readCapped(streamOf(new Uint8Array([1, 2]), new Uint8Array([3])), 3);
+    expect(read).toEqual(Buffer.from([1, 2, 3]));
+  });
+
+  it('stops at the first byte over the limit, and gives nothing for no body or an empty one', async () => {
+    let pulled = 0;
+    const endless = {
+      body: new ReadableStream<Uint8Array<ArrayBuffer>>({
+        pull(controller) {
+          pulled++;
+          controller.enqueue(new Uint8Array(1024));
+        },
+      }),
+    };
+    expect(await readCapped(endless, 4096)).toBeUndefined();
+    expect(pulled).toBeLessThan(10);
+    expect(await readCapped({ body: null }, 10)).toBeUndefined();
+    expect(await readCapped(streamOf(), 10)).toBeUndefined();
+  });
+
+  it('allows an upload of ten megabytes', () => {
+    expect(MAX_UPLOAD_BYTES).toBe(10 * 1024 * 1024);
   });
 });

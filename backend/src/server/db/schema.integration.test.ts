@@ -28,6 +28,7 @@ const TABLES = [
   'story_beats',
   'writing_days',
   'notes',
+  'art_files',
 ];
 
 describe.skipIf(!url)('the schema', () => {
@@ -73,11 +74,11 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 8', async () => {
+  it('is at Flyway version 9', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('8');
+    expect(rows[0]?.version).toBe('9');
   });
 
   it('has the thirteen tables and nothing else', async () => {
@@ -88,7 +89,9 @@ describe.skipIf(!url)('the schema', () => {
   });
 
   it('gives every table a UUID id, timestamps, and an updated_at trigger', async () => {
-    for (const table of TABLES) {
+    // art_files (V9) is not a thing of its own but the bytes of one picture,
+    // keyed by the picture's id and written once; the picture has the rest.
+    for (const table of TABLES.filter((t) => t !== 'art_files')) {
       const { rows } = await db.query<{ column_name: string; data_type: string; column_default: string }>(
         `SELECT column_name, data_type, column_default
            FROM information_schema.columns
@@ -160,7 +163,7 @@ describe.skipIf(!url)('the schema', () => {
       [LOCAL_ACCOUNT, world.rows[0]!.id],
     );
     const art = await db.query<{ id: string }>(
-      "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, storage_key, sha256) VALUES ($1, 'map', 'M', 'image/png', 10, 'map-1', repeat('a', 64)) RETURNING id",
+      "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256) VALUES ($1, 'map', 'M', 'image/png', 10, 4, 3, 'map-1', repeat('a', 64)) RETURNING id",
       [LOCAL_ACCOUNT],
     );
     const entry = await db.query<{ id: string }>(
@@ -227,11 +230,11 @@ describe.skipIf(!url)('the schema', () => {
       [LOCAL_ACCOUNT, story.rows[0]!.id],
     );
     await rejects(
-      "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, storage_key, sha256) VALUES ($1, 'cover', 'A', 'text/html', 10, 'k', repeat('a', 64))",
+      "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256) VALUES ($1, 'cover', 'A', 'text/html', 10, 4, 3, 'k', repeat('a', 64))",
       [LOCAL_ACCOUNT],
     );
     await rejects(
-      "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, storage_key, sha256) VALUES ($1, 'cover', 'A', 'image/png', 10, 'k', 'not-a-hash')",
+      "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256) VALUES ($1, 'cover', 'A', 'image/png', 10, 4, 3, 'k', 'not-a-hash')",
       [LOCAL_ACCOUNT],
     );
   });
@@ -258,7 +261,7 @@ describe.skipIf(!url)('the schema', () => {
       /foreign key/i,
     );
     await rejects(
-      "INSERT INTO art_assets (account_id, story_id, kind, title, mime_type, byte_size, storage_key, sha256) VALUES ($1, $2, 'cover', 'A', 'image/png', 10, 'k2', repeat('a', 64))",
+      "INSERT INTO art_assets (account_id, story_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256) VALUES ($1, $2, 'cover', 'A', 'image/png', 10, 4, 3, 'k2', repeat('a', 64))",
       [LOCAL_ACCOUNT, theirStory.rows[0]!.id],
       /foreign key/i,
     );
@@ -1248,6 +1251,274 @@ describe.skipIf(!url)('the schema', () => {
         'notes_story_fkey',
         'notes_tags_check',
       ]);
+    });
+  });
+
+  describe('V9: art', () => {
+    const other_ = other;
+    async function story(accountId = LOCAL_ACCOUNT, title = 'S'): Promise<string> {
+      const { rows } = await db.query<{ id: string }>(
+        'INSERT INTO stories (account_id, title) VALUES ($1, $2) RETURNING id',
+        [accountId, title],
+      );
+      return rows[0]!.id;
+    }
+    async function character(storyId: string, accountId = LOCAL_ACCOUNT): Promise<string> {
+      const { rows } = await db.query<{ id: string }>(
+        "INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'C') RETURNING id",
+        [accountId, storyId],
+      );
+      return rows[0]!.id;
+    }
+    const insert = `INSERT INTO art_assets (account_id, story_id, character_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256)
+       VALUES ($1, $2, $3, $4, 'P', $5, 10, 4, 3, 'art_files/' || gen_random_uuid(), repeat('a', 64))
+       RETURNING id, page_position`;
+    async function picture(
+      more: {
+        storyId?: string | null;
+        characterId?: string | null;
+        kind?: string;
+        mime?: string;
+        accountId?: string;
+      } = {},
+    ) {
+      const { rows } = await db.query<{ id: string; page_position: number | null }>(insert, [
+        more.accountId ?? LOCAL_ACCOUNT,
+        more.storyId ?? null,
+        more.characterId ?? null,
+        more.kind ?? 'other',
+        more.mime ?? 'image/webp',
+      ]);
+      return rows[0]!;
+    }
+    const position = async (id: string) =>
+      (await db.query<{ p: number | null }>('SELECT page_position AS p FROM art_assets WHERE id = $1', [id]))
+        .rows[0]!.p;
+
+    it('takes a PNG, JPEG, WebP or GIF, never SVG or anything else, and needs the size', async () => {
+      for (const mime of ['image/png', 'image/jpeg', 'image/webp', 'image/gif']) await picture({ mime });
+      for (const mime of ['image/svg+xml', 'image/tiff', 'image/avif', 'text/html', 'application/pdf']) {
+        await rejects(insert, [LOCAL_ACCOUNT, null, null, 'other', mime], /art_assets_mime_type_check/);
+      }
+      await rejects(
+        "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, storage_key, sha256) VALUES ($1, 'other', 'P', 'image/png', 10, 'k', repeat('a', 64))",
+        [LOCAL_ACCOUNT],
+        /null value in column "width"/,
+      );
+      await rejects(
+        "INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256) VALUES ($1, 'other', 'P', 'image/png', 10, 20001, 3, 'k', repeat('a', 64))",
+        [LOCAL_ACCOUNT],
+        /art_assets_size_check/,
+      );
+    });
+
+    it('keeps a character to the picture’s story and account, and only with a story', async () => {
+      const mine = await story();
+      const other = await story();
+      const hero = await character(mine);
+      await picture({ storyId: mine, characterId: hero, kind: 'character' });
+      await rejects(
+        insert,
+        [LOCAL_ACCOUNT, other, hero, 'character', 'image/webp'],
+        /art_assets_character_fkey/,
+      );
+      await rejects(
+        insert,
+        [LOCAL_ACCOUNT, null, hero, 'character', 'image/webp'],
+        /art_assets_character_needs_story/,
+      );
+      const stranger = await other_();
+      const theirs = await character(await story(stranger), stranger);
+      await rejects(insert, [LOCAL_ACCOUNT, mine, theirs, 'character', 'image/webp'], /foreign key/);
+    });
+
+    it('loses only the character when the character goes, and goes with its story', async () => {
+      const mine = await story();
+      const hero = await character(mine);
+      const portrait = await picture({ storyId: mine, characterId: hero, kind: 'character' });
+      await db.query('DELETE FROM characters WHERE id = $1', [hero]);
+      const kept = await db.query('SELECT story_id, character_id FROM art_assets WHERE id = $1', [
+        portrait.id,
+      ]);
+      expect(kept.rows[0]).toEqual({ story_id: mine, character_id: null });
+      await db.query('DELETE FROM stories WHERE id = $1', [mine]);
+      expect((await db.query('SELECT 1 FROM art_assets WHERE id = $1', [portrait.id])).rowCount).toBe(0);
+    });
+
+    it('places each new page at the end of its book, and a picture that is not a page nowhere', async () => {
+      const book = await story();
+      expect((await picture({ storyId: book, kind: 'page' })).page_position).toBe(1);
+      expect((await picture({ storyId: book, kind: 'page' })).page_position).toBe(2);
+      expect((await picture({ storyId: book, kind: 'cover' })).page_position).toBeNull();
+      expect((await picture({ kind: 'page' })).page_position).toBeNull();
+      // The trigger decides, whatever the insert says.
+      const { rows } = await db.query<{ page_position: number }>(
+        `INSERT INTO art_assets (account_id, story_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256, page_position)
+         VALUES ($1, $2, 'page', 'P', 'image/webp', 10, 4, 3, 'k-forced', repeat('a', 64), 99) RETURNING page_position`,
+        [LOCAL_ACCOUNT, book],
+      );
+      expect(rows[0]!.page_position).toBe(3);
+      expect((await picture({ storyId: await story(), kind: 'page' })).page_position).toBe(1);
+    });
+
+    it('moves a page’s place with its kind and its story, and keeps it through a renaming', async () => {
+      const book = await story();
+      const another = await story();
+      const one = await picture({ storyId: book, kind: 'page' });
+      await picture({ storyId: book, kind: 'page' });
+      await db.query(
+        "UPDATE art_assets SET title = 'Renamed', kind = kind, story_id = story_id WHERE id = $1",
+        [one.id],
+      );
+      expect(await position(one.id)).toBe(1);
+      await db.query("UPDATE art_assets SET kind = 'cover' WHERE id = $1", [one.id]);
+      expect(await position(one.id)).toBeNull();
+      await db.query("UPDATE art_assets SET kind = 'page' WHERE id = $1", [one.id]);
+      expect(await position(one.id)).toBe(3);
+      await db.query('UPDATE art_assets SET story_id = $2 WHERE id = $1', [one.id, another]);
+      expect(await position(one.id)).toBe(1);
+      await db.query('UPDATE art_assets SET story_id = NULL WHERE id = $1', [one.id]);
+      expect(await position(one.id)).toBeNull();
+    });
+
+    it('lets one statement swap two pages, refuses two pages in one place, and a place on a cover', async () => {
+      const book = await story();
+      const a = await picture({ storyId: book, kind: 'page' });
+      const b = await picture({ storyId: book, kind: 'page' });
+      await db.query(
+        'UPDATE art_assets SET page_position = CASE WHEN id = $1 THEN 2 ELSE 1 END WHERE id IN ($1, $2)',
+        [a.id, b.id],
+      );
+      expect([await position(a.id), await position(b.id)]).toEqual([2, 1]);
+      await db.query('SET CONSTRAINTS art_assets_story_page_key IMMEDIATE');
+      await rejects(
+        'UPDATE art_assets SET page_position = 1 WHERE id = $1',
+        [a.id],
+        /art_assets_story_page_key/,
+      );
+      const cover = await picture({ storyId: book, kind: 'cover' });
+      await rejects(
+        'UPDATE art_assets SET page_position = 5 WHERE id = $1',
+        [cover.id],
+        /art_assets_page_check/,
+      );
+      await rejects('UPDATE art_assets SET page_position = 0 WHERE id = $1', [a.id], /check/);
+    });
+
+    it('keys a file by its picture, with no id or timestamps of its own', async () => {
+      const { rows } = await db.query<{ column_name: string }>(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'art_files' ORDER BY ordinal_position",
+      );
+      expect(rows.map((r) => r.column_name)).toEqual(['art_asset_id', 'account_id', 'image', 'thumbnail']);
+      const key = await db.query<{ indexdef: string }>(
+        "SELECT indexdef FROM pg_indexes WHERE indexname = 'art_files_pkey'",
+      );
+      expect(key.rows[0]?.indexdef).toMatch(/\(art_asset_id\)$/);
+    });
+
+    it('keeps the file with its picture, in the same account, and bounds both images', async () => {
+      const art = await picture();
+      const file =
+        'INSERT INTO art_files (art_asset_id, account_id, image, thumbnail) VALUES ($1, $2, $3, $4)';
+      await db.query(file, [art.id, LOCAL_ACCOUNT, Buffer.alloc(10, 1), Buffer.alloc(5, 1)]);
+      await rejects(file, [art.id, LOCAL_ACCOUNT, Buffer.alloc(10), Buffer.alloc(5)], /art_files_pkey/);
+      const second = await picture();
+      await rejects(
+        file,
+        [second.id, await other_(), Buffer.alloc(10), Buffer.alloc(5)],
+        /art_files_asset_fkey/,
+      );
+      await rejects(file, [second.id, LOCAL_ACCOUNT, Buffer.alloc(0), Buffer.alloc(5)], /check/);
+      await rejects(
+        file,
+        [second.id, LOCAL_ACCOUNT, Buffer.alloc(10), Buffer.alloc(1024 * 1024 + 1)],
+        /check/,
+      );
+      await db.query('DELETE FROM art_assets WHERE id = $1', [art.id]);
+      expect((await db.query('SELECT 1 FROM art_files WHERE art_asset_id = $1', [art.id])).rowCount).toBe(0);
+    });
+
+    it('names the constraints and the trigger the code relies on', async () => {
+      const constraints = await db.query<{ conname: string }>(
+        `SELECT conname FROM pg_constraint
+          WHERE conname IN ('art_assets_story_fkey', 'art_assets_character_fkey', 'art_assets_character_needs_story',
+                            'art_assets_page_check', 'art_assets_story_page_key', 'art_assets_mime_type_check',
+                            'art_files_asset_fkey', 'world_entries_art_fkey')
+          ORDER BY 1`,
+      );
+      expect(constraints.rows.map((r) => r.conname)).toEqual([
+        'art_assets_character_fkey',
+        'art_assets_character_needs_story',
+        'art_assets_mime_type_check',
+        'art_assets_page_check',
+        'art_assets_story_fkey',
+        'art_assets_story_page_key',
+        'art_files_asset_fkey',
+        'world_entries_art_fkey',
+      ]);
+      const triggers = await db.query<{ tgname: string }>(
+        "SELECT tgname FROM pg_trigger WHERE tgrelid = 'art_assets'::regclass AND NOT tgisinternal ORDER BY 1",
+      );
+      expect(triggers.rows.map((r) => r.tgname)).toEqual([
+        'art_assets_place_page',
+        'art_assets_set_updated_at',
+      ]);
+    });
+
+    it('gives two pages added to one book at once a place each: the second waits, then follows', async () => {
+      // Two connections and committed rows, under an account of its own that
+      // is deleted (with everything it owns) at the end, whatever happens.
+      const race = new Pool({ connectionString: url, max: 3 });
+      const one = await race.connect();
+      const two = await race.connect();
+      let owner: string | undefined;
+      let second: Promise<Error | null> = Promise.resolve(null);
+      try {
+        owner = (
+          await one.query<{ id: string }>("INSERT INTO accounts (display_name) VALUES ('Race') RETURNING id")
+        ).rows[0]!.id;
+        const book = (
+          await one.query<{ id: string }>(
+            "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+            [owner],
+          )
+        ).rows[0]!.id;
+        const twoPid = (await two.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+
+        await one.query('BEGIN');
+        await two.query('BEGIN');
+        await one.query(insert, [owner, book, null, 'page', 'image/webp']); // place 1, not yet committed
+        second = two.query(insert, [owner, book, null, 'page', 'image/webp']).then(
+          () => null,
+          (caught: unknown) => caught as Error,
+        ); // waits on the story's row
+        let waited = false;
+        for (let i = 0; i < 50 && !waited; i++) {
+          const { rows } = await race.query<{ wait: string | null }>(
+            'SELECT wait_event_type AS wait FROM pg_stat_activity WHERE pid = $1',
+            [twoPid],
+          );
+          waited = rows[0]?.wait === 'Lock';
+          if (!waited) await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect(waited, 'the second page waits for the first').toBe(true);
+        await one.query('COMMIT');
+        expect(await second).toBeNull();
+        await two.query('COMMIT');
+        const { rows } = await race.query<{ page_position: number }>(
+          'SELECT page_position FROM art_assets WHERE story_id = $1 ORDER BY page_position',
+          [book],
+        );
+        expect(rows.map((r) => r.page_position)).toEqual([1, 2]);
+      } finally {
+        await one.query('ROLLBACK');
+        await second;
+        await two.query('ROLLBACK');
+        if (owner) await one.query('DELETE FROM accounts WHERE id = $1', [owner]);
+        one.release();
+        two.release();
+        await race.end();
+      }
     });
   });
 

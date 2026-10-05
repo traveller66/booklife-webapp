@@ -57,6 +57,7 @@ describe('CreateEntrySchema', () => {
       summary: '',
       body: '',
       parentId: null,
+      artAssetId: null,
     });
   });
 
@@ -73,6 +74,15 @@ describe('CreateEntrySchema', () => {
     expect(CreateEntrySchema.parse({ name: 'N', parentId: null }).parentId).toBeNull();
     for (const bad of ['', 'top', 7, [UUID], { id: UUID }, ...HOSTILE]) {
       expect(CreateEntrySchema.safeParse({ name: 'N', parentId: bad }).success, String(bad)).toBe(false);
+    }
+  });
+
+  it('takes a picture as a UUID or null, and nothing else, on the way in and on a change', () => {
+    expect(CreateEntrySchema.parse({ name: 'N', artAssetId: UUID }).artAssetId).toBe(UUID);
+    expect(UpdateEntrySchema.parse({ artAssetId: null })).toEqual({ artAssetId: null });
+    for (const bad of ['', 'map', 7, [UUID], { id: UUID }, ...HOSTILE]) {
+      expect(CreateEntrySchema.safeParse({ name: 'N', artAssetId: bad }).success, String(bad)).toBe(false);
+      expect(UpdateEntrySchema.safeParse({ artAssetId: bad }).success, String(bad)).toBe(false);
     }
   });
 
@@ -98,7 +108,7 @@ describe('CreateEntrySchema', () => {
     expect(CreateEntrySchema.safeParse({ name: 'N', body: null }).success).toBe(false);
     expect(CreateEntrySchema.safeParse({ name: 'N', worldId: UUID }).success).toBe(false);
     expect(CreateEntrySchema.safeParse({ name: 'N', accountId: UUID }).success).toBe(false);
-    expect(CreateEntrySchema.safeParse({ name: 'N', artAssetId: UUID }).success).toBe(false);
+    expect(CreateEntrySchema.safeParse({ name: 'N', storyId: UUID }).success).toBe(false);
     expect(
       CreateEntrySchema.safeParse({ name: 'N', __proto__: { admin: true }, constructor: 'x' }).success,
     ).toBe(false);

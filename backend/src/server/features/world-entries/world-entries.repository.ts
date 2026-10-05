@@ -20,6 +20,8 @@ export interface EntrySummary {
   worldId: string;
   /** The entry it sits inside; null at the top of the world. */
   parentId: string | null;
+  /** The picture it shows, from Art Grab; null for none. */
+  artAssetId: string | null;
   kind: EntryKind;
   name: string;
   summary: string;
@@ -39,6 +41,7 @@ interface EntrySummaryRow {
   id: string;
   world_id: string;
   parent_id: string | null;
+  art_asset_id: string | null;
   kind: EntryKind;
   name: string;
   summary: string;
@@ -76,7 +79,7 @@ export function createEntriesRepository(given?: Queryable): EntriesRepository {
   return {
     async list(accountId, worldId) {
       const { rows } = await db.query<EntrySummaryRow>(
-        `SELECT id, world_id, parent_id, kind, name, summary, created_at, updated_at
+        `SELECT id, world_id, parent_id, art_asset_id, kind, name, summary, created_at, updated_at
            FROM world_entries
           WHERE world_id = $1 AND account_id = $2
           ORDER BY name, id`,
@@ -95,7 +98,7 @@ export function createEntriesRepository(given?: Queryable): EntriesRepository {
 
     async get(accountId, id) {
       const { rows } = await db.query<EntryRow>(
-        `SELECT id, world_id, parent_id, kind, name, summary, body, created_at, updated_at
+        `SELECT id, world_id, parent_id, art_asset_id, kind, name, summary, body, created_at, updated_at
            FROM world_entries
           WHERE id = $1 AND account_id = $2`,
         [id, accountId],
@@ -108,12 +111,21 @@ export function createEntriesRepository(given?: Queryable): EntriesRepository {
       // world for this account; only then does the parent key get a say.
       const { rows } = await translated(() =>
         db.query<EntryRow>(
-          `INSERT INTO world_entries (account_id, world_id, parent_id, kind, name, summary, body)
-           SELECT $1, w.id, $3::uuid, $4::text, $5::text, $6::text, $7::text
+          `INSERT INTO world_entries (account_id, world_id, parent_id, kind, name, summary, body, art_asset_id)
+           SELECT $1, w.id, $3::uuid, $4::text, $5::text, $6::text, $7::text, $8::uuid
              FROM worlds w
             WHERE w.id = $2 AND w.account_id = $1
-           RETURNING id, world_id, parent_id, kind, name, summary, body, created_at, updated_at`,
-          [accountId, worldId, input.parentId, input.kind, input.name, input.summary, input.body],
+           RETURNING id, world_id, parent_id, art_asset_id, kind, name, summary, body, created_at, updated_at`,
+          [
+            accountId,
+            worldId,
+            input.parentId,
+            input.kind,
+            input.name,
+            input.summary,
+            input.body,
+            input.artAssetId,
+          ],
         ),
       );
       return rows[0] ? toEntry(rows[0]) : null;
@@ -127,9 +139,10 @@ export function createEntriesRepository(given?: Queryable): EntriesRepository {
                   name      = COALESCE($4, name),
                   summary   = COALESCE($5, summary),
                   body      = COALESCE($6, body),
-                  parent_id = CASE WHEN $7::boolean THEN $8::uuid ELSE parent_id END
+                  parent_id = CASE WHEN $7::boolean THEN $8::uuid ELSE parent_id END,
+                  art_asset_id = CASE WHEN $9::boolean THEN $10::uuid ELSE art_asset_id END
             WHERE id = $1 AND account_id = $2
-            RETURNING id, world_id, parent_id, kind, name, summary, body, created_at, updated_at`,
+            RETURNING id, world_id, parent_id, art_asset_id, kind, name, summary, body, created_at, updated_at`,
           [
             id,
             accountId,
@@ -139,6 +152,8 @@ export function createEntriesRepository(given?: Queryable): EntriesRepository {
             patch.body ?? null,
             patch.parentId !== undefined,
             patch.parentId ?? null,
+            patch.artAssetId !== undefined,
+            patch.artAssetId ?? null,
           ],
         ),
       );
@@ -155,7 +170,7 @@ export function createEntriesRepository(given?: Queryable): EntriesRepository {
   };
 }
 
-/** Turns Postgres refusing a parent into the feature's own errors. */
+/** Turns Postgres refusing a parent or a picture into the feature's own errors. */
 async function translated<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
@@ -164,6 +179,11 @@ async function translated<T>(run: () => Promise<T>): Promise<T> {
       if (error.code === FOREIGN_KEY_VIOLATION && error.constraint === 'world_entries_parent_fkey') {
         throw new EntryError('parent_not_found', 'That entry is not in this world.', [
           { path: 'parentId', message: 'That entry is not in this world.' },
+        ]);
+      }
+      if (error.code === FOREIGN_KEY_VIOLATION && error.constraint === 'world_entries_art_fkey') {
+        throw new EntryError('art_not_found', 'That picture is not in Art Grab.', [
+          { path: 'artAssetId', message: 'That picture is not in Art Grab.' },
         ]);
       }
       if (
@@ -188,6 +208,7 @@ export function toEntrySummary(row: EntrySummaryRow): EntrySummary {
     id: row.id,
     worldId: row.world_id,
     parentId: row.parent_id,
+    artAssetId: row.art_asset_id,
     kind: row.kind,
     name: row.name,
     summary: row.summary,

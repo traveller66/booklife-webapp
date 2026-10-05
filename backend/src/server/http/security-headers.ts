@@ -17,8 +17,14 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Cache-Control': 'no-store',
 };
 
-/** Adds every security header to `headers`, replacing any value already there. */
-export function applySecurityHeaders(headers: Headers): Headers {
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+/**
+ * Adds every security header to `headers`, replacing any value already
+ * there, except those named in `leave` (for the proxy, when the route sets
+ * them itself).
+ */
+export function applySecurityHeaders(headers: Headers, leave: readonly string[] = []): Headers {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!leave.includes(name)) headers.set(name, value);
+  }
   return headers;
 }

@@ -70,6 +70,7 @@ describe.skipIf(!url)('the world-entries repository against a real Postgres', ()
       summary: '',
       body: '',
       parentId: null,
+      artAssetId: null,
       ...more,
     });
     if (!entry) throw new Error('expected the world to be there');
@@ -172,6 +173,37 @@ describe.skipIf(!url)('the world-entries repository against a real Postgres', ()
     expect((await repo.get(LOCAL_ACCOUNT, region.id))?.parentId).toBeNull();
   });
 
+  it('shows a picture, changes it, lets it go, and refuses another account’s', async () => {
+    const picture = async (accountId: string) =>
+      (
+        await db.query<{ id: string }>(
+          `INSERT INTO art_assets (account_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256)
+           VALUES ($1, 'map', 'Map', 'image/webp', 10, 4, 3, 'art_files/' || gen_random_uuid(), repeat('a', 64))
+           RETURNING id`,
+          [accountId],
+        )
+      ).rows[0]!.id;
+    const earthsea = await world();
+    const mine = await picture(LOCAL_ACCOUNT);
+    const atlas = await add(earthsea, 'Atlas', { kind: 'map', artAssetId: mine });
+    expect(atlas.artAssetId).toBe(mine);
+    expect((await repo.list(LOCAL_ACCOUNT, earthsea))[0]?.artAssetId).toBe(mine);
+    expect((await repo.update(LOCAL_ACCOUNT, atlas.id, { name: 'The Atlas' }))?.artAssetId).toBe(mine);
+    expect((await repo.update(LOCAL_ACCOUNT, atlas.id, { artAssetId: null }))?.artAssetId).toBeNull();
+
+    const theirs = await picture(await stranger());
+    for (const attempt of [
+      () => repo.update(LOCAL_ACCOUNT, atlas.id, { artAssetId: theirs }),
+      () => repo.create(LOCAL_ACCOUNT, earthsea, { ...atlas, name: 'Spy', artAssetId: theirs }),
+    ]) {
+      await db.query('SAVEPOINT refused');
+      const error = await attempt().catch((caught: unknown) => caught);
+      await db.query('ROLLBACK TO SAVEPOINT refused');
+      expect(error).toBeInstanceOf(EntryError);
+      expect((error as EntryError).code).toBe('art_not_found');
+    }
+  });
+
   it('answers null when the world is not this account’s, or not there at all', async () => {
     const theirs = await world(await stranger());
     expect(
@@ -181,6 +213,7 @@ describe.skipIf(!url)('the world-entries repository against a real Postgres', ()
         summary: '',
         body: '',
         parentId: null,
+        artAssetId: null,
       }),
     ).toBeNull();
     expect(
@@ -190,6 +223,7 @@ describe.skipIf(!url)('the world-entries repository against a real Postgres', ()
         summary: '',
         body: '',
         parentId: null,
+        artAssetId: null,
       }),
     ).toBeNull();
     expect(await repo.list(LOCAL_ACCOUNT, theirs)).toEqual([]);
@@ -205,6 +239,7 @@ describe.skipIf(!url)('the world-entries repository against a real Postgres', ()
       summary: '',
       body: '',
       parentId: null,
+      artAssetId: null,
     });
     expect(await repo.get(LOCAL_ACCOUNT, theirs!.id)).toBeNull();
     expect(await repo.update(LOCAL_ACCOUNT, theirs!.id, { name: 'Mine now' })).toBeNull();

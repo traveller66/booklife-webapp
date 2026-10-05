@@ -18,6 +18,15 @@ describe('security headers', () => {
     }
   });
 
+  it('leave alone the headers they are told to, and only those', () => {
+    const headers = new Headers({ 'Cache-Control': 'private, max-age=60' });
+    applySecurityHeaders(headers, ['Cache-Control', 'Content-Security-Policy']);
+    expect(headers.get('Cache-Control')).toBe('private, max-age=60');
+    expect(headers.get('Content-Security-Policy')).toBeNull();
+    expect(headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(headers.get('X-Frame-Options')).toBe('DENY');
+  });
+
   it('are applied to a Headers object, replacing weaker values already set', () => {
     const headers = new Headers({ 'Cache-Control': 'public, max-age=3600', 'X-Custom': 'kept' });
     applySecurityHeaders(headers);

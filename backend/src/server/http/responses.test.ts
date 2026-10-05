@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { noContent, ok, problem, publicMessage } from './responses';
+import { noContent, ok, picture, PICTURE_CACHE, problem, publicMessage } from './responses';
 import { SECURITY_HEADERS } from './security-headers';
 
 describe('ok', () => {
@@ -26,6 +26,28 @@ describe('noContent', () => {
     expect(await response.text()).toBe('');
     for (const [name, value] of Object.entries(SECURITY_HEADERS))
       expect(response.headers.get(name)).toBe(value);
+  });
+});
+
+describe('picture', () => {
+  it('answers the bytes with their type and length, kept privately by the browser, and sandboxed', async () => {
+    const bytes = Buffer.from([0x52, 0x49, 0x46, 0x46, 1, 2, 3]);
+    const response = picture(bytes, 'image/webp');
+    expect(response.status).toBe(200);
+    expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes);
+    expect(response.headers.get('Content-Type')).toBe('image/webp');
+    expect(response.headers.get('Content-Length')).toBe(String(bytes.length));
+    expect(response.headers.get('Content-Disposition')).toBe('inline');
+    expect(response.headers.get('Cache-Control')).toBe(PICTURE_CACHE);
+    expect(PICTURE_CACHE).toMatch(/^private,/);
+    expect(response.headers.get('Content-Security-Policy')).toBe(
+      `${SECURITY_HEADERS['Content-Security-Policy']}; sandbox`,
+    );
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      if (name !== 'Cache-Control' && name !== 'Content-Security-Policy') {
+        expect(response.headers.get(name)).toBe(value);
+      }
+    }
   });
 });
 
