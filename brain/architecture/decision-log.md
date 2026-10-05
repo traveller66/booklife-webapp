@@ -442,3 +442,41 @@ it and a static site is not wrong. Sign-in later changes which account
 the name in the browser only (it would differ between devices and be lost
 with the cache); a settings page (one field does not need a page);
 blocking the shelf on the account request (a label is not worth a wait).
+
+## 2026-10-05 · Worldbuilding: worlds belong to the writer, and the database holds the tree's rules
+
+A world belongs to the writer, not to one story, as V1 already had it: one
+world can hold a series, and a story points at its world from the overview
+(`stories.world_id`, which deleting a world clears). Inside a world,
+entries nest (a town in a region in a continent) and the rules of that
+nesting live in Postgres, as every other rule in BookLife does: V6 makes
+the parent key `(parent_id, world_id, account_id)`, so a parent is always
+in the same world, and a trigger refuses a move that would put an entry
+inside itself however far down, after locking the world's row so two moves
+at once cannot both pass. Deleting an entry lifts what was inside it to the
+top of the world; deleting a world takes its entries. The kinds were
+settled while the table was still empty everywhere: place (stored as
+`location`), landscape, culture, religion, history, faction, creature,
+object, language and map. V1's `scene` went, since the manuscript has had
+scenes since V4 and one word should mean one thing. A map is words for now;
+its picture comes with Art Grab through the `art_asset_id` V1 already has.
+**Rejected:** checking loops only in the service (two moves at once would
+each see a tree without the other and both pass); a `story_settings` table
+under each story, as the features README once planned (it would split one
+world across a series); moving an entry to another world (not offered; the
+key refuses it for anything with entries inside); links between entries
+beyond nesting, and a scene's "Where" pointing at a place (later steps, if
+wanted).
+
+## 2026-10-05 · The mist reaches left of the text; an eyebrow in it is darker
+
+The radial haze behind text on the photograph now extends further to the
+left and above than to the right, because text starts on the left and a
+pseudo-element hanging off the left edge can never cause a sideways scroll
+(the right side stays inside the page gutter, as before). An eyebrow inside
+the mist takes blue-700 instead of blue-600 and a denser halo of its own:
+it is the smallest text on the photo and sits at the corner a centred haze
+reaches least. Prompted by Rick's screenshot of the live home page in a
+wide window. **Rejected:** a solid backing behind the eyebrow (a shape, and
+the mist was chosen to be a haze, never a shape); a separate rule for the
+home page's hero only (every block over the photo starts the same way).
