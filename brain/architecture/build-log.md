@@ -2143,10 +2143,26 @@ flowchart LR
 | A 500 telling a stranger about the inside | `publicMessage()` | `notes/route.test.ts` with `NODE_ENV=production` stubbed |
 | A note's address used as a path trick | `encodeURIComponent` for the id, filters only in the query string | `notes.test.ts` (`../stories` stays one escaped segment; `&storyId=` inside `q` stays inside it) |
 
-### 17d · Live (waiting)
+### 17d · Live: the API yes, the website not yet
 
-Not yet: V8 is on the local database only. Neon first, on Rick's explicit
-words, then `main`.
+Rick wrote "apply migration V8 to Neon, then merge dev into main", and both
+ran without the safety check stopping them. Neon was read first (version
+7, no `notes`), Flyway took it to 8 in 0.6 s, and the table, its six
+indexes, three constraints and trigger were read back, with an English
+search tried in Neon itself. `dev` was then merged to `main` (`745148b`),
+and Render answered `/api/notes` at `schemaVersion` 8 about a minute
+later.
+
+The website did not follow. Twenty minutes and more after the push,
+Vercel still served the script from before step 17 (`index-D5J1KVum.js`,
+Rhyme Helper in the menu, the placeholder at `/notebook`), with no new
+production deployment (the page's cache age kept rising). `main` built
+from a clean copy with `npm ci` and `npm run build` as Vercel builds it
+succeeds and gives the same script as the local build; the commit's author
+is the one whose merge deployed an hour earlier; Vercel's status page
+showed no incident. Only the Vercel dashboard can say what happened to the
+deployment; Rick has been asked to look. The old website works with the
+new API (nothing it calls changed), so nothing is broken meanwhile.
 
 **Verified**
 
@@ -2171,9 +2187,20 @@ words, then `main`.
   chips; the header on a phone with Jot and Menu side by side and no
   sideways scroll. Both test notes deleted afterwards (none left).
 
+- Live, through the site's own address: health at `schemaVersion` 8; a
+  test note made (tags cleaned), found by a word in another form
+  ("dragon" for "Dragons") and by its tag, counted among the tags,
+  changed, an empty note and an unknown story refused, a cross-site
+  delete refused (403), then deleted: 0 notes before, 0 after. A search
+  for `'; DROP TABLE notes; --` was answered 403 with an HTML page
+  carrying a `Cf-Ray` header, apparently by the Cloudflare layer in front
+  of Render, before it reached the API; a writer searching for text like
+  that would see "out of reach".
+
 **Not verified**
 
-- Anything live; CI.
+- The new website live: Vercel had not deployed `745148b` (above).
+- CI.
 - Jot from inside a story in a real browser (the unit tests cover it on a
   story page; the journeys use the About page).
 - A notebook with thousands of notes: the list stops at 200 and the search

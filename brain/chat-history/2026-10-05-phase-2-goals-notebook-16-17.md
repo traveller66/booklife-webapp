@@ -32,8 +32,10 @@ the Notebook plan was presented and Rick said "go".
 - **17c** (`9ebb014`): `/notebook` (capture, search in the address, tag
   chips, cards), `/notebook/:id`, Jot in the header of every page, Notes
   on This Story on the overview; Vitest's per-test timeout raised to 15 s.
-- **17d, part:** these notes. V8 on Neon and the merge to `main` are **not
-  done**: see Open.
+- **17d:** these notes; then, on Rick's "apply migration V8 to Neon, then
+  merge dev into main", V8 on Neon and `main` merged (`745148b`). The API
+  went live; **the website did not**: Vercel had not deployed the merge
+  twenty minutes later (see Open).
 
 ## Decided
 
@@ -68,10 +70,18 @@ saving, for a second thought.
   one run. In the browser pane locally: the form, Jot, "dragons" finding
   "dragon", the tag chips, the phone header; both test notes deleted.
 
+- **Notebook live:** Neon at version 7 and no `notes` before; after
+  Flyway, version 8 with the table, six indexes, three constraints and the
+  trigger. Through the site's address: a test note made, found in English
+  and by tag, changed, refusals, a cross-site delete refused, deleted; 0
+  notes before and after. A hostile search was stopped before the API by
+  what looks like Cloudflare in front of Render (a 403 HTML page).
+
 ## Not verified
 
 - CI on any of today's pushes.
-- Nothing of step 17 is live: Neon is at V7, `main` at `193433d`.
+- The new website live: Vercel still served the old script (Rhyme Helper
+  in the menu, the placeholder at `/notebook`).
 - Typing in the editor and seeing Today change, in a browser (driven
   through the API instead); a real midnight; Jot from inside a story in a
   real browser (unit-tested on a story page).
@@ -79,12 +89,12 @@ saving, for a second thought.
 
 ## Open / next
 
-1. **V8 to Neon, then `main`.** Claude Code's safety check needs the Neon
-   action in Rick's own words, as it did for V7 ("apply migration V8 to
-   Neon, then merge dev into main"). Then a live round trip that makes and
-   deletes its own note, and step 17 ticked for the Notebook. Until V8 is
-   on Neon, merging `dev` into `main` would only break the Notebook's
-   pages (nothing else reads `notes`), but the order stays: Neon first.
-2. The same merge carries Rhyme Helper's removal to the live site.
+1. **Why Vercel did not deploy `745148b`.** Look at Vercel → the project
+   → Deployments: a failed, blocked or queued deployment, or none. Redeploy
+   if it failed for a passing reason. Then look at the live `/notebook`,
+   Jot, and the menu without Rhyme Helper, and tick the Notebook in
+   `../docs/end-to-end-process.md`.
+2. For the next migration, the same words worked: "apply migration V9 to
+   Neon, then merge dev into main".
 3. Next after the Notebook: Art Grab (needs file storage; check the free
    tier first) or the parked sign-in.
