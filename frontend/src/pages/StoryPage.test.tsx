@@ -156,7 +156,7 @@ describe('StoryPage', () => {
 
   it('shows the story’s cast below the story, once the story has loaded', async () => {
     const { story } = await open();
-    expect(await screen.findByRole('heading', { level: 2, name: 'The cast' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'The Cast' })).toBeInTheDocument();
     expect(await screen.findByText('No one yet.', { exact: false })).toBeInTheDocument();
     expect(api.calls.map((c) => c.url).sort()).toEqual(
       [

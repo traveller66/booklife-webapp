@@ -90,13 +90,13 @@ describe('WriteView', () => {
       target: { value: 'She waited, and the mist came.' },
     });
     expect(screen.getByText('6 words', { exact: false })).toBeInTheDocument();
-    expect(prose('The lane').getByRole('status')).toHaveTextContent(copy.unsaved);
+    expect(prose('The Lane').getByRole('status')).toHaveTextContent(copy.unsaved);
     expect(screen.getByRole('button', { name: copy.saveNow })).toBeEnabled();
     expect(api.calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS + 50);
     });
-    await waitFor(() => expect(prose('The lane').getByRole('status')).toHaveTextContent(copy.saved));
+    await waitFor(() => expect(prose('The Lane').getByRole('status')).toHaveTextContent(copy.saved));
     expect(api.calls.at(-1)).toEqual({
       method: 'PATCH',
       url: `/api/scenes/${a.id}`,
@@ -120,7 +120,7 @@ describe('WriteView', () => {
         body: { title: 'The lane, at dusk' },
       }),
     );
-    await waitFor(() => expect(prose('The lane, at dusk').getByRole('status')).toHaveTextContent(copy.saved));
+    await waitFor(() => expect(prose('The Lane, at Dusk').getByRole('status')).toHaveTextContent(copy.saved));
     fireEvent.change(screen.getByLabelText(copy.bodyLabel), { target: { value: 'More.' } });
     fireEvent.click(screen.getByRole('button', { name: copy.saveNow }));
     await waitFor(() => expect(api.calls.at(-1)?.body).toEqual({ body: 'More.' }));
@@ -134,7 +134,7 @@ describe('WriteView', () => {
     fireEvent.click(screen.getByRole('button', { name: copy.saveNow }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Too long.');
     expect(screen.getByLabelText(copy.bodyLabel)).toHaveValue('Kept.');
-    expect(prose('The lane').getByRole('status')).toHaveTextContent(copy.unsaved);
+    expect(prose('The Lane').getByRole('status')).toHaveTextContent(copy.unsaved);
   });
 
   it('sends pending words when the page is left before the timer fires', async () => {

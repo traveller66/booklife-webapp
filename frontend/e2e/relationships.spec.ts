@@ -141,11 +141,11 @@ test.describe('the relationship map', () => {
 
     // The story page: a cast of three, no ties yet.
     await page.goto(`/stories/${STORY.id}`);
-    const map = page.getByRole('region', { name: 'The relationship map' });
+    const map = page.getByRole('region', { name: 'The Relationship Map' });
     await expect(map.getByText('No ties yet', { exact: false })).toBeVisible();
 
     // Wren's profile: tie Wren to Ash as rivals.
-    await page.getByRole('region', { name: 'The cast' }).getByRole('link', { name: /wren/i }).click();
+    await page.getByRole('region', { name: 'The Cast' }).getByRole('link', { name: /wren/i }).click();
     const ties = page.getByRole('region', { name: 'Relationships' });
     await expect(ties.getByText('No ties yet')).toBeVisible();
     await ties.getByLabel('With').selectOption({ label: 'Ash' });
@@ -209,7 +209,7 @@ test.describe('the relationship map', () => {
       [`/stories/${STORY.id}/characters/${WREN.id}`, () => page.getByRole('form', { name: 'Tie with Moss' })],
       [
         `/stories/${STORY.id}`,
-        () => page.getByRole('region', { name: 'The relationship map' }).locator('svg line'),
+        () => page.getByRole('region', { name: 'The Relationship Map' }).locator('svg line'),
       ],
     ];
     for (const [path, loaded] of pages) {

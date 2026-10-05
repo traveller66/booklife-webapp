@@ -117,8 +117,8 @@ test.describe('my stories', () => {
     test.skip(!!process.env.E2E_BASE_URL, 'the live site has a backend behind it');
     const w = watch(page);
     await page.goto('/stories');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The shelf');
-    await expect(page.getByRole('heading', { level: 2, name: 'The workshop is out of reach' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Shelf');
+    await expect(page.getByRole('heading', { level: 2, name: 'The Workshop Is Out of Reach' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Add to the shelf' })).toBeDisabled();
     await expect(page.locator('body')).not.toContainText(/localhost|8457|json|fetch/i);
     await expectNoHorizontalScroll(page);
@@ -164,7 +164,7 @@ test.describe('my stories', () => {
     await page.getByRole('button', { name: 'Put this story away' }).click();
     await expect(page.getByRole('button', { name: 'Back on the shelf' })).toBeVisible();
     await expect(page.getByText('This story is put away', { exact: false })).toBeVisible();
-    await page.getByRole('link', { name: 'The shelf' }).first().click();
+    await page.getByRole('link', { name: 'The Shelf' }).first().click();
     await expect(page.getByText('The shelf is empty', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: 'Put away' }).click();
     const archive = page.getByRole('region', { name: 'Put away' });
@@ -175,7 +175,7 @@ test.describe('my stories', () => {
     await page.getByRole('button', { name: 'Back on the shelf' }).click();
     await expect(page.getByRole('button', { name: 'Put this story away' })).toBeVisible();
     await page.getByRole('button', { name: 'Delete this story' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Delete this story for good?' });
+    const dialog = page.getByRole('dialog', { name: 'Delete This Story for Good?' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Keep it' }).click();
     await expect(dialog).toBeHidden();
@@ -213,7 +213,8 @@ test.describe('my stories', () => {
     ]);
     await page.goto('/stories');
     const shelf = page.getByRole('region', { name: 'On the shelf' });
-    await expect(shelf.getByRole('link')).toContainText('<img src=x onerror=alert(1)>');
+    // Shown in title case, still as text.
+    await expect(shelf.getByRole('link')).toContainText('<Img Src=x Onerror=alert(1)>');
     expect(await shelf.locator('img').count()).toBe(0);
 
     await page.getByLabel('Title').fill('   ');

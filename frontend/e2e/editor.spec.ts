@@ -278,7 +278,7 @@ test.describe('the book editor', () => {
 
     // The manuscript: empty, then a chapter.
     await rail.getByRole('link', { name: 'Manuscript' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'The manuscript' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'The Manuscript' })).toBeVisible();
     await expect(page.getByText('No chapters yet. Add the first one below', { exact: false })).toBeVisible();
     await page.getByLabel('Title').fill('First Light');
     await page.getByRole('button', { name: 'Add the chapter' }).click();
@@ -294,7 +294,7 @@ test.describe('the book editor', () => {
     await page.getByLabel('Scene title').fill('The lane');
     await page.getByLabel('The scene').fill('The mist came up the lane, and Wren waited for it to lift.');
     await expect(page.getByText('13 words · 1 page')).toBeVisible();
-    const proseForm = page.getByRole('form', { name: 'The lane' });
+    const proseForm = page.getByRole('form', { name: 'The Lane' });
     await expect(proseForm.getByRole('status')).toHaveText(/Unsaved changes.|Saved./);
     await expect(proseForm.getByRole('status')).toHaveText('Saved.', { timeout: 5000 });
     expect(store.scenes()[0]).toMatchObject({ title: 'The lane', wordCount: 13 });
@@ -302,24 +302,24 @@ test.describe('the book editor', () => {
     await expect(rail).toContainText('1% of 1,000 target');
 
     // Back in the manuscript, the scene is there with its words; a second scene follows.
-    await page.getByRole('link', { name: 'The manuscript' }).click();
+    await page.getByRole('link', { name: 'The Manuscript' }).click();
     const first = page.getByRole('listitem', { name: 'First Light' });
     await expect(first.getByRole('link', { name: /the lane/i })).toContainText('13 words');
     await page.getByRole('button', { name: 'Add a scene' }).click();
     await expect(page.getByText('Chapter 1 · Scene 2')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Previous scene' })).toBeVisible();
-    await page.getByRole('link', { name: 'The manuscript' }).click();
+    await page.getByRole('link', { name: 'The Manuscript' }).click();
     await expect(first.getByRole('link')).toHaveCount(2);
     await first.getByRole('button', { name: 'Move up: Scene 2' }).click();
     await expect(first.getByRole('link').first()).toContainText('Scene 1');
-    await expect(first.getByRole('link').nth(1)).toContainText('The lane');
+    await expect(first.getByRole('link').nth(1)).toContainText('The Lane');
 
     // The outline: the scene's card, edited in place.
     await rail.getByRole('link', { name: 'Outline' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'The outline' })).toBeVisible();
-    const laneCard = page.getByRole('heading', { level: 4, name: 'The lane' }).locator('..').locator('..');
+    await expect(page.getByRole('heading', { level: 2, name: 'The Outline' })).toBeVisible();
+    const laneCard = page.getByRole('heading', { level: 4, name: 'The Lane' }).locator('..').locator('..');
     await expect(laneCard).toContainText('Not yet said');
-    await laneCard.getByRole('button', { name: 'Edit: The lane' }).click();
+    await laneCard.getByRole('button', { name: 'Edit: The Lane' }).click();
     await laneCard.getByLabel('What happens').fill('The mist rises and Wren waits.');
     await laneCard.getByLabel('Tension').selectOption('4');
     await laneCard.getByRole('button', { name: 'Save' }).click();
@@ -330,7 +330,7 @@ test.describe('the book editor', () => {
     // Deleting the chapter asks first, and takes its scenes with it.
     await rail.getByRole('link', { name: 'Manuscript' }).click();
     await page.getByRole('button', { name: 'Delete this chapter: First Light' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Delete this chapter for good?' });
+    const dialog = page.getByRole('dialog', { name: 'Delete This Chapter for Good?' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Keep it' }).click();
     await expect(dialog).toBeHidden();
@@ -350,6 +350,7 @@ test.describe('the book editor', () => {
     page,
     baseURL,
   }) => {
+    test.slow(); // fifteen cards, hovers and saves, on a phone too
     const w = watch(page);
     const chapter: Chapter = {
       id: '00000000-0000-4000-8000-000000000010',
@@ -379,7 +380,7 @@ test.describe('the book editor', () => {
     }));
     const store = await fakeApi(page, [chapter], scenes);
     await page.goto(`/stories/${STORY.id}/beats`);
-    await expect(page.getByRole('heading', { level: 2, name: 'The beat sheet' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'The Beat Sheet' })).toBeVisible();
     await expect(page.getByText('0 of 15 beats written about')).toBeVisible();
     const rail = page.getByRole('navigation', { name: 'Parts of the book' });
     await expect(rail.getByRole('link', { name: 'Beat sheet' })).toHaveAttribute('aria-current', 'page');
@@ -405,7 +406,7 @@ test.describe('the book editor', () => {
     await catalyst.getByLabel('In this story').fill('The cyclone lifts the house.');
     await catalyst
       .getByLabel('The scene it happens in')
-      .selectOption({ label: 'Chapter 1 · Scene 1 · The lane' });
+      .selectOption({ label: 'Chapter 1 · Scene 1 · The Lane' });
     await catalyst.getByRole('button', { name: 'Save' }).click();
     await expect(catalyst.getByRole('status')).toHaveText('Saved.');
     // Scene 1's middle is at 50 of 1,000 words: 5%, early for a 10–12% beat.
@@ -414,7 +415,7 @@ test.describe('the book editor', () => {
     expect(store.beats()).toMatchObject([{ beat: 'catalyst', note: 'The cyclone lifts the house.' }]);
 
     // Scene 2's middle is at 100 + 200 = 300 of 1,000: 30%, on time for fun and games (30–50%).
-    const fun = page.getByRole('heading', { level: 4, name: 'Fun and games' }).locator('..').locator('..');
+    const fun = page.getByRole('heading', { level: 4, name: 'Fun and Games' }).locator('..').locator('..');
     await fun.getByLabel('The scene it happens in').selectOption({ label: 'Chapter 1 · Scene 2' });
     await fun.getByRole('button', { name: 'Save' }).click();
     await expect(fun.getByText('On time', { exact: false })).toBeVisible();
@@ -470,7 +471,7 @@ test.describe('the book editor', () => {
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
       await expect(page.getByRole('navigation', { name: 'Parts of the book' })).toContainText('1 chapter');
       if (path.endsWith('/outline')) {
-        await page.getByRole('button', { name: 'Edit: The lane' }).click();
+        await page.getByRole('button', { name: 'Edit: The Lane' }).click();
         await expect(page.getByLabel('What happens')).toBeVisible();
       }
       if (path.includes('/write/')) {

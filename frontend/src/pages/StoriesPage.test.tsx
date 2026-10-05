@@ -83,23 +83,23 @@ describe('StoriesPage', () => {
       makeStory({ title: 'Put away one', archivedAt: '2026-10-01T00:00:00.000Z' }),
     ]);
     renderAt('/stories');
-    await screen.findByText('On the shelf', { selector: 'a span' });
-    expect(screen.queryByText('Put away one')).not.toBeInTheDocument();
+    await screen.findByText('On the Shelf', { selector: 'a span' });
+    expect(screen.queryByText('Put Away One')).not.toBeInTheDocument();
     const show = screen.getByRole('group', { name: 'Show' });
     expect(within(show).getByRole('button', { name: copy.views.shelf })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     fireEvent.click(within(show).getByRole('button', { name: copy.views.archived }));
-    expect(await screen.findByText('Put away one')).toBeInTheDocument();
-    expect(screen.queryByText('On the shelf', { selector: 'a span' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Put Away One')).toBeInTheDocument();
+    expect(screen.queryByText('On the Shelf', { selector: 'a span' })).not.toBeInTheDocument();
     expect(within(show).getByRole('button', { name: copy.views.archived })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
     expect(api.calls.at(-1)?.url).toBe('/api/stories?archived=true');
     fireEvent.click(within(show).getByRole('button', { name: copy.views.shelf }));
-    await screen.findByText('On the shelf', { selector: 'a span' });
+    await screen.findByText('On the Shelf', { selector: 'a span' });
   });
 
   it('says nothing has been put away when the archive is empty', async () => {
@@ -120,7 +120,7 @@ describe('StoriesPage', () => {
     expect(screen.getByRole('button', { name: copy.newStory.submit })).toBeDisabled();
     api.fail('ok');
     fireEvent.click(screen.getByRole('button', { name: copy.unreachable.retry }));
-    expect(await screen.findByText('Back again')).toBeInTheDocument();
+    expect(await screen.findByText('Back Again')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: copy.newStory.submit })).toBeEnabled();
   });
 
@@ -143,7 +143,7 @@ describe('StoriesPage', () => {
   it('renders a hostile title as text', async () => {
     api = fakeApi([makeStory({ title: '<script>alert(1)</script>' })]);
     renderAt('/stories');
-    expect(await screen.findByText('<script>alert(1)</script>')).toBeInTheDocument();
+    expect(await screen.findByText('<Script>alert(1)</script>')).toBeInTheDocument();
     expect(document.querySelector('script')).toBeNull();
   });
 });

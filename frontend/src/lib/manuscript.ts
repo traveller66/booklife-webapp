@@ -1,4 +1,5 @@
 import { api } from './api';
+import { titleCase } from './text';
 
 /**
  * The manuscript API, as functions: chapters, scenes, and the one read that
@@ -163,14 +164,14 @@ export function manuscriptScenes(chapters: ManuscriptChapter[]): number {
   return chapters.reduce((sum, chapter) => sum + chapter.scenes.length, 0);
 }
 
-/** "Chapter 3" for an untitled chapter, its title otherwise. `index` counts from 0. */
+/** "Chapter 3" for an untitled chapter, its title in title case otherwise (the stored text stays as typed). `index` counts from 0. */
 export function chapterLabel(chapter: Pick<Chapter, 'title'>, index: number): string {
-  return chapter.title.trim() === '' ? `Chapter ${index + 1}` : chapter.title;
+  return chapter.title.trim() === '' ? `Chapter ${index + 1}` : titleCase(chapter.title);
 }
 
-/** "Scene 2" for an untitled scene, its title otherwise. `index` counts from 0. */
+/** "Scene 2" for an untitled scene, its title in title case otherwise (the stored text stays as typed). `index` counts from 0. */
 export function sceneLabel(scene: Pick<SceneSummary, 'title'>, index: number): string {
-  return scene.title.trim() === '' ? `Scene ${index + 1}` : scene.title;
+  return scene.title.trim() === '' ? `Scene ${index + 1}` : titleCase(scene.title);
 }
 
 /**

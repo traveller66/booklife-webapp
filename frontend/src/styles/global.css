@@ -117,7 +117,9 @@ ol {
 }
 
 /* A pocket of mist behind a block of text that sits straight on the forest,
-   so the words stay readable where a trunk passes behind them. */
+   so the words stay readable where a trunk passes behind them. Brightened
+   on 2026-10-04 at Rick's request: the headings and names over the photo
+   wanted more contrast. */
 .mist {
   position: relative;
   /* A light halo on the letters themselves, so text stays readable over
@@ -146,9 +148,9 @@ ol {
   border-radius: 50%;
   background: radial-gradient(
     ellipse at 45% 50%,
-    rgba(248, 250, 252, 0.56) 0%,
-    rgba(248, 250, 252, 0.38) 40%,
-    rgba(248, 250, 252, 0.12) 68%,
+    rgba(248, 250, 252, 0.88) 0%,
+    rgba(248, 250, 252, 0.74) 40%,
+    rgba(248, 250, 252, 0.3) 72%,
     rgba(248, 250, 252, 0) 90%
   );
   filter: blur(34px);

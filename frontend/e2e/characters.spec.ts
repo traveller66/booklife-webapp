@@ -154,14 +154,14 @@ test.describe('characters', () => {
 
     // The Characters tool lists the stories as doors.
     await page.goto('/characters');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Whose story?');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Whose Story?');
     const door = page.getByRole('link', { name: /the mossy glade/i });
     await expect(door).toBeVisible();
     await door.click();
     await expect(page).toHaveURL(new RegExp(`/stories/${STORY.id}$`));
 
     // The cast section, empty, then with Wren in it.
-    const cast = page.getByRole('region', { name: 'The cast' });
+    const cast = page.getByRole('region', { name: 'The Cast' });
     await expect(cast.getByText('No one yet', { exact: false })).toBeVisible();
     await cast.getByLabel('Name').fill('  Wren  ');
     await cast.getByLabel('Role').selectOption('protagonist');
@@ -192,7 +192,7 @@ test.describe('characters', () => {
     // Delete, after being asked.
     await cast.getByRole('link', { name: /wren of the glade/i }).click();
     await page.getByRole('button', { name: 'Delete this character' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Delete this character for good?' });
+    const dialog = page.getByRole('dialog', { name: 'Delete This Character for Good?' });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Keep them' }).click();
     await expect(dialog).toBeHidden();
@@ -228,7 +228,7 @@ test.describe('characters', () => {
       ],
     );
     await page.goto(`/stories/${STORY.id}`);
-    const cast = page.getByRole('region', { name: 'The cast' });
+    const cast = page.getByRole('region', { name: 'The Cast' });
     await expect(cast.getByRole('link')).toContainText('<img src=x onerror=alert(1)>');
     expect(await cast.locator('img').count()).toBe(0);
 
@@ -265,7 +265,7 @@ test.describe('characters', () => {
       ['/characters', () => page.getByRole('link', { name: /the mossy glade/i })],
       [
         `/stories/${STORY.id}`,
-        () => page.getByRole('region', { name: 'The cast' }).getByRole('link', { name: /wren/i }),
+        () => page.getByRole('region', { name: 'The Cast' }).getByRole('link', { name: /wren/i }),
       ],
       [
         `/stories/${STORY.id}/characters/00000000-0000-4000-8000-000000000050`,

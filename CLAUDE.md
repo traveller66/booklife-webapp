@@ -57,6 +57,12 @@ Check [brain/references/](brain/references/) before asserting an external fact
   the step adds a connection or a flow. Fix any diagram the step made untrue.
 - **Say what you verified.** Typechecking is not testing; note anything written
   but never run, and add it to the session summary.
+- **Titles and headings are in title case**, with only the small words (a,
+  the, of, and…) lower-case: "The Beat Sheet", "Dark Night of the Soul".
+  Heading strings in `frontend/src/content/` are written that way and
+  `content/headings.test.ts` holds them to it; a title the writer typed
+  (story, chapter, scene) is shown through `lib/text.ts`'s `titleCase()`
+  and stored as typed. Rick's rule, 2026-10-04.
 - **Leave `brain/architecture/claude-design.md` exactly as it is.**
 
 ## Commands

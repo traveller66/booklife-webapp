@@ -47,7 +47,7 @@ describe('OutlineView', () => {
     expect(screen.getByRole('heading', { level: 3, name: /Chapter 2/ })).toBeInTheDocument();
     expect(screen.getByText('Wren waits.')).toBeInTheDocument();
     const cards = screen.getAllByRole('heading', { level: 4 });
-    expect(cards.map((h) => h.textContent)).toEqual(['The lane', 'Scene 2']);
+    expect(cards.map((h) => h.textContent)).toEqual(['The Lane', 'Scene 2']);
     const first = cards[0]!.closest('li')!;
     expect(within(first).getByText('The mist comes up.')).toBeInTheDocument();
     expect(within(first).getByText('Set the mood.')).toBeInTheDocument();
