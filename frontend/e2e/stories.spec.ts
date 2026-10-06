@@ -266,6 +266,7 @@ test.describe('my stories', () => {
   test('the shelf and a story page have no accessibility violations, colour contrast included', async ({
     page,
   }) => {
+    test.slow(); // two pages through axe, on a phone too
     await fakeApi(page, [
       {
         id: '00000000-0000-4000-8000-000000000001',

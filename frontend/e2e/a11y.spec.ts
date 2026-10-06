@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
  */
 for (const path of ['/', '/about', '/stories', '/worlds', '/goals', '/notebook', '/art', '/no-such-page']) {
   test(`${path} has no accessibility violations, colour contrast included`, async ({ page }) => {
+    test.slow(); // axe on a whole page, on a phone too, while the rest of the suite runs alongside
     await page.goto(path);
     await page.locator('picture img').evaluate((el: HTMLImageElement) => el.decode().catch(() => undefined));
     const results = await new AxeBuilder({ page })

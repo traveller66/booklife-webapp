@@ -673,3 +673,18 @@ could not go after the pixies); `element.style` or inline styles for the
 motion (against the CSP's spirit, and the site has none); a canvas (another
 drawing system beside the forest's SVG); remembering whether she was called
 (Rick: off on every load).
+
+## 2026-10-06 · The throwaway-database browser check retired: real use covered it
+
+Step 23 left one check open: the website signing up, inviting and joining
+in a real browser against the real backend, on a throwaway database. It was
+set up twice and cut short twice. Since then sign-in has run for real on
+the live site: Natahlia set up the workshop, Sabrina and Rick joined by her
+invite links and signed in, in their own browsers. That is the journey the
+check was for, against the hosted backend rather than a local one, so the
+check is retired, not run (Rick, 2026-10-06). What real use does not show
+stays open as its own list: the cookie's attributes through Vercel's
+rewrite, a 10 MB upload, a picture's headers, the preview under the live
+CSP, each needing someone signed in. **Rejected:** running it anyway (a
+second database, backend and site set up to re-prove what three people
+already did).

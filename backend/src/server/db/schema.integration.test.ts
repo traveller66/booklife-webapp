@@ -136,9 +136,18 @@ describe.skipIf(!url)('the schema', () => {
     }
   });
 
-  it('seeded the one local account', async () => {
-    const { rows } = await db.query('SELECT display_name FROM accounts WHERE id = $1', [LOCAL_ACCOUNT]);
-    expect(rows).toEqual([{ display_name: 'Local writer' }]);
+  it('seeded the one local account, named "Local writer" until someone claims it', async () => {
+    const { rows } = await db.query<{ display_name: string; email: string | null }>(
+      'SELECT display_name, email FROM accounts WHERE id = $1',
+      [LOCAL_ACCOUNT],
+    );
+    // A developer's own database may have been claimed (step 23), which gives
+    // it the owner's name and email; a fresh one, like CI's, never has.
+    expect(rows).toEqual([
+      rows[0]?.email === null
+        ? { display_name: 'Local writer', email: null }
+        : { display_name: expect.any(String), email: expect.any(String) },
+    ]);
   });
 
   it('stamps updated_at on every change, even when the caller sets it to something stale', async () => {

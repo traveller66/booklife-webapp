@@ -176,7 +176,33 @@ test.describe('signing in', () => {
     expectClean(w, baseURL!, [SIGNED_OUT_401, /status of 400 .*\/api\/auth\/login/]);
   });
 
+  test('on a phone, Sign in and Menu each stay on one line, down to 320 pixels wide', async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(info.project.name !== 'phone', 'only a phone squeezes the header');
+    const w = watch(page);
+    await fakeWorkshop(page);
+    await page.goto('/');
+    const header = page.getByRole('banner');
+    await expect(header.getByRole('link', { name: 'Sign in' })).toBeVisible();
+    for (const width of [412, 375, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const control of [
+        header.getByRole('link', { name: 'Sign in' }),
+        header.getByRole('button', { name: 'Menu' }),
+      ]) {
+        const box = await control.boundingBox();
+        // One line fills the 44 px pill; "Sign in" on two lines made it 70.
+        expect(box!.height, `${await control.textContent()} at ${width} px`).toBeLessThan(50);
+      }
+      await expectNoHorizontalScroll(page);
+    }
+    expectClean(w, baseURL!);
+  });
+
   test('the first visit makes the workshop its owner’s', async ({ page, baseURL }) => {
+    test.slow(); // axe with real colour contrast, on a phone too
     const w = watch(page);
     const state = await fakeWorkshop(page, { ownerExists: false });
     await page.goto('/sign-in');
