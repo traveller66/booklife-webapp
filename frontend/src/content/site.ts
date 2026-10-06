@@ -794,6 +794,8 @@ export const auth = {
     password: 'Password',
     newPassword: 'Choose a password',
     passwordHint: 'At least 10 characters. A few words together are easy to remember and hard to guess.',
+    /** The eye button in a password box; it says whether it is on through aria-pressed. */
+    showPassword: 'Show password',
   },
   header: {
     signIn: 'Sign in',

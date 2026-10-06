@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAccount } from '../components/account-context';
 import { Icon } from '../components/Icon';
+import { PasswordInput } from '../components/PasswordInput';
 import { auth as copy } from '../content/site';
 import {
   nextPath,
@@ -88,10 +89,8 @@ function SignInForm({ next }: { next: string }) {
         </div>
         <div className="field">
           <label htmlFor="sign-in-password">{copy.fields.password}</label>
-          <input
+          <PasswordInput
             id="sign-in-password"
-            className="input"
-            type="password"
             value={password}
             maxLength={PASSWORD_MAX}
             autoComplete="current-password"
@@ -240,10 +239,8 @@ export function NewPasswordField({
   return (
     <div className="field">
       <label htmlFor={`${idPrefix}-password`}>{copy.fields.newPassword}</label>
-      <input
+      <PasswordInput
         id={`${idPrefix}-password`}
-        className="input"
-        type="password"
         value={value}
         maxLength={PASSWORD_MAX}
         autoComplete="new-password"

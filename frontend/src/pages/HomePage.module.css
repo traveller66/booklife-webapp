@@ -5,6 +5,18 @@
   padding-block: clamp(1rem, 0.5rem + 3vw, 3rem) clamp(2rem, 1rem + 4vw, 4rem);
 }
 
+:global(.mist).hero::before {
+  inset: -1rem 6rem 2rem -14rem;
+  border-radius: 48% 52% 48% 52% / 50% 50% 50% 40%;
+  opacity: 0.6;
+}
+
+@media (max-width: 759px) {
+  :global(.mist).hero::before {
+    inset: -1rem -1rem 0 -4rem;
+  }
+}
+
 .headline {
   font-size: var(--step-4);
   font-weight: 600;
@@ -16,6 +28,14 @@
   font-size: var(--step-1);
   color: var(--ink);
   max-width: 38rem;
+}
+
+/* -7rem moves the paragraph left of the headline; on a narrower screen it
+   moves only as far as the room left of the block (never past the gutter). */
+@media (min-width: 760px) {
+  .lede {
+    translate: max(-7rem, (44rem - 100vw) / 2 + var(--gutter)) 0;
+  }
 }
 
 .actions {
@@ -43,6 +63,11 @@
 .sectionHead p {
   color: var(--ink);
   font-size: var(--step-0);
+}
+
+/* The haze behind "The Workshop": lighter, like the hero's (1 is full). */
+:global(#tools) .sectionHead::before {
+  opacity: 0.6;
 }
 
 .grid {

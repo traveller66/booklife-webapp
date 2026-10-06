@@ -188,13 +188,13 @@ export function ForestBackdrop() {
             <feGaussianBlur stdDeviation="22" />
           </filter>
           <linearGradient id="bl-mistfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
-            <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.4" />
-            <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.2" />
+            <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.3" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0.1" />
           </linearGradient>
           <radialGradient id="bl-fogbank" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0.85" />
-            <stop offset="0.55" stopColor="#ffffff" stopOpacity="0.5" />
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.6" />
+            <stop offset="0.55" stopColor="#ffffff" stopOpacity="0.55" />
             <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="bl-mistlow" x1="0" y1="0" x2="0" y2="1">

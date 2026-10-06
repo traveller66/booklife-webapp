@@ -639,3 +639,18 @@ only then forgets the account. **Rejected:** a spinner over every page
 until the session is known (every page and every page test would wait on
 it); the code in the query string (it would reach Vercel's and Render's
 logs); a "remember me" box (thirty days is the one answer).
+
+## 2026-10-05 · Show password: one eye, one name, hidden again on submit
+
+Rick asked for a way to see a password while typing it. One component,
+`PasswordInput`, serves every password box. Its eye button keeps one name,
+"Show password", and says whether it is on with `aria-pressed`, so a
+screen reader hears one control with a state. Submitting the form turns it
+off first, so the browser still sees a password field and offers to save
+it. Spell-check and autocorrect are off on the box, since a shown password
+is ordinary text to a browser's spelling service. Edge's own reveal eye is
+hidden so there is one eye, not two. **Rejected:** a name that flips
+between "Show password" and "Hide password" (a state change announced as a
+new control); a "Show" text button (the eye is the familiar mark, and the
+name carries the words); leaving the password shown after submitting
+(password managers look for a password field).
