@@ -654,3 +654,22 @@ between "Show password" and "Hide password" (a state change announced as a
 new control); a "Show" text button (the eye is the familiar mark, and the
 name carries the words); leaving the password shown after submitting
 (password managers look for a password field).
+
+## 2026-10-06 · Tesni: a cat on the home page's cards, moved by attributes, re-aimed every move
+
+Rick asked for a Siamese cat that chases the pixies and shaped her live.
+She lives on the home page only, standing on the top edge of the Workshop
+cards and in front of the page there (behind it, in the forest backdrop, the
+cards hid her), with clicks passing through. She is away on every load and
+only someone signed in can call her, by a "Call Tesni" / "Spray Tesni"
+button beside Jot (in the menu sheet on a phone). The chase is pure logic in
+`lib/cat.ts` (short moves, the target looked up again before each, the
+pounce aimed where the pixie will be), so it is tested without a browser;
+the component only reads positions and writes SVG attributes, never a style,
+which keeps the Content-Security-Policy's `style-src 'self'`. She catches a
+pixie by moving the forest's `data-hold` group around it and its clearing,
+and always puts it back. **Rejected:** a CSS-only cat on a fixed path (it
+could not go after the pixies); `element.style` or inline styles for the
+motion (against the CSP's spirit, and the site has none); a canvas (another
+drawing system beside the forest's SVG); remembering whether she was called
+(Rick: off on every load).

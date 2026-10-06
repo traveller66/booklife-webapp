@@ -2588,3 +2588,79 @@ workers, 88 passed, 2 skipped by design, axe with real colour contrast on
 every page, desktop and phone.
 
 **Not verified:** a real phone in daylight with the lighter hazes.
+
+## Step 25 · Tesni, the cat on the Workshop cards
+
+Rick asked for "a little siamese cat at the bottom that chaces and jumps at
+random pixies", then shaped her live over the evening, a message at a time:
+on the home page, About and Family only; twice as high a jump, at pixies
+and light orbs only, not at random; on top of the Workshop cards and on the
+home page only; quicker, re-aiming before the jump; catching a pixie,
+pulling it down and letting go; pixies only, once one is low enough; a
+"Tesni" button beside Jot, off on every load; "Call Tesni" and (after
+"Closet") "Spray Tesni", no picture; signed in only; running on and off
+rather than appearing; a better drawing; a longer, straighter, less
+tapered, then squiggly tail ("perfect"). The first build put her behind
+the page in the forest backdrop; she was hidden by the cards there, which
+is what led to the cards.
+
+### What she does
+
+```mermaid
+stateDiagram-v2
+  [*] --> Away
+  Away --> Enter: Call Tesni
+  Enter --> Watch: on the cards
+  Watch --> Watch: no pixie low enough (look again in 0.5 s)
+  Watch --> Run: a pixie in reach
+  Run --> Run: it drifted (at most 3 runs)
+  Run --> Crouch: in place
+  Run --> Rest: it got away
+  Crouch --> Leap: aim where it will be at the top
+  Leap --> Pin: caught at the top of the jump
+  Pin --> Rest: let go, it floats home
+  Rest --> Watch
+  Watch --> Exit: Spray Tesni
+  Rest --> Exit: Spray Tesni
+  Exit --> Away: off the left edge
+```
+
+She looks again where her pixie is after every move (the pixies wander
+on CSS paths in the fixed backdrop; she is in the page, so both are read
+with `getBoundingClientRect` and compared in her layer's pixels). Before the
+pounce she measures how fast it drifted during the crouch and leads it. A
+spray mid-move lets the move finish (a pinned pixie is let go first).
+
+| Path | What |
+| --- | --- |
+| `frontend/src/lib/cat.ts` | the pure logic: `CAT` (her numbers: a 0.55 px/ms dash, a 350 ms crouch, pounces 40 to 340 px, paws 32 ahead and 26 up at the top, a 1.3 s pin, a 1.8 s float home), `spotsIn` (the pixies only), `inReach`, `pickTarget` (never the one just caught while there is another), `driftOf`, `planEnter`/`planExit`/`planWatch`/`planRest`/`planApproach`/`planCrouch`/`planLeap` (leads the pixie, catches it)/`planPin`/`planLanding`, `nextMove`, `frameAt` (an eased run, a parabola for the leap), `pawsAt`, `holding`, `releaseLeft`, `catTransform` |
+| `frontend/src/components/ForestCat.tsx`, `.module.css` | Tesni: one `requestAnimationFrame` loop (frames capped at 50 ms, so a background tab resumes rather than jumps), only running while she is out; moved by SVG `transform`, `data-pose` and `visibility` attributes, never a style (the CSP has no `'unsafe-inline'` for styles); a caught pixie and its clearing in the mist moved by the `transform` of the forest's `[data-hold]` groups, put back if she leaves the page mid-catch; four poses (sit, run with two leg frames, crouch, leap) drawn in an 80 by 60 box with a coat gradient, a radial seal-point mask, gradient legs, almond blue eyes with a glint, whiskers and a squiggly round-tipped tail; reduced motion: she just sits there while called |
+| `frontend/src/components/tesni-context.ts`, `TesniButton.tsx`, `.module.css` | whether she is out, and the switch: "Call Tesni" or "Spray Tesni", filled blue while she is out, no pressed state (the words say what a press does) |
+| `frontend/src/components/AppShell.tsx`, `.module.css` | the state (away on every load; `out` is `signedIn && called`, so signing out sends her off); her switch for someone signed in on the home page: in the header beside Jot from 860 px, else first in the menu sheet, which closes on the press |
+| `frontend/src/components/ForestBackdrop.tsx` | each pixie and its clearing in a `data-hold` group |
+| `frontend/src/pages/HomePage.tsx`, `.module.css` | her layer just above the cards (`.cards`, positioned, 2rem of room above so a sitting cat fits under the words) |
+| `frontend/src/content/site.ts` | `tesni.call`, `tesni.spray` |
+| tests | `lib/cat.test.ts` (46), `ForestCat.test.tsx` (14: away until called, in from past the edge, the whole catch with the pixie pulled down and let go, sprayed while sitting and mid-chase, called back while leaving, resize, unmount puts the pixie back, a long pause, reduced motion, no animation frames, a pixie that cannot be measured), `TesniButton.test.tsx` (5, axe), `AppShell.test.tsx` (home only, signed in only, header and sheet), `HomePage.test.tsx` (the layer above the cards, away), `e2e/cat.spec.ts` (8: called, feet on the cards, sprayed off with every pixie home, the switch beside Jot or in the sheet, signed in and home only, reduced motion) |
+
+**Verified**
+
+- Watched in a headless Chromium against the dev server with a stand-in
+  session (nothing touched a database): she ran in from x -192, caught the
+  blue and gold pixies (paws within 10 to 25 px of them at the top of
+  each pounce before catching was added; the pixie pulled to her paws
+  after), pinned and let them go, and ran off in 1.8 s with every pixie
+  home; no sideways scroll at 1360 or 375 wide. Rick watched the
+  changes live in his own browser and steered them.
+- Frontend `npm run check`: 817 tests (78 files), statements 97.9 %,
+  branches 92.9 %, functions 97.7 %, lines 99.1 %. Tesni's 8 journeys passed
+  twice in a row on their own.
+- The whole `npm run e2e` was still running when Rick asked for the push
+  (29 passed and none failed by then); its result is in the session summary.
+
+**Not verified**
+
+- Firefox and Safari (SVG `transform-box` for the tail flick, gradient
+  strokes on the legs).
+- A real phone: whether a pixie ever drifts low enough over the cards
+  there (the forest is cropped on a phone).
+- The live site: not until `dev` is merged into `main`.
