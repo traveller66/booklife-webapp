@@ -36,7 +36,12 @@ describe('ManuscriptView', () => {
     await open(story.id);
     await screen.findByRole('heading', { level: 3, name: 'One' });
     const chapters = screen.getAllByRole('heading', { level: 3 });
-    expect(chapters.map((h) => h.textContent)).toEqual(['One', 'Chapter 2', copy.add.heading]);
+    expect(chapters.map((h) => h.textContent)).toEqual([
+      'One',
+      'Chapter 2',
+      copy.add.heading,
+      copy.download.heading,
+    ]);
     const first = screen.getByRole('listitem', { name: 'One' });
     expect(within(first).getByText('In which Wren waits.')).toBeInTheDocument();
     expect(within(first).getByText('4 words')).toBeInTheDocument();
@@ -57,6 +62,8 @@ describe('ManuscriptView', () => {
     api = fakeApi([story]);
     await open(story.id);
     expect(await screen.findByText(copy.empty)).toBeInTheDocument();
+    // Nothing to download yet; the offer comes with the first chapter.
+    expect(screen.queryByRole('heading', { name: copy.download.heading })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(copy.add.titleLabel), { target: { value: '  First Light ' } });
     fireEvent.click(screen.getByRole('button', { name: copy.add.submit }));
     expect(await screen.findByRole('heading', { level: 3, name: 'First Light' })).toBeInTheDocument();
@@ -67,6 +74,7 @@ describe('ManuscriptView', () => {
       body: { title: 'First Light' },
     });
     expect(screen.queryByText(copy.empty)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: copy.download.heading })).toBeInTheDocument();
     // The rail follows.
     expect(screen.getByText('1 chapter')).toBeInTheDocument();
   });
@@ -81,6 +89,7 @@ describe('ManuscriptView', () => {
         'Chapter 1',
         'One',
         copy.add.heading,
+        copy.download.heading,
       ]),
     );
     expect(api.calls).toContainEqual({
@@ -174,6 +183,7 @@ describe('ManuscriptView', () => {
       'One',
       'Chapter 2',
       copy.add.heading,
+      copy.download.heading,
     ]);
   });
 

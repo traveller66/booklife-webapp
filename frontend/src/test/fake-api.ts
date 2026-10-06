@@ -14,7 +14,7 @@ import type { StoryBeat } from '../lib/beats';
 import type { Character } from '../lib/characters';
 import type { Goals, WordsOnDay } from '../lib/goals';
 import { cleanTag, type Note } from '../lib/notes';
-import type { Chapter, ManuscriptChapter, Scene, SceneSummary } from '../lib/manuscript';
+import type { Chapter, ManuscriptChapter, ProseChapter, Scene, SceneSummary } from '../lib/manuscript';
 import type { Relationship } from '../lib/relationships';
 import type { Story } from '../lib/stories';
 import type { Entry, EntrySummary } from '../lib/world-entries';
@@ -564,6 +564,24 @@ export function fakeApi(
     if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
     if (method === 'GET') return json({ chapters: manuscriptOf(storyId) });
     return problem(405, 'Method not allowed.');
+  };
+
+  const handleProse = (method: string, storyId: string) => {
+    if (!state.stories.some((s) => s.id === storyId)) return problem(404, 'No such story.');
+    if (method !== 'GET') return problem(405, 'Method not allowed.');
+    const chapters: ProseChapter[] = state.chapters
+      .filter((c) => c.storyId === storyId)
+      .sort(byPosition)
+      .map(({ id, position, title }) => ({
+        id,
+        position,
+        title,
+        scenes: state.scenes
+          .filter((s) => s.chapterId === id)
+          .sort(byPosition)
+          .map((s) => ({ id: s.id, position: s.position, title: s.title, body: s.body })),
+      }));
+    return json({ chapters });
   };
 
   const handleChapters = (method: string, storyId: string, body: unknown) => {
@@ -1347,6 +1365,7 @@ export function fakeApi(
     if ((m = /^\/api\/stories\/([^/]+)\/characters$/.exec(path))) return handleCast(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/relationships$/.exec(path))) return handleTies(method, id(m), body);
     if ((m = /^\/api\/stories\/([^/]+)\/manuscript$/.exec(path))) return handleManuscript(method, id(m));
+    if ((m = /^\/api\/stories\/([^/]+)\/manuscript\/prose$/.exec(path))) return handleProse(method, id(m));
     if ((m = /^\/api\/stories\/([^/]+)\/beats$/.exec(path))) return handleSheet(method, id(m));
     if ((m = /^\/api\/stories\/([^/]+)\/beats\/([^/]+)$/.exec(path)))
       return handleBeat(method, id(m), decodeURIComponent(m[2]!), body);

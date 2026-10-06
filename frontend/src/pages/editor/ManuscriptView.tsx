@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { Icon } from '../../components/Icon';
+import { ManuscriptDownload } from '../../components/ManuscriptDownload';
 import { editor } from '../../content/site';
 import { describeError } from '../../lib/describe-error';
 import {
@@ -31,6 +32,7 @@ const copy = editor.manuscript;
  * chapter's title and summary are edited in place, a scene opens on the
  * writing page, and anything can be deleted after a confirmation. Every
  * change asks the shell to reload the tree, so the rail's counts follow.
+ * Once there is a chapter, the whole book can be downloaded as one file.
  */
 export function ManuscriptView() {
   const { story, manuscript, reload, setChapters } = useEditor();
@@ -147,6 +149,10 @@ export function ManuscriptView() {
         disabled={manuscript.state !== 'ready'}
         onAdded={() => change(reload)}
       />
+
+      {manuscript.state === 'ready' && manuscript.chapters.length > 0 ? (
+        <ManuscriptDownload story={story} />
+      ) : null}
     </section>
   );
 }
