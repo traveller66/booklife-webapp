@@ -5,22 +5,10 @@
   padding-block: clamp(1rem, 0.5rem + 3vw, 3rem) clamp(2rem, 1rem + 4vw, 4rem);
 }
 
-/* THE BIG HAZE BEHIND THE HEADLINE. The hero's own shape for the shared
-   .mist::before haze in styles/global.css (which keeps its colours and
-   blur): a little left, a little thinner, wider than tall, with an uneven
-   edge (Rick, 2026-10-05). Things to play with:
-     inset          how far it reaches past the text: top, right, bottom,
-                    left. Negative reaches out, positive pulls in. A more
-                    negative left and a bigger right moves it left.
-     border-radius  its outline. All 50% is a plain oval; uneven numbers
-                    (across / down, corner by corner) make a drifting bank.
-     opacity        how thick it is: 1 is as thick as the other hazes.
-   The phone block below keeps the right edge reaching to the page gutter,
-   where a phone's lines of text end. */
 :global(.mist).hero::before {
   inset: -1rem 6rem 2rem -14rem;
   border-radius: 48% 52% 48% 52% / 50% 50% 50% 40%;
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 @media (max-width: 759px) {
@@ -40,6 +28,14 @@
   font-size: var(--step-1);
   color: var(--ink);
   max-width: 38rem;
+}
+
+/* -7rem moves the paragraph left of the headline; on a narrower screen it
+   moves only as far as the room left of the block (never past the gutter). */
+@media (min-width: 760px) {
+  .lede {
+    translate: max(-7rem, (44rem - 100vw) / 2 + var(--gutter)) 0;
+  }
 }
 
 .actions {
@@ -67,6 +63,11 @@
 .sectionHead p {
   color: var(--ink);
   font-size: var(--step-0);
+}
+
+/* The haze behind "The Workshop": lighter, like the hero's (1 is full). */
+:global(#tools) .sectionHead::before {
+  opacity: 0.6;
 }
 
 .grid {
