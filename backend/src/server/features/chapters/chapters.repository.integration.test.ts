@@ -151,6 +151,43 @@ describe.skipIf(!url)('the chapters repository against a real Postgres', () => {
     expect(await repo.manuscript(LOCAL_ACCOUNT, NOBODY)).toEqual([]);
   });
 
+  it('reads the prose: chapters in order, each scene’s exact text in order, and nothing of anyone else’s', async () => {
+    const storyId = await story();
+    const one = await fresh(storyId, 'One');
+    const two = await fresh(storyId, '');
+    const s2 = await scene(storyId, one!.id, 2, 'Then the mist.\n\nAnd after it, the lane.');
+    const s1 = await scene(storyId, one!.id, 1, HOSTILE.join('\n\n'));
+    const elsewhere = await story(LOCAL_ACCOUNT, 'Elsewhere');
+    await scene(elsewhere, (await fresh(elsewhere, 'X'))!.id, 1, 'not here');
+    const someone = await stranger();
+    const theirs = await story(someone, 'Theirs');
+    const { rows } = await db.query<{ id: string }>(
+      'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+      [someone, theirs],
+    );
+    await db.query(
+      "INSERT INTO scenes (account_id, story_id, chapter_id, position, body) VALUES ($1, $2, $3, 1, 'Theirs alone.')",
+      [someone, theirs, rows[0]!.id],
+    );
+
+    expect(await repo.prose(LOCAL_ACCOUNT, storyId)).toEqual([
+      {
+        id: one!.id,
+        position: 1,
+        title: 'One',
+        scenes: [
+          { id: s1, position: 1, title: '', body: HOSTILE.join('\n\n') },
+          { id: s2, position: 2, title: '', body: 'Then the mist.\n\nAnd after it, the lane.' },
+        ],
+      },
+      { id: two!.id, position: 2, title: '', scenes: [] },
+    ]);
+    expect(await repo.prose(LOCAL_ACCOUNT, NOBODY)).toEqual([]);
+    expect(await repo.prose(LOCAL_ACCOUNT, theirs)).toEqual([]);
+    expect(await repo.prose(NOBODY, storyId)).toEqual([]);
+    expect((await repo.prose(someone, theirs))[0]!.scenes.map((s) => s.body)).toEqual(['Theirs alone.']);
+  });
+
   it('knows whether a story exists for this account', async () => {
     const mine = await story();
     const theirs = await story(await stranger(), 'Theirs');

@@ -5,6 +5,7 @@ import {
   type Chapter,
   type ChaptersRepository,
   type ManuscriptChapter,
+  type ProseChapter,
 } from './chapters.repository';
 import {
   ChapterIdSchema,
@@ -23,6 +24,8 @@ import {
 export interface ChaptersService {
   /** The whole manuscript of a story; `not_found` when the story is not this account's. */
   manuscript(accountId: string, storyId: unknown): Promise<ManuscriptChapter[]>;
+  /** The whole book with every scene's prose, for a download; `not_found` as above. */
+  prose(accountId: string, storyId: unknown): Promise<ProseChapter[]>;
   get(accountId: string, id: unknown): Promise<Chapter>;
   /** Appends a chapter to a story; `not_found` when the story is not this account's. */
   create(accountId: string, storyId: unknown, body: unknown): Promise<Chapter>;
@@ -41,6 +44,13 @@ export function createChaptersService(
       const chapters = await repository.manuscript(accountId, story);
       // An empty manuscript and a missing story look the same to the first
       // query; only then is the story itself asked after.
+      if (chapters.length === 0 && !(await repository.storyExists(accountId, story))) throw noStory();
+      return chapters;
+    },
+
+    async prose(accountId, storyId) {
+      const story = uuid(storyId, noStory);
+      const chapters = await repository.prose(accountId, story);
       if (chapters.length === 0 && !(await repository.storyExists(accountId, story))) throw noStory();
       return chapters;
     },
