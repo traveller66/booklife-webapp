@@ -2568,3 +2568,23 @@ suggested had the same flaw just above 760 px).
   daylight (axe passed, but its contrast check over a photo is partly
   "incomplete").
 - Live: not until `dev` is merged into `main`.
+
+### 24d · Every haze at the home page's opacity
+
+Rick: "make all the apps fog and mist match the homepages opacity". The
+forest's SVG fog and mist is one drawing in `ForestBackdrop`, already the
+same on every page, so the difference was the white haze behind text.
+
+| Path | What |
+| --- | --- |
+| `frontend/src/styles/global.css` | `.mist::before` at `opacity: 0.6`, every page, with a comment saying 1 is full |
+| `frontend/src/pages/HomePage.module.css` | the hero's and "The Workshop"'s own `opacity: 0.6` taken out, so the one number sets every haze; the hero keeps its shape |
+
+**Verified:** every `.mist` measured 0.6 on `/` and `/about` in the pane;
+frontend tests 749 (one `StoryPage` test, "opens the story in the editor",
+timed out waiting for the relationship map's text under the full run and
+passed 5 of 5 alone: a flake, not this change); `npm run e2e` with 4
+workers, 88 passed, 2 skipped by design, axe with real colour contrast on
+every page, desktop and phone.
+
+**Not verified:** a real phone in daylight with the lighter hazes.
