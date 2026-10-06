@@ -14,12 +14,12 @@ to the guide with the details.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
 
-**Status (2026-10-05):** phase 1 and phase 2 steps 12 to 18 are built (every
+**Status (2026-10-06):** phase 1 and phase 2 steps 12 to 18 are built (every
 tool in the workshop), and so is phase 3's sign-in for the owner and family
-(step 22). Art Grab and sign-in wait for V9 and V10 on Neon to go live, and
-go-live is done: the website at https://booklife-webapp.vercel.app talks to
-the API on Render (`https://booklife-api.onrender.com`), which talks to the
-Neon database. The code is on GitHub with CI on every push.
+(step 22), all of it live: Neon is at V10 and `main` has everything up to
+build log step 25. The website at https://booklife-webapp.vercel.app talks
+to the API on Render (`https://booklife-api.onrender.com`), which talks to
+the Neon database. The code is on GitHub with CI on every push.
 
 ---
 
@@ -136,9 +136,9 @@ unlocks:
       with step 12: `frontend/src/lib/api.ts` is the one door, the Vite dev
       server forwards `/api/...` to the backend, and the phase 1 test that
       forbade network calls was retired on purpose and replaced by two
-      stricter ones. On the live site the backend is not hosted yet
-      (steps 18–20), so the Stories page there shows an "out of reach"
-      notice; `main` stays at the phase 1 release until it is.
+      stricter ones. The live site reached a backend once steps 18 to 20
+      hosted one; until then its Stories page showed an "out of reach"
+      notice.
 
 ## Go-live: hosted database and backend (with phase 3)
 

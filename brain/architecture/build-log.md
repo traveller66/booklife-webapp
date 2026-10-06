@@ -2664,4 +2664,90 @@ spray mid-move lets the move finish (a pinned pixie is let go first).
   strokes on the legs).
 - A real phone: whether a pixie ever drifts low enough over the cards
   there (the forest is cropped on a phone).
-- The live site: not until `dev` is merged into `main`.
+- Watching her on the live site. She went live with Rick's PR #12
+  (2026-10-05 23:18 CDT); the live script's name matched the local build's
+  the next day, but nobody has called her there yet.
+
+## Step 26 · Loose ends after sign-in
+
+Four small things left open by steps 23 to 25, on Rick's "go ahead"
+(2026-10-06), and a backend test found failing on the way. No migration,
+no change to the backend's code.
+
+### 26a · Sign in on one line on a phone
+
+Signed out, a phone's header holds the brand, Sign in and Menu in one flex
+row. At 375 px the row squeezed Sign in until its two words wrapped: a
+70 px pill beside a 44 px one. `white-space: nowrap` on `.signIn` (and on
+`.menuButton`, one word today) keeps each on one line. Measured in the
+pane, the row then fits down to 320 px with no sideways scroll; the brand
+gives up a few pixels. A phone journey in `e2e/auth.spec.ts` checks both
+controls at 412, 375 and 320 px. Run against a build without the fix, it
+failed with "Sign in at 375 px" at 69.6 px.
+
+### 26b · Room for the phone's accessibility checks
+
+`test.slow()` (three times the 30 s budget) on the page-by-page axe checks
+in `e2e/a11y.spec.ts` and on the set-up journey in `e2e/auth.spec.ts`. Alone
+they took 25.8 s at most, but in step 24 a full run under load pushed three
+of them past 30 s. Every other phone journey with axe already had it.
+
+### 26c · Live, without signing in
+
+Read-only requests to https://booklife-webapp.vercel.app on 2026-10-06:
+
+| Request | Answer |
+| --- | --- |
+| `/` | 200 with the headers `vercel.json` sets: CSP, HSTS (two years, subdomains), `nosniff`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP |
+| `/api/health` | 200, `schemaVersion` 10, `Cache-Control: no-store`, the same headers plus the backend's `Cross-Origin-Resource-Policy: same-site` |
+| `/api/stories`, signed out | 401, `{"error":"Sign in to use the workshop."}`, `no-store`, the same headers |
+| `/api/auth/session` | 200, `{"account":null,"ownerExists":true}`, no cookie set |
+
+Art Grab's preview is `URL.createObjectURL(file)` in `ArtPage.tsx`, a
+`blob:` address, and the live policy's `img-src 'self' data: blob:` allows
+it. Saved pictures come through the site's own `/api` rewrite, so `'self'`
+covers them. That is read from the policy, not seen in a live upload.
+
+Seen and left alone: the hashed scripts under `/assets/` are served with
+Vercel's default `Cache-Control: public, max-age=0, must-revalidate`, so a
+returning browser asks about each one again on every visit. A `vercel.json`
+rule giving `/assets/(.*)` a year and `immutable` would save those round
+trips. That is a speed change, not a fix, and it is Rick's call.
+
+### 26d · Notes, and a check retired
+
+The browser check against a throwaway database, open since step 23, is
+retired rather than run. It was meant to show sign-in working in a real
+browser against the real backend. Since then three people have done
+exactly that on the live site: Natahlia set up the workshop, and Sabrina
+and Rick joined by her invites and signed in (decision log). The checklist's
+status line now says everything is live, and step 25's "not live" line is
+corrected.
+
+### 26e · A schema test that assumed nobody had signed in
+
+The backend's half of `npm run check` failed on Rick's database: "seeded
+the one local account" expected the name "Local writer", and claiming the
+workshop (step 23) had renamed it "Rick". CI starts from an empty database,
+so it never saw this. The test now accepts either state: if the seeded
+account has no email, its name is still "Local writer"; once it has one,
+it has a name and an email. Steps 24 and 25 ran only the frontend's half
+of the check, since nothing in `backend/` changed, so this went unnoticed
+for a day.
+
+**Verified**
+
+- The 26a journey: failed on a build without the fix (69.6 px at 375),
+  passed with it; skipped on the desktop by design.
+- The pane at 375 × 812 against Rick's dev server: Sign in on one line.
+- Live headers as in the table above (curl, 2026-10-06).
+- Every browser journey: 97 passed, 3 skipped by design, 2.5 minutes.
+  Frontend check: 817 tests. Backend check with the Docker Postgres: 1077
+  tests, after the 26e fix.
+
+**Not verified**
+
+- Still waiting on Rick, signed in, on the live site: the cookie's
+  attributes through Vercel's rewrite, a 10 MB upload, a picture's headers,
+  the preview running under the real CSP.
+- Firefox and Safari for the header (no reason to expect a difference).
