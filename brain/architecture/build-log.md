@@ -2654,8 +2654,9 @@ spray mid-move lets the move finish (a pinned pixie is let go first).
 - Frontend `npm run check`: 817 tests (78 files), statements 97.9 %,
   branches 92.9 %, functions 97.7 %, lines 99.1 %. Tesni's 8 journeys passed
   twice in a row on their own.
-- The whole `npm run e2e` was still running when Rick asked for the push
-  (29 passed and none failed by then); its result is in the session summary.
+- `npm run e2e` with 4 workers: 96 passed, 2 skipped by design, every
+  page with axe and real colour contrast, desktop and phone (finished just
+  after the push).
 
 **Not verified**
 
