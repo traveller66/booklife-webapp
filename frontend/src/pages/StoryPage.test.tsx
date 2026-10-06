@@ -22,10 +22,13 @@ describe('StoryPage', () => {
     const story = makeStory({ title: 'The Mossy Glade', synopsis: 'A pixie clears the mist.', ...overrides });
     api = fakeApi([story]);
     const rendered = renderAt(`/stories/${story.id}`);
-    await screen.findByRole('heading', { level: 1, name: story.title });
+    // Up to 5 s, not the default 1 s: the first test in the file also pays for
+    // loading the page's code, which under the full parallel run can take longer.
+    const wait = { timeout: 5000 };
+    await screen.findByRole('heading', { level: 1, name: story.title }, wait);
     // The cast and its map load after the story; wait for them so later calls are predictable.
-    await screen.findByText('A map needs two characters', { exact: false });
-    await screen.findByText(art.storyPictures.empty);
+    await screen.findByText('A map needs two characters', { exact: false }, wait);
+    await screen.findByText(art.storyPictures.empty, {}, wait);
     return { story, ...rendered };
   };
 

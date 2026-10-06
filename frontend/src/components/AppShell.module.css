@@ -227,6 +227,22 @@
   }
 }
 
+/* Tesni's switch: in the header only where the header has room (with the full
+   navigation); below that it is the first thing in the menu sheet. */
+.tesniHeader {
+  display: none;
+}
+
+@media (min-width: 860px) {
+  .tesniHeader {
+    display: contents;
+  }
+}
+
+.sheetTesni {
+  padding-bottom: 0.75rem;
+}
+
 .sheetHead {
   display: flex;
   align-items: center;

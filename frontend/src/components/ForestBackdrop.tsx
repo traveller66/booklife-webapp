@@ -210,8 +210,12 @@ export function ForestBackdrop() {
           </radialGradient>
           <mask id="bl-clearing" maskUnits="userSpaceOnUse" x="-200" y="-100" width="1840" height="1100">
             <rect x="-200" y="-100" width="1840" height="1100" fill="#ffffff" />
+            {/* Each pixie and its clearing sit in a group of the same data-hold: the
+                home page's cat moves that pair together when it catches the pixie. */}
             {PIXIES.map((pixie) => (
-              <Clearing key={pixie.hue} {...pixie} />
+              <g key={pixie.hue} data-hold={pixie.hue}>
+                <Clearing {...pixie} />
+              </g>
             ))}
           </mask>
         </defs>
@@ -274,7 +278,9 @@ export function ForestBackdrop() {
 
         {/* The pixies themselves; their clearings are in the mask above. */}
         {PIXIES.map((pixie) => (
-          <Pixie key={pixie.hue} {...pixie} />
+          <g key={pixie.hue} data-hold={pixie.hue}>
+            <Pixie {...pixie} />
+          </g>
         ))}
       </svg>
     </div>

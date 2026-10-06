@@ -1,4 +1,6 @@
 import { Link } from 'react-router';
+import { ForestCat } from '../components/ForestCat';
+import { useTesni } from '../components/tesni-context';
 import { Icon, type IconName } from '../components/Icon';
 import { ToolCard } from '../components/ToolCard';
 import { home, site, tools } from '../content/site';
@@ -7,6 +9,7 @@ import styles from './HomePage.module.css';
 const JOURNEY_ICONS: IconName[] = ['seed', 'leaf', 'flower'];
 
 export function HomePage() {
+  const tesni = useTesni();
   return (
     <>
       <section className={`container mist ${styles.hero}`}>
@@ -29,10 +32,14 @@ export function HomePage() {
           <h2 id="tools-heading">{home.toolsHeading}</h2>
           <p>{home.toolsIntro}</p>
         </div>
-        <div className={styles.grid}>
-          {tools.map((tool) => (
-            <ToolCard key={tool.slug} tool={tool} />
-          ))}
+        {/* Tesni walks along the top of the cards when called, so her layer sits just above them. */}
+        <div className={styles.cards}>
+          <ForestCat out={tesni.out} />
+          <div className={styles.grid}>
+            {tools.map((tool) => (
+              <ToolCard key={tool.slug} tool={tool} />
+            ))}
+          </div>
         </div>
       </section>
 

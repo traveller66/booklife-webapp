@@ -782,6 +782,16 @@ export const art = {
   },
 };
 
+/* ------------------------------------------------------------------ Tesni, the cat (step 25) */
+
+/** The button that brings Tesni onto the home page's Workshop cards, or sends her off. */
+export const tesni = {
+  /** While she is away. */
+  call: 'Call Tesni',
+  /** While she is out: a spray of water sends her running. */
+  spray: 'Spray Tesni',
+};
+
 /* ------------------------------------------------------------------ Sign-in and the family (step 23) */
 
 /** Every word on Sign In, Join, Reset and the owner's Family page, and in the header. */
