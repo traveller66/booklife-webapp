@@ -138,6 +138,7 @@
   background: var(--paper);
   color: var(--blue-700);
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -155,7 +156,8 @@
   opacity: 0.7;
 }
 
-/* Signed out, Sign in stands where Jot does, on every screen. */
+/* Signed out, Sign in stands where Jot does, on every screen, on one line
+   (a phone's header squeezed it onto two). */
 .signIn {
   display: inline-flex;
   align-items: center;
@@ -166,6 +168,7 @@
   background: var(--blue-600);
   color: var(--on-blue);
   font-weight: 700;
+  white-space: nowrap;
   text-decoration: none;
 }
 
