@@ -206,6 +206,7 @@ test.describe('the relationship map', () => {
   test('a story page with a drawn map, and a profile with ties, have no accessibility violations', async ({
     page,
   }) => {
+    test.slow(); // two pages through axe, on a phone too; over 30 s once under a full run
     const store = await fakeApi(page);
     expect(store.count()).toBe(0);
     await page.goto(`/stories/${STORY.id}/characters/${WREN.id}`);

@@ -202,6 +202,7 @@ test.describe('signing in', () => {
   });
 
   test('the first visit makes the workshop its owner’s', async ({ page, baseURL }) => {
+    test.slow(); // axe with real colour contrast, on a phone too
     const w = watch(page);
     const state = await fakeWorkshop(page, { ownerExists: false });
     await page.goto('/sign-in');
