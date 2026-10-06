@@ -2505,7 +2505,7 @@ lighter".
 
 | Path | What |
 | --- | --- |
-| `frontend/src/pages/HomePage.module.css` | `:global(.mist).hero::before` gives the hero its own haze shape (colours and blur stay with `.mist::before` in `styles/global.css`): `inset: -1rem 6rem 2rem -14rem` (further left, a little higher, wider than tall), an uneven `border-radius`, `opacity: 0.7`. On a phone the inset is `-1rem -1rem 0 -4rem`, so the right edge still reaches where a phone's lines end. The comment above it names the three settings to play with |
+| `frontend/src/pages/HomePage.module.css` | `:global(.mist).hero::before` gives the hero its own haze shape (colours and blur stay with `.mist::before` in `styles/global.css`): `inset: -1rem 6rem 2rem -14rem` (further left, a little higher, wider than tall), an uneven `border-radius`, `opacity: 0.7` (0.6 since 24c). On a phone the inset is `-1rem -1rem 0 -4rem`, so the right edge still reaches where a phone's lines end. A comment named the three settings to play with; Rick took it out in 24c, so they are listed here: `inset` (top, right, bottom, left; negative reaches out), `border-radius` (the outline), `opacity` (1 is as thick as the other hazes) |
 
 **Verified**
 
@@ -2533,3 +2533,38 @@ lighter".
 - Neither part is live until `dev` is merged into `main`.
 - Seen in passing: on a 375 px phone the header's "Sign in" button wraps
   onto two lines (from step 23; untouched here).
+
+### 24c · Rick's own tuning
+
+Rick then edited the files himself in his editor, watching the page, and
+asked for one more change ("lighten the fog behind the workshop") and a
+commit. One of his saves first came back with the hero haze at an earlier
+round's values; asked, he chose to restore the settled ones, and the later
+saves kept them.
+
+| Path | What |
+| --- | --- |
+| `frontend/src/components/ForestBackdrop.tsx` | Rick: the drifting mist band `bl-mistfill` at 0.2 / 0.3 / 0.1 (was 0 / 0.4 / 0), so it is thinner in the middle and no longer fades to nothing at its edges; the fog bank `bl-fogbank` at 0.6 / 0.55 / 0 (was 0.85 / 0.5 / 0) |
+| `frontend/src/pages/HomePage.module.css` | Rick: the hero haze at `opacity: 0.6`, its comment taken out; the paragraph under the headline (`.lede`) moved left by 7rem from 760 px up. Claude: the haze behind "The Workshop" at `opacity: 0.6` (`:global(#tools) .sectionHead::before`, that section only), and the paragraph's move capped with `max(-7rem, (44rem - 100vw) / 2 + var(--gutter))`, the room left of the block less the gutter |
+
+The cap was needed: with a plain `-7rem`, at 800 px wide the paragraph
+started at -56 px, its first letters off the page (the `-3rem` first
+suggested had the same flaw just above 760 px).
+
+**Verified**
+
+- In the browser pane, the paragraph's left edge: 18 px at 800 wide, 41 px
+  at 1024, 249 px at 1440 (Rick's full 7rem, 112 px left of the headline),
+  unmoved on a phone; no sideways scroll at any of them. The haze behind
+  "The Workshop" at 0.6, "From Seed to Book" still at 1.
+- Frontend `npm run check`: 749 tests, coverage 98.0 / 92.6 / 97.7 /
+  99.1. `e2e/a11y.spec.ts` and `e2e/journeys.spec.ts`: 34 passed, 2
+  skipped by design, axe with real colour contrast on every page, desktop
+  and phone, with the lighter hazes.
+
+**Not verified**
+
+- How the lighter hazes read over the photo on a real phone and in
+  daylight (axe passed, but its contrast check over a photo is partly
+  "incomplete").
+- Live: not until `dev` is merged into `main`.
