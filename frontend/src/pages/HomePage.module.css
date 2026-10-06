@@ -8,7 +8,6 @@
 :global(.mist).hero::before {
   inset: -1rem 6rem 2rem -14rem;
   border-radius: 48% 52% 48% 52% / 50% 50% 50% 40%;
-  opacity: 0.6;
 }
 
 @media (max-width: 759px) {
@@ -63,11 +62,6 @@
 .sectionHead p {
   color: var(--ink);
   font-size: var(--step-0);
-}
-
-/* The haze behind "The Workshop": lighter, like the hero's (1 is full). */
-:global(#tools) .sectionHead::before {
-  opacity: 0.6;
 }
 
 .grid {

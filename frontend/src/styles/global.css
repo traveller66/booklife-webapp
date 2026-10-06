@@ -171,6 +171,9 @@ ol {
     rgba(248, 250, 252, 0) 94%
   );
   filter: blur(26px);
+  /* How thick every haze is, on every page: 1 is full, lower is lighter
+     (0.6 since 2026-10-06, matching the home page Rick settled). */
+  opacity: 0.6;
   pointer-events: none;
 }
 
