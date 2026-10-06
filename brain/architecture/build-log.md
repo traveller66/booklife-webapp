@@ -2322,7 +2322,8 @@ flowchart LR
   Neon); the live checks below are still to do.
 - Whether Vercel's rewrite takes a 10 MB upload: its limits page names a
   120-second proxy timeout and no body limit for external rewrites. To be
-  tried live.
+  tried live. (Tried 2026-10-06, step 26f: a 5 to 10 MB photo went
+  through.)
 - sharp's speed and memory on Render's free instance (0.1 CPU, 512 MB): a
   large upload may take several seconds there.
 - Firefox, Safari, a real phone; dragging a file in a real browser (only
@@ -2445,6 +2446,7 @@ flowchart LR
   seen only through tests and the HTTP walkthrough.
 - Live, beyond the claim (23c): the cookie through Vercel's rewrite to
   Render, a 10 MB upload, picture headers, the preview under the real CSP.
+  (All seen 2026-10-06, step 26f.)
 - Rick claimed his local workshop himself (2026-10-05).
 - Firefox and Safari (the `Secure` cookie on http://localhost only matters
   in development, where it is not set).
@@ -2473,8 +2475,9 @@ before Rick's claim and true after, live and local.
 
 **Not verified:** anything that needs someone signed in on the live site
 (the cookie's attributes through Vercel's rewrite, a 10 MB upload, the
-picture headers, the preview under the real CSP); what the live site
-answered in the two minutes between Render's deploy and the migration.
+picture headers, the preview under the real CSP; all seen 2026-10-06,
+step 26f); what the live site answered in the two minutes between Render's
+deploy and the migration.
 
 ## Step 24 · An eye on the password, and a lighter haze on the home page
 
@@ -2735,6 +2738,23 @@ it has a name and an email. Steps 24 and 25 ran only the frontend's half
 of the check, since nothing in `backend/` changed, so this went unnoticed
 for a day.
 
+### 26f · Live, signed in
+
+The checks open since step 18 and 23c, which need someone signed in. Rick
+ran them in Chrome on https://booklife-webapp.vercel.app on 2026-10-06,
+from a checklist of exact values, and reported that every one matched:
+
+| Check | What was expected, and matched |
+| --- | --- |
+| The session cookie (Application → Cookies) | `booklife_session` on `booklife-webapp.vercel.app`, not Render's address; `Path=/api`; about 30 days; `HttpOnly`; `Secure`; `SameSite=Lax` |
+| A large photo in Art Grab | one of 5 to 10 MB (the checklist's range; its exact size was not noted); its `blob:` preview showed before saving, under the live CSP; the upload answered 201 through Vercel's rewrite; no CSP refusals in the console |
+| The saved picture's own response | `Cache-Control: private, max-age=31536000, immutable`, `Content-Type: image/webp`, the CSP ending in `; sandbox`, `nosniff` |
+
+So the cookie rides through the rewrite as the site's own, and a photo
+over Vercel Functions' 4.5 MB limit (which BookLife does not use) goes
+through: an external rewrite has no body limit of its own, as Vercel's
+limits page said. The checklist ended with deleting the test picture.
+
 **Verified**
 
 - The 26a journey: failed on a build without the fix (69.6 px at 375),
@@ -2744,10 +2764,12 @@ for a day.
 - Every browser journey: 97 passed, 3 skipped by design, 2.5 minutes.
   Frontend check: 817 tests. Backend check with the Docker Postgres: 1077
   tests, after the 26e fix.
+- Signed in on the live site (26f, Rick's report): the cookie, a 5 to
+  10 MB upload with its preview, the picture's headers.
 
 **Not verified**
 
-- Still waiting on Rick, signed in, on the live site: the cookie's
-  attributes through Vercel's rewrite, a 10 MB upload, a picture's headers,
-  the preview running under the real CSP.
-- Firefox and Safari for the header (no reason to expect a difference).
+- An upload of exactly 10 MB live, and how long sharp took on Render's
+  free instance (not timed).
+- Firefox and Safari for the header and the cookie (no reason to expect a
+  difference).
