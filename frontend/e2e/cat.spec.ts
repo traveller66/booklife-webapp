@@ -25,9 +25,22 @@ test.describe('Tesni', () => {
     await answerAccount(page);
     await page.goto('/');
     await expect(cat(page)).toHaveAttribute('visibility', 'hidden');
+    // Every pose she takes, recorded in the page: under a full run, a sample from here could miss
+    // her dash in (it failed 4 times in 16 that way, 2026-10-06).
+    await page.evaluate(() => {
+      const g = document.querySelector('[data-cat] > g')!;
+      const poses: string[] = [];
+      Object.assign(window, { tesniPoses: poses });
+      new MutationObserver(() => poses.push(g.getAttribute('data-pose') ?? '')).observe(g, {
+        attributes: true,
+        attributeFilter: ['data-pose'],
+      });
+    });
     await press(page, 'Call Tesni', phone);
     await expect(cat(page)).not.toHaveAttribute('visibility');
-    await expect(cat(page)).toHaveAttribute('data-pose', 'run');
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { tesniPoses: string[] }).tesniPoses))
+      .toContain('run');
     // Once in, her feet are on the top edge of the cards whenever she is on the ground (she sits
     // only a moment before she spots a pixie, so this is measured in the page, frame by frame).
     const gap = await page.waitForFunction(
