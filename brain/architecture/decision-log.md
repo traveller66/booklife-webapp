@@ -688,3 +688,24 @@ rewrite, a 10 MB upload, a picture's headers, the preview under the live
 CSP, each needing someone signed in. **Rejected:** running it anyway (a
 second database, backend and site set up to re-prove what three people
 already did).
+
+## 2026-10-06 · The manuscript downloads as a file made in the browser, as .txt or .md
+
+Step 27, chosen in the session after Rick's "go on without me". The book is
+read through one new route, `GET /api/stories/:id/manuscript/prose`, and
+the file is made on the page by pure functions, then handed to the browser
+as a Blob. It holds the book as a reader would have it: the title, the
+chapter headings the editor shows, the prose, `* * *` between scenes; no
+scene titles or outline. Plain text, with a UTF-8 byte-order mark so Word
+and Notepad open it without asking, and Markdown, escaped so that prose can
+only read back as prose, leaving asterisks and underscores alone (plain
+text's own way of writing emphasis). `marked` (MIT) joined the frontend's
+dev dependencies so the tests can read the Markdown back with a real
+parser; the site never loads it. **Rejected:** making the file on the
+server and sending it with `Content-Disposition` (a refusal would arrive as
+a broken download instead of a message on the page); a request per scene
+(hundreds for a novel); .docx (a library and a format to follow; a later
+step if wanted, and Markdown already opens in Pandoc); scene titles in the
+file (the writer's labels, not the book's words); a byline or a word count
+on a title page (the account's name may not be the pen name); escaping
+every asterisk (a writer's *emphasis* would come out as stars).

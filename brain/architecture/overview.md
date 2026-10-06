@@ -106,7 +106,8 @@ faked repository, repositories against a real Postgres.
 the rest copy; `characters` (step 13a) is the first feature nested under
 another, and its parent is checked by the database (the composite foreign
 key), not by a query before every write. `chapters` and `scenes` (step 14a)
-hold the manuscript, with one read that returns the whole tree and one
+hold the manuscript, with one read that returns the whole tree, one that
+returns the same book with its prose for a download (step 27), and one
 statement per reorder; `beats` (step 14c) holds the writer's side of the
 beat sheet. `worlds` and `world-entries` (step 15) are the first features
 that belong to the writer rather than to a story: a world can hold a
@@ -132,7 +133,8 @@ shell that loads the story and the manuscript tree once and hands both to
 the view the address names through React Router's outlet context
 (`pages/editor/context.ts`): the overview (the story form, the world it is
 set in, and the cast),
-the manuscript (chapters and scenes), a scene to write
+the manuscript (chapters and scenes, and since step 27 the whole book
+downloaded as one .txt or .md file, made in the browser), a scene to write
 (`/stories/:id/write/:sceneId`), the outline and the beat sheet. The views
 change what they must and hand the result back, so the rail
 (`components/EditorNav.tsx`) always shows the book's true size. The beat
