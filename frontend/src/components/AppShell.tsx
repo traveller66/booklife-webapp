@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { auth, primaryNav, site, tools } from '../content/site';
 import { signOut } from '../lib/auth';
@@ -8,6 +8,8 @@ import { BrandMark } from './BrandMark';
 import { ForestBackdrop } from './ForestBackdrop';
 import { Icon } from './Icon';
 import { JotButton } from './JotButton';
+import { TesniButton } from './TesniButton';
+import { TesniContext } from './tesni-context';
 import styles from './AppShell.module.css';
 
 /**
@@ -36,6 +38,12 @@ function Shell() {
   const [leaving, setLeaving] = useState(false);
   const signedIn = status === 'signed-in';
   const owner = signedIn && account?.isOwner === true;
+  // Tesni the cat is away on every load, and only someone signed in can call her (Rick, 2026-10-06);
+  // signing out sends her off.
+  const [tesniCalled, setTesniCalled] = useState(false);
+  const tesniOut = signedIn && tesniCalled;
+  const tesni = useMemo(() => ({ out: tesniOut, toggle: () => setTesniCalled(!tesniOut) }), [tesniOut]);
+  const tesniHere = signedIn && location.pathname === '/';
 
   const leave = async () => {
     setLeaving(true);
@@ -61,7 +69,7 @@ function Shell() {
     isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink;
 
   return (
-    <>
+    <TesniContext.Provider value={tesni}>
       <ForestBackdrop />
       <a className={`visually-hidden ${styles.skip}`} href="#main">
         Skip to content
@@ -113,6 +121,12 @@ function Shell() {
           </nav>
 
           <div className={styles.headerActions}>
+            {/* Tesni's switch, on the home page for someone signed in: here where the header has room, else in the menu sheet. */}
+            {tesniHere ? (
+              <span className={styles.tesniHeader}>
+                <TesniButton />
+              </span>
+            ) : null}
             {status === 'signed-out' ? (
               <Link to="/sign-in" className={styles.signIn}>
                 <Icon name="arrowRight" size={18} />
@@ -158,6 +172,11 @@ function Shell() {
               <Icon name="close" size={22} title="Close menu" />
             </button>
           </div>
+          {tesniHere ? (
+            <div className={styles.sheetTesni}>
+              <TesniButton onPress={() => sheet.current?.close()} />
+            </div>
+          ) : null}
           <nav aria-label="Menu">
             <ul className={styles.sheetList}>
               {primaryNav.map((link) => (
@@ -244,6 +263,6 @@ function Shell() {
           <p className={styles.footerSmall}>{site.footerNote}</p>
         </div>
       </footer>
-    </>
+    </TesniContext.Provider>
   );
 }

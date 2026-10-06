@@ -64,6 +64,13 @@
   font-size: var(--step-0);
 }
 
+/* Holds the cards, and the cat's layer just above them; the room above
+   lets a sitting cat fit under the words before the cards. */
+.cards {
+  position: relative;
+  margin-top: 2rem;
+}
+
 .grid {
   display: grid;
   gap: var(--gap);

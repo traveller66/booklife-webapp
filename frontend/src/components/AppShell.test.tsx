@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { auth, primaryNav, site, tools } from '../content/site';
+import { auth, primaryNav, site, tesni, tools } from '../content/site';
 import { fakeApi, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
 
@@ -123,6 +123,41 @@ describe('AppShell', () => {
         'href',
         '/family',
       );
+    });
+
+    it('offers Tesni to someone signed in, on the home page only: in the header, and in the menu sheet', async () => {
+      api = fakeApi();
+      const { unmount } = renderAt('/');
+      const call = await screen.findByRole('button', { name: tesni.call });
+      expect(document.querySelector('[data-cat] > g')).toHaveAttribute('visibility', 'hidden');
+      fireEvent.click(call);
+      expect(screen.getByRole('button', { name: tesni.spray })).toBeInTheDocument();
+      expect(document.querySelector('[data-cat] > g')).not.toHaveAttribute('visibility');
+      fireEvent.click(screen.getByRole('button', { name: tesni.spray }));
+      expect(screen.getByRole('button', { name: tesni.call })).toBeInTheDocument();
+      // In the sheet too: a press there closes the sheet, so she is seen coming.
+      const dialog = document.querySelector('dialog[aria-label="Menu"]')!;
+      fireEvent.click(screen.getByRole('button', { name: /menu/i }));
+      expect(dialog).toHaveAttribute('open');
+      fireEvent.click(sheet().getByRole('button', { name: tesni.call, hidden: true }));
+      expect(dialog).not.toHaveAttribute('open');
+      expect(screen.getByRole('button', { name: tesni.spray })).toBeInTheDocument();
+      unmount();
+      api.restore();
+
+      api = fakeApi();
+      renderAt('/about');
+      await main().findByRole('button', { name: auth.header.signOut });
+      expect(screen.queryByRole('button', { name: /tesni/i, hidden: true })).not.toBeInTheDocument();
+    });
+
+    it('offers Tesni to no one signed out', async () => {
+      api = fakeApi();
+      api.signedIn = false;
+      renderAt('/');
+      await screen.findByRole('link', { name: auth.header.signIn });
+      expect(screen.queryByRole('button', { name: /tesni/i, hidden: true })).not.toBeInTheDocument();
+      expect(document.querySelector('[data-cat] > g')).toHaveAttribute('visibility', 'hidden');
     });
 
     it('signs out: ends the session, forgets the account, and goes home, even from a guarded page', async () => {

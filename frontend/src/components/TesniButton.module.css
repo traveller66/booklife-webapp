@@ -1,0 +1,25 @@
+/* Shaped like Jot beside it; filled blue while Tesni is out. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.5em 1em;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--blue-700);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--sky-50);
+}
+
+.button[data-out='true'] {
+  border-color: var(--blue-600);
+  background: var(--blue-600);
+  color: var(--on-blue);
+}

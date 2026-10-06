@@ -29,6 +29,15 @@ describe('HomePage', () => {
     }
   });
 
+  it('keeps Tesni’s layer on top of the Workshop cards, away until called', () => {
+    renderAt('/');
+    const workshop = screen.getByRole('region', { name: home.toolsHeading });
+    const layer = workshop.querySelector('[data-cat]')!;
+    expect(layer).toHaveAttribute('aria-hidden', 'true');
+    expect(layer.nextElementSibling!.querySelectorAll('a')).toHaveLength(tools.length); // just above the cards
+    expect(layer.querySelector(':scope > g')).toHaveAttribute('visibility', 'hidden');
+  });
+
   it('walks through the journey in order', () => {
     renderAt('/');
     const journey = within(screen.getByRole('region', { name: home.journeyHeading }));
