@@ -91,8 +91,10 @@ could not do), he said "go ahead".
 
 ## Open / next
 
-1. **Merge `dev` into `main`** (Rick, a PR) for the gitleaks bump and
-   these notes; CI's gitleaks job on the `dev` push shows whether v3 runs.
+1. **Did gitleaks v3 run?** Rick merged the bump into `main` (PR #20)
+   before the session ended; nobody here has seen CI's result (no `gh`, a
+   private repository). A screenshot of the latest CI run's "Secrets and
+   code scanning" job would settle it.
 2. **Firefox on a real desktop** (Rick, if he has it): the live home page:
    does the forest move smoothly, and does Tesni run in? Safari needs an
    iPhone or a Mac. If the forest stutters, a step to make
