@@ -100,7 +100,7 @@ export function createChaptersRepository(given?: Queryable): ChaptersRepository 
       );
       const scenes = await db.query<SceneSummaryRow>(
         `SELECT id, story_id, chapter_id, position, title, summary, goal, location, pov_character_id, tension,
-                word_count, created_at, updated_at
+                status, word_count, created_at, updated_at
            FROM scenes
           WHERE story_id = $1 AND account_id = $2
           ORDER BY position, id`,

@@ -30,7 +30,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { SceneDetailsForm } from '../../components/SceneDetailsForm';
-import { editor, tensionLabels } from '../../content/site';
+import { editor, sceneStatuses, tensionLabels } from '../../content/site';
 import { listCharacters, type Character } from '../../lib/characters';
 import {
   bookNumbers,
@@ -48,12 +48,14 @@ import {
 import { describeError } from '../../lib/describe-error';
 import {
   chapterLabel,
+  isSceneStatus,
   isTension,
   reorderScenes,
   sceneLabel,
   updateScene,
   withScene,
   type ManuscriptChapter,
+  type SceneStatus,
   type SceneSummary,
 } from '../../lib/manuscript';
 import { describeWords } from '../../lib/words';
@@ -74,6 +76,15 @@ const POV_CLASSES = [
   styles.pov7,
 ];
 const povClass = (colour: number | null) => (colour === null ? styles.povNone : POV_CLASSES.at(colour));
+
+/** One ink for each status, so the stamp says where a scene has got to at a glance (step 29a). */
+const STAMP_CLASSES: Record<SceneStatus, string | undefined> = {
+  to_do: styles.toDo,
+  in_progress: styles.inProgress,
+  first_draft: styles.firstDraft,
+  revised: styles.revised,
+  done: styles.done,
+};
 
 /**
  * Every drop target measured afresh throughout a drag (cards move between columns as they are
@@ -456,6 +467,7 @@ function Board({ storyId, chapters, cast, byPov, editing, onEdit, onSaved, reloa
               <p className={carriedScene.scene.summary ? styles.synopsis : styles.unsaid}>
                 {carriedScene.scene.summary || copy.unsaid}
               </p>
+              <Stamp status={carriedScene.scene.status} />
             </div>
           ) : null}
         </DragOverlay>
@@ -586,7 +598,19 @@ function Card({
           <Icon name={editing ? 'close' : 'list'} size={16} />
           {editing ? copy.close : copy.edit}
         </button>
+        <Stamp status={scene.status} />
       </div>
     </li>
+  );
+}
+
+/** Where the scene has got to, stamped in the card's corner as Scrivener does; nothing until the writer says. */
+function Stamp({ status }: { status: SceneSummary['status'] }) {
+  if (status === null || !isSceneStatus(status)) return null;
+  return (
+    <span className={`${styles.stamp} ${STAMP_CLASSES[status] ?? ''}`}>
+      <span className="visually-hidden">{copy.status}: </span>
+      {sceneStatuses[status]}
+    </span>
   );
 }

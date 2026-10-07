@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { Icon } from '../../components/Icon';
 import { SceneDetailsForm } from '../../components/SceneDetailsForm';
@@ -7,7 +7,6 @@ import { ApiError, isUnreachable } from '../../lib/api';
 import { listCharacters, type Character } from '../../lib/characters';
 import { describeError } from '../../lib/describe-error';
 import {
-  AUTOSAVE_DELAY_MS,
   chapterLabel,
   diffProse,
   getScene,
@@ -15,11 +14,11 @@ import {
   SCENE_BODY_MAX,
   SCENE_TITLE_MAX,
   sceneLabel,
-  updateScene,
   withScene,
   type Scene,
 } from '../../lib/manuscript';
 import { countWords, describePages, describeWords } from '../../lib/words';
+import { useSceneAutosave } from './autosave';
 import { useEditor } from './context';
 import styles from './WriteView.module.css';
 
@@ -165,8 +164,6 @@ export function WriteView() {
   );
 }
 
-type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
-
 function SceneEditor({
   scene,
   name,
@@ -179,55 +176,10 @@ function SceneEditor({
 }) {
   const [title, setTitle] = useState(scene.title);
   const [body, setBody] = useState(scene.body);
-  const [saveState, setSaveState] = useState<SaveState>('idle');
-  const [problem, setProblem] = useState<string | null>(null);
-
   const patch = diffProse(scene, title, body);
-  const dirty = Object.keys(patch).length > 0;
+  const { dirty, saveState, problem, save } = useSceneAutosave(scene.id, patch, onSaved);
   const words = countWords(body);
   const pages = describePages(words);
-
-  // What the latest render knows, for the timer and the unmount flush.
-  const latest = useRef({ patch, saving: false });
-  latest.current.patch = patch;
-
-  const save = useCallback(async () => {
-    const pending = latest.current.patch;
-    if (Object.keys(pending).length === 0 || latest.current.saving) return;
-    latest.current.saving = true;
-    setSaveState('saving');
-    setProblem(null);
-    try {
-      const saved = await updateScene(scene.id, pending);
-      setSaveState('saved');
-      onSaved(saved);
-    } catch (error) {
-      setSaveState('failed');
-      setProblem(describeError(error));
-    } finally {
-      latest.current.saving = false;
-    }
-  }, [scene.id, onSaved]);
-
-  // Save a moment after the last change.
-  useEffect(() => {
-    if (!dirty) return;
-    const timer = setTimeout(() => void save(), AUTOSAVE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [title, body, dirty, save]);
-
-  // Leaving the page with changes pending: send them, without waiting.
-  useEffect(
-    () => () => {
-      const pending = latest.current.patch;
-      if (Object.keys(pending).length > 0 && !latest.current.saving) {
-        updateScene(scene.id, pending).catch(() => {
-          // Nothing left to show it on; the next visit shows what was kept.
-        });
-      }
-    },
-    [scene.id],
-  );
 
   const keys = (event: KeyboardEvent<HTMLElement>) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {

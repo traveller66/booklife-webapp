@@ -147,6 +147,7 @@ describe.skipIf(!url)('the chapters repository against a real Postgres', () => {
       location: '',
       povCharacterId: null,
       tension: null,
+      status: null,
     });
     expect(await repo.manuscript(LOCAL_ACCOUNT, NOBODY)).toEqual([]);
   });

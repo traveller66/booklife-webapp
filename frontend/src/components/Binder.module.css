@@ -69,7 +69,8 @@
   transform: rotate(-90deg);
 }
 
-.addScene {
+/* The chapter row's two tools: read the chapter as one (step 29b), add a scene to it. */
+.rowTool {
   display: inline-grid;
   flex: none;
   place-items: center;
@@ -82,7 +83,7 @@
   cursor: pointer;
 }
 
-.addScene:hover {
+.rowTool:hover {
   background: var(--sky-100);
 }
 
@@ -111,7 +112,9 @@
 }
 
 .sceneHere,
-.sceneHere:hover {
+.sceneHere:hover,
+.rowToolHere,
+.rowToolHere:hover {
   background: var(--blue-600);
   color: var(--on-blue);
   font-weight: 700;
@@ -144,7 +147,7 @@
   background: var(--sky-100);
 }
 
-.addScene:disabled,
+.rowTool:disabled,
 .addChapter:disabled {
   opacity: 0.6;
   cursor: default;
@@ -206,7 +209,7 @@
   align-items: center;
 }
 
-.drawerInner .addScene {
+.drawerInner .rowTool {
   width: 44px;
   height: 44px;
 }

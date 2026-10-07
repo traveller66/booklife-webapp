@@ -43,6 +43,13 @@
   justify-items: start;
 }
 
+/* Under a chapter's scenes: add one, or read them all as one (step 29b). */
+.chapterFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
 .chapterHead {
   display: flex;
   flex-wrap: wrap;

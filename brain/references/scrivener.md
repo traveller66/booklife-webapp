@@ -1,7 +1,7 @@
 # Scrivener: the binder and the corkboard
 
-What BookLife's editor borrowed from Scrivener (Literature & Latte) in step
-28, at Rick's request: "a planning corkboard for the outlining", and "the
+What BookLife's editor borrowed from Scrivener (Literature & Latte) in steps
+28 and 29, at Rick's request: "a planning corkboard for the outlining", and "the
 chapters and such on the left" that "you click through like separate little
 books you open and type in". Ideas only; no code, artwork or wording is
 Scrivener's.
@@ -16,8 +16,8 @@ features page, and one third-party walkthrough; not seen in the app itself.
 | Label colours, card numbers | A coloured stripe per label (often point of view), numbers on cards | Pin and edge coloured by point of view; a number through the book |
 | Arrange by label | One row per label, story order kept; dragging a card to another row changes its label | "By point of view" (step 28c): a row per member of the cast; a drop in another row changes the scene's point of view |
 | Freeform corkboard | Cards placed anywhere, then "committed" to the binder | Not taken (decision log, 2026-10-06) |
-| Scrivenings | Several documents shown as one text to read and edit | Not yet (a later step if wanted) |
-| Status stamps | "First draft", "Done" stamped on cards | Not yet (would need a migration) |
+| Scrivenings | Several documents shown as one text to read and edit | A chapter read as one (step 29b): its scenes on one page, each still its own box, saving itself; from the manuscript's chapter card or the binder |
+| Status stamps | "First draft", "Done" stamped on cards | The status stamp (step 29a, V11): five fixed words (to do, in progress, first draft, revised, done), set in the scene's details, stamped at the foot of its card; Scrivener's own statuses can be renamed, BookLife's cannot |
 
 Sources:
 

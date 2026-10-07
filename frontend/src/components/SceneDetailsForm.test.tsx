@@ -50,6 +50,43 @@ describe('SceneDetailsForm', () => {
       '4 · Tense',
       '5 · Crisis',
     ]);
+    expect(screen.getByLabelText(copy.statusLabel)).toHaveValue('');
+    const status = screen.getByLabelText(copy.statusLabel) as HTMLSelectElement;
+    expect([...status.options].map((o) => o.textContent)).toEqual([
+      copy.statusNone,
+      'To Do',
+      'In Progress',
+      'First Draft',
+      'Revised',
+      'Done',
+    ]);
+  });
+
+  it('shows a stored status, and saves a new one in the API’s own words', async () => {
+    const { scene, onSaved } = setup({ status: 'in_progress' });
+    expect(screen.getByLabelText(copy.statusLabel)).toHaveValue('in_progress');
+    fireEvent.change(screen.getByLabelText(copy.statusLabel), { target: { value: 'first_draft' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.save }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(copy.saved));
+    expect(api.calls.at(-1)).toEqual({
+      method: 'PATCH',
+      url: `/api/scenes/${scene.id}`,
+      body: { status: 'first_draft' },
+    });
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: scene.id, status: 'first_draft' }));
+  });
+
+  it('takes a status away as null', async () => {
+    const { scene } = setup({ status: 'done' });
+    fireEvent.change(screen.getByLabelText(copy.statusLabel), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: copy.save }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(copy.saved));
+    expect(api.calls.at(-1)).toEqual({
+      method: 'PATCH',
+      url: `/api/scenes/${scene.id}`,
+      body: { status: null },
+    });
+    expect(screen.getByLabelText(copy.statusLabel)).toHaveValue('');
   });
 
   it('saves only what changed, trims the place, and hands the saved scene back', async () => {

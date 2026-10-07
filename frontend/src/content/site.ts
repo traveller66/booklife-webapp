@@ -5,6 +5,7 @@
  * only. Pages and components read from it, so a redesign (for example a
  * Claude Design hand-off) can change the look without touching the content.
  */
+import type { SceneStatus } from '../lib/manuscript';
 import type { IconName } from './icons';
 
 export const site = {
@@ -907,6 +908,15 @@ export const tensionLabels: Record<1 | 2 | 3 | 4 | 5, string> = {
   5: 'Crisis',
 };
 
+/** Where a scene has got to: the stamp on its card (step 29a). Keys match the API. */
+export const sceneStatuses: Record<SceneStatus, string> = {
+  to_do: 'To Do',
+  in_progress: 'In Progress',
+  first_draft: 'First Draft',
+  revised: 'Revised',
+  done: 'Done',
+};
+
 /** Every word in the book editor: the rail, the manuscript, the writing page and the outline. */
 export const editor = {
   eyebrow: 'The Editor',
@@ -931,6 +941,9 @@ export const editor = {
     empty: 'No chapters yet.',
     noScenes: 'No scenes yet',
     addScene: 'Add a scene to',
+    /** Before the chapter's name, then "as one": "Read Chapter 2 as one" (step 29b). */
+    read: 'Read',
+    asOne: 'as one',
     addChapter: 'Add a chapter',
     adding: 'Adding…',
   },
@@ -954,6 +967,8 @@ export const editor = {
     summaryHint: 'What happens in this chapter, in a line or two.',
     addScene: 'Add a scene',
     addingScene: 'Adding…',
+    /** The chapter's scenes one after another, on one page (step 29b). */
+    readAsOne: 'Read as one',
     deleteChapter: 'Delete this chapter',
     deleteScene: 'Delete this scene',
     confirmChapter: {
@@ -1006,6 +1021,24 @@ export const editor = {
     about: 'About this scene',
   },
   /**
+   * Step 29b: a chapter read as one, as Scrivener's Scrivenings do. Every
+   * scene of the chapter one after another on one sheet, each still its own
+   * scene, each saving itself.
+   */
+  chapter: {
+    back: 'The Manuscript',
+    loading: 'Gathering the chapter…',
+    notFound: 'There is no chapter at this address. It may have been deleted.',
+    intro:
+      'Every scene of the chapter, one after another, as a reader will meet them. Write in any of them; each saves itself a moment after you stop typing.',
+    noScenes: 'No scenes in this chapter yet. Add one in the manuscript or the book down the side.',
+    openScene: 'On its own',
+    sceneBreak: 'Scene break',
+    previous: 'Previous chapter',
+    next: 'Next chapter',
+    neighbours: 'Chapters before and after',
+  },
+  /**
    * Step 28b: the corkboard, which took the outline's place. Every scene as an
    * index card, moved by dragging (or by the keyboard), coloured down its
    * edge by whose eyes it is seen through; by chapter, or a row per point of view.
@@ -1030,6 +1063,8 @@ export const editor = {
     unsaid: 'Not yet said',
     noPov: 'No point of view yet',
     write: 'Write this scene',
+    /** Read before the stamp's words, so a screen reader hears "Status: First Draft". */
+    status: 'Status',
     sceneWord: 'scene',
     scenesWord: 'scenes',
     instructions:
@@ -1086,6 +1121,8 @@ export const editor = {
     povNone: 'No one in particular',
     tensionLabel: 'Tension',
     tensionNone: 'Not yet said',
+    statusLabel: 'Where it has got to',
+    statusNone: 'No status yet',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved.',

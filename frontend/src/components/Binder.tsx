@@ -109,12 +109,13 @@ function BookTree({ storyId, manuscript, reload }: BinderProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const prefix = useId();
   const current = /\/write\/([^/]+)$/.exec(pathname)?.[1] ?? null;
+  const reading = /\/chapters\/([^/]+)$/.exec(pathname)?.[1] ?? null;
   const tree = useRef<HTMLDivElement>(null);
 
   // The scene being written stays in view in a long book, in the rail and in the drawer.
   useEffect(() => {
     tree.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [current, manuscript.state]);
+  }, [current, reading, manuscript.state]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -182,9 +183,19 @@ function BookTree({ storyId, manuscript, reload }: BinderProps) {
                   />
                   <span>{label}</span>
                 </button>
+                <Link
+                  to={`/stories/${storyId}/chapters/${chapter.id}`}
+                  className={
+                    chapter.id === reading ? `${styles.rowTool} ${styles.rowToolHere}` : styles.rowTool
+                  }
+                  aria-label={`${copy.read} ${label} ${copy.asOne}`}
+                  aria-current={chapter.id === reading ? 'page' : undefined}
+                >
+                  <Icon name="book" size={16} />
+                </Link>
                 <button
                   type="button"
-                  className={styles.addScene}
+                  className={styles.rowTool}
                   aria-label={`${copy.addScene} ${label}`}
                   disabled={busy}
                   onClick={() => void addScene(chapter)}

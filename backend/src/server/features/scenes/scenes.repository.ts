@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import { getPool } from '@/server/db/pool';
 import { SceneError } from './scenes.errors';
-import type { CreateSceneInput, UpdateSceneInput } from './scenes.schemas';
+import type { CreateSceneInput, SceneStatus, UpdateSceneInput } from './scenes.schemas';
 
 /**
  * The SQL for scenes, and nothing else. Every query is static text with
@@ -29,6 +29,8 @@ export interface SceneSummary {
   povCharacterId: string | null;
   /** 1 (calm) to 5 (crisis), or null until the writer says. */
   tension: number | null;
+  /** Where the scene has got to (V11), or null until the writer says. */
+  status: SceneStatus | null;
   /** Kept by Postgres from the body. */
   wordCount: number;
   createdAt: string;
@@ -54,6 +56,7 @@ export interface SceneSummaryRow {
   location: string;
   pov_character_id: string | null;
   tension: number | null;
+  status: SceneStatus | null;
   word_count: number;
   created_at: Date;
   updated_at: Date;
@@ -95,7 +98,7 @@ export function createScenesRepository(given?: Queryable): ScenesRepository {
     async list(accountId, chapterId) {
       const { rows } = await db.query<SceneSummaryRow>(
         `SELECT id, story_id, chapter_id, position, title, summary, goal, location, pov_character_id, tension,
-                word_count, created_at, updated_at
+                status, word_count, created_at, updated_at
            FROM scenes
           WHERE chapter_id = $1 AND account_id = $2
           ORDER BY position, id`,
@@ -115,7 +118,7 @@ export function createScenesRepository(given?: Queryable): ScenesRepository {
     async get(accountId, id) {
       const { rows } = await db.query<SceneRow>(
         `SELECT id, story_id, chapter_id, position, title, summary, goal, location, pov_character_id, tension,
-                word_count, body, created_at, updated_at
+                status, word_count, body, created_at, updated_at
            FROM scenes
           WHERE id = $1 AND account_id = $2`,
         [id, accountId],
@@ -129,14 +132,14 @@ export function createScenesRepository(given?: Queryable): ScenesRepository {
       const { rows } = await translated(() =>
         db.query<SceneRow>(
           `INSERT INTO scenes (account_id, story_id, chapter_id, position, title, summary, goal, location,
-                               pov_character_id, tension, body)
+                               pov_character_id, tension, status, body)
            SELECT $1, c.story_id, c.id,
                   COALESCE((SELECT max(position) FROM scenes WHERE chapter_id = c.id), 0) + 1,
-                  $3::text, $4::text, $5::text, $6::text, $7::uuid, $8::smallint, $9::text
+                  $3::text, $4::text, $5::text, $6::text, $7::uuid, $8::smallint, $10::text, $9::text
              FROM chapters c
             WHERE c.id = $2 AND c.account_id = $1
            RETURNING id, story_id, chapter_id, position, title, summary, goal, location, pov_character_id, tension,
-                     word_count, body, created_at, updated_at`,
+                     status, word_count, body, created_at, updated_at`,
           [
             accountId,
             chapterId,
@@ -147,6 +150,7 @@ export function createScenesRepository(given?: Queryable): ScenesRepository {
             input.povCharacterId,
             input.tension,
             input.body,
+            input.status,
           ],
         ),
       );
@@ -172,13 +176,14 @@ export function createScenesRepository(given?: Queryable): ScenesRepository {
                   location         = COALESCE($6, s.location),
                   pov_character_id = CASE WHEN $7::boolean THEN $8::uuid ELSE s.pov_character_id END,
                   tension          = CASE WHEN $9::boolean THEN $10::smallint ELSE s.tension END,
+                  status           = CASE WHEN $13::boolean THEN $14::text ELSE s.status END,
                   body             = COALESCE($11, s.body),
                   chapter_id       = CASE WHEN $12::uuid IS NULL THEN s.chapter_id ELSE COALESCE(t.id, $12::uuid) END,
                   position         = CASE WHEN t.id IS NOT NULL AND t.id <> s.chapter_id THEN t.position ELSE s.position END
              FROM (SELECT 1) AS one LEFT JOIN target t ON true
             WHERE s.id = $1 AND s.account_id = $2
             RETURNING s.id, s.story_id, s.chapter_id, s.position, s.title, s.summary, s.goal, s.location,
-                      s.pov_character_id, s.tension, s.word_count, s.body, s.created_at, s.updated_at`,
+                      s.pov_character_id, s.tension, s.status, s.word_count, s.body, s.created_at, s.updated_at`,
           [
             id,
             accountId,
@@ -192,6 +197,8 @@ export function createScenesRepository(given?: Queryable): ScenesRepository {
             patch.tension ?? null,
             patch.body ?? null,
             patch.chapterId ?? null,
+            patch.status !== undefined,
+            patch.status ?? null,
           ],
         ),
       );
@@ -269,6 +276,7 @@ export function toSceneSummary(row: SceneSummaryRow): SceneSummary {
     location: row.location,
     povCharacterId: row.pov_character_id,
     tension: row.tension,
+    status: row.status,
     wordCount: row.word_count,
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),

@@ -32,6 +32,7 @@ const scenes: SceneSummary[] = [
     location: '',
     povCharacterId: null,
     tension: null,
+    status: null,
     wordCount: 0,
     createdAt: '2026-10-04T09:00:00.000Z',
     updatedAt: '2026-10-04T09:00:00.000Z',

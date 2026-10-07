@@ -1,0 +1,162 @@
+.view {
+  display: grid;
+  gap: 1rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--blue-600);
+}
+
+.quiet {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.missing {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.missing h2 {
+  font-size: var(--step-2);
+}
+
+.failed {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.head {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.head h2 {
+  font-size: var(--step-2);
+  overflow-wrap: anywhere;
+}
+
+.count {
+  font-weight: 700;
+  color: var(--blue-800);
+}
+
+.pages {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.summary {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.intro {
+  color: var(--ink);
+  max-width: 44rem;
+}
+
+/* One sheet for the whole chapter, the scenes on it one after another. */
+.sheet {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.75rem);
+}
+
+.scene {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.sceneHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+
+.sceneName {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--blue-800);
+  overflow-wrap: anywhere;
+}
+
+.own {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--blue-700);
+  text-decoration: none;
+}
+
+.own:hover {
+  background: var(--sky-100);
+}
+
+/*
+ * The prose: the writing page's serif at a reading size, but as tall as its
+ * words (ChapterView sets the height), so the chapter scrolls as one page.
+ * Inside .scene so it outranks the global `textarea.input` (its grip and 9rem).
+ */
+.scene .body {
+  min-height: 6rem;
+  padding: 1rem 1.1rem;
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+  line-height: 1.75;
+  resize: none;
+  overflow: hidden;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: var(--step--1);
+}
+
+.words {
+  font-weight: 700;
+  color: var(--blue-800);
+}
+
+.status {
+  min-height: 1.5em;
+  color: var(--leaf-700);
+  font-weight: 700;
+}
+
+/* A manuscript's scene break, centred between two scenes. */
+.break {
+  margin: 0.5rem 0;
+  text-align: center;
+  letter-spacing: 0.6em;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.neighbours {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+}

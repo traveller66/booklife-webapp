@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
-import { editor, tensionLabels } from '../content/site';
+import { editor, sceneStatuses, tensionLabels } from '../content/site';
 import type { Character } from '../lib/characters';
 import { describeError } from '../lib/describe-error';
 import {
@@ -8,6 +8,7 @@ import {
   SCENE_GOAL_MAX,
   SCENE_LOCATION_MAX,
   SCENE_SUMMARY_MAX,
+  SCENE_STATUSES,
   TENSIONS,
   updateScene,
   type Scene,
@@ -142,6 +143,22 @@ export function SceneDetailsForm({
             {TENSIONS.map((level) => (
               <option key={level} value={String(level)}>
                 {level} · {tensionLabels[level]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-status`}>{copy.statusLabel}</label>
+          <select
+            id={`${id}-status`}
+            className="input"
+            value={draft.status}
+            onChange={(event) => set('status', event.target.value)}
+          >
+            <option value="">{copy.statusNone}</option>
+            {SCENE_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {sceneStatuses[status]}
               </option>
             ))}
           </select>

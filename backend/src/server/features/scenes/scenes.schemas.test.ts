@@ -7,6 +7,7 @@ import {
   SCENE_LOCATION_MAX,
   SCENE_SUMMARY_MAX,
   SCENE_TITLE_MAX,
+  SCENE_STATUSES,
   SceneIdSchema,
   SceneOrderSchema,
   TENSION_MAX,
@@ -35,6 +36,7 @@ const blank = {
   location: '',
   povCharacterId: null,
   tension: null,
+  status: null,
   body: '',
 };
 
@@ -52,6 +54,18 @@ describe('SceneIdSchema', () => {
 describe('CreateSceneSchema', () => {
   it('needs nothing and fills in the defaults', () => {
     expect(CreateSceneSchema.parse({})).toEqual(blank);
+  });
+
+  it('takes a status as one of five words, or none, and nothing else', () => {
+    for (const status of SCENE_STATUSES) expect(CreateSceneSchema.parse({ status }).status).toBe(status);
+    expect(CreateSceneSchema.parse({ status: null }).status).toBeNull();
+    expect(UpdateSceneSchema.parse({ status: null })).toEqual({ status: null });
+    for (const bad of ['Done', 'draft', '', "done'; DROP TABLE scenes; --", 3, true, ['done'], { status: 'done' }]) {
+      const parsed = UpdateSceneSchema.safeParse({ status: bad });
+      expect(parsed.success, JSON.stringify(bad)).toBe(false);
+      expect(parsed.error?.issues[0]?.message).toBe('A status is to do, in progress, first draft, revised or done.');
+    }
+    expect(SCENE_STATUSES).toEqual(['to_do', 'in_progress', 'first_draft', 'revised', 'done']);
   });
 
   it('trims the title and the location, and lets them be empty', () => {

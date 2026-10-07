@@ -751,3 +751,35 @@ HTML5 drag and drop (no touch, no keyboard); the corkboard beside the
 outline (two views of the same cards); colour by tension (point of view
 was the choice); status stamps and Scrivenings (later, if wanted; status
 needs a migration).
+
+## 2026-10-06 · A scene's status: five fixed words in the database, stamped on its card
+
+Step 29a, one of "the 2 changes that need a db change" Rick asked for from
+the Scrivener list. V11 adds `scenes.status`: to do, in progress, first
+draft, revised or done, or NULL for no status yet. The five words are a
+CHECK in Postgres and an enum in zod, so nothing else can be stored; the
+page shows them in title case. A status is set in the scene's details form
+(on the corkboard's card and under the writing page) and shown as a rubber
+stamp at the foot of the card, one ink per status, all well above 4.5:1 on
+the card. The migration went to Neon on Rick's words before the code left
+its branch. **Rejected:** statuses the writer defines, as Scrivener allows
+(a table and an editor for a handful of words); the stamp in the binder
+too (kept to the cards, as the plan said and Rick did not overrule);
+filtering the corkboard by status (not asked for).
+
+## 2026-10-06 · A chapter read as one: one sheet, each scene still its own box
+
+Step 29b, Scrivener's Scrivenings, at Rick's request. `/stories/:id/chapters/:chapterId`
+shows a chapter's scenes one after another with a scene break between,
+each in a box as tall as its words that saves itself with the writing
+page's autosave, now one hook (`useSceneAutosave`) for both. The prose is
+fetched scene by scene (`GET /api/scenes/:id`, the route the writing page
+uses) and only for scenes new to the page, so no save ever reloads what is
+being typed. The way in is "Read as one" on the manuscript's chapter card
+and a book icon on the binder's chapter row. **Rejected:** one text for the
+whole chapter (where one scene ends and the next begins would be a guess,
+and a save would touch every scene); a new backend route for a chapter's
+prose (no migration, no backend change, and a chapter is a handful of
+requests); editing titles and outlines there (the writing page, one link
+away, keeps them); the whole book as one page (a long book would be one
+very long form).

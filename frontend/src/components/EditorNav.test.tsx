@@ -35,6 +35,7 @@ function renderNav(path: string, props: Partial<Parameters<typeof EditorNav>[0]>
       { path: '/stories/:id/manuscript', element },
       { path: '/stories/:id/corkboard', element },
       { path: '/stories/:id/write/:sceneId', element },
+      { path: '/stories/:id/chapters/:chapterId', element },
       { path: '/stories/:id/beats', element },
     ],
     { initialEntries: [path] },
@@ -71,6 +72,12 @@ describe('EditorNav', () => {
     renderNav(`/stories/${story.id}/write/${chapters[0]!.scenes[0]!.id}`);
     expect(screen.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('marks the manuscript as the current part while a chapter is read as one', () => {
+    renderNav(`/stories/${story.id}/chapters/${chapters[0]!.id}`);
+    expect(screen.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('link', { name: 'Corkboard' })).not.toHaveAttribute('aria-current');
   });
 
   it('counts chapters, scenes, words and pages from the tree when it has loaded', () => {

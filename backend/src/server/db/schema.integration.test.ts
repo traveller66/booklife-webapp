@@ -76,11 +76,11 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 10', async () => {
+  it('is at Flyway version 11', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('10');
+    expect(rows[0]?.version).toBe('11');
   });
 
   it('has the thirteen tables and nothing else', async () => {
@@ -1691,6 +1691,33 @@ describe.skipIf(!url)('the schema', () => {
       // The local database may have been claimed by now; the column exists either way.
       expect(rows).toHaveLength(1);
       expect(typeof rows[0].unclaimed).toBe('boolean');
+    });
+  });
+
+  describe('V11: a scene\'s status', () => {
+    it('stamps a scene with one of five words, or none, and refuses anything else', async () => {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [LOCAL_ACCOUNT, story.rows[0]!.id],
+      );
+      const { rows } = await db.query<{ id: string; status: string | null }>(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position) VALUES ($1, $2, $3, 1) RETURNING id, status',
+        [LOCAL_ACCOUNT, story.rows[0]!.id, chapter.rows[0]!.id],
+      );
+      expect(rows[0]!.status).toBeNull();
+      for (const status of ['to_do', 'in_progress', 'first_draft', 'revised', 'done', null]) {
+        const set = await db.query<{ status: string | null }>(
+          'UPDATE scenes SET status = $2 WHERE id = $1 RETURNING status',
+          [rows[0]!.id, status],
+        );
+        expect(set.rows[0]!.status).toBe(status);
+      }
+      for (const bad of ['Done', 'draft', '', "done'; DROP TABLE scenes; --"])
+        await rejects('UPDATE scenes SET status = $2 WHERE id = $1', [rows[0]!.id, bad], /check/i);
     });
   });
 

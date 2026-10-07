@@ -62,6 +62,7 @@ describe('CorkboardView', () => {
       location: 'The lane end',
       povCharacterId: wren.id,
       tension: 4,
+      status: 'first_draft',
       body: 'one two three',
     });
     const b = makeScene(one, { position: 2 });
@@ -116,6 +117,14 @@ describe('CorkboardView', () => {
     expect(within(untold).getByText(copy.unsaid)).toBeInTheDocument();
     expect(within(untold).getByText(copy.noPov)).toBeInTheDocument();
 
+    // Where each scene has got to, stamped on its card; nothing for a scene without a status.
+    const stamp = within(lane).getByText('First Draft');
+    expect(stamp.className).toMatch(/stamp/);
+    expect(stamp.className).toMatch(/firstDraft/);
+    expect(stamp).toHaveTextContent(`${copy.status}: First Draft`);
+    expect(untold.querySelector('[class*="stamp"]')).toBeNull();
+    expect(card('Dawn').querySelector('[class*="stamp"]')).toBeNull();
+
     const legend = screen.getByRole('list', { name: copy.legend });
     expect(
       within(legend)
@@ -162,14 +171,16 @@ describe('CorkboardView', () => {
       target: { value: 'Ash arrives.' },
     });
     fireEvent.change(within(editing).getByLabelText(editor.scene.tensionLabel), { target: { value: '1' } });
+    fireEvent.change(within(editing).getByLabelText(editor.scene.statusLabel), { target: { value: 'done' } });
     fireEvent.click(within(editing).getByRole('button', { name: editor.scene.save }));
     await waitFor(() => expect(within(card('Scene 2')).getByText('Ash arrives.')).toBeInTheDocument());
     expect(within(card('Scene 2')).getByText('Calm')).toBeInTheDocument();
+    expect(within(card('Scene 2')).getByText('Done').className).toMatch(/done/);
     expect(within(card('Scene 2')).queryByLabelText(editor.scene.summaryLabel)).not.toBeInTheDocument();
     expect(api.calls.at(-1)).toEqual({
       method: 'PATCH',
       url: `/api/scenes/${b.id}`,
-      body: { summary: 'Ash arrives.', tension: 1 },
+      body: { summary: 'Ash arrives.', tension: 1, status: 'done' },
     });
   });
 

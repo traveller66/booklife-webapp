@@ -9,6 +9,7 @@ import { EntryPage } from './pages/EntryPage';
 import { FamilyPage } from './pages/FamilyPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { BeatsView } from './pages/editor/BeatsView';
+import { ChapterView } from './pages/editor/ChapterView';
 import { ManuscriptView } from './pages/editor/ManuscriptView';
 import { CorkboardView } from './pages/editor/CorkboardView';
 import { OverviewView } from './pages/editor/OverviewView';
@@ -66,6 +67,8 @@ export const routes: RouteObject[] = [
               { index: true, Component: OverviewView },
               { path: 'manuscript', Component: ManuscriptView },
               { path: 'write/:sceneId', Component: WriteView },
+              // A chapter read as one, every scene on one page (step 29b).
+              { path: 'chapters/:chapterId', Component: ChapterView },
               { path: 'corkboard', Component: CorkboardView },
               // The corkboard took the outline's place (step 28b); an old link still arrives.
               { path: 'outline', element: <Navigate to="../corkboard" replace /> },

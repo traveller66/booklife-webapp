@@ -49,6 +49,7 @@ const scene = (id: string, chapterId: string, position: number, wordCount: numbe
   location: '',
   povCharacterId: null,
   tension: null,
+  status: null,
   wordCount,
   createdAt: when.toISOString(),
   updatedAt: when.toISOString(),

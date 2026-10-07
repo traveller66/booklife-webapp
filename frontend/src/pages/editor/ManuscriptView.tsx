@@ -296,10 +296,22 @@ function ChapterCard({
         </ol>
       )}
 
-      <button type="button" className="btn btn-secondary" disabled={busy} onClick={onAddScene}>
-        <Icon name="plus" size={18} />
-        {busy ? copy.addingScene : copy.addScene}
-      </button>
+      <div className={styles.chapterFoot}>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={onAddScene}>
+          <Icon name="plus" size={18} />
+          {busy ? copy.addingScene : copy.addScene}
+        </button>
+        {chapter.scenes.length > 0 ? (
+          <Link
+            to={`/stories/${storyId}/chapters/${chapter.id}`}
+            className="btn btn-secondary"
+            aria-label={`${copy.readAsOne}: ${label}`}
+          >
+            <Icon name="book" size={18} />
+            {copy.readAsOne}
+          </Link>
+        ) : null}
+      </div>
 
       <ConfirmDialog
         open={confirming !== null}
