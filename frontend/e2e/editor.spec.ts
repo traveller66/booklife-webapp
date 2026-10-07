@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   answerAccount,
   answerArt,
@@ -79,7 +79,12 @@ const STORY: Story = {
 
 const countWords = (text: string) => (text.trim() === '' ? 0 : text.trim().split(/\s+/).length);
 
-async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScenes: Scene[] = []) {
+async function fakeApi(
+  page: Page,
+  initialChapters: Chapter[] = [],
+  initialScenes: Scene[] = [],
+  cast: Array<{ id: string; name: string }> = [],
+) {
   await answerAccount(page);
   await answerWorlds(page);
   await answerArt(page);
@@ -143,7 +148,22 @@ async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScene
       if (method === 'PATCH') Object.assign(story, body, { updatedAt: stamp() });
       return route.fulfill(json({ story: withCounts() }));
     }
-    if (/\/characters$/.test(path)) return route.fulfill(json({ characters: [] }));
+    if (/\/characters$/.test(path))
+      return route.fulfill(
+        json({
+          characters: cast.map((c, i) => ({
+            role: 'supporting',
+            traits: '',
+            backstory: '',
+            arc: '',
+            notes: '',
+            storyId: story.id,
+            createdAt: `2026-10-01T10:0${i}:00.000Z`,
+            updatedAt: `2026-10-01T10:0${i}:00.000Z`,
+            ...c,
+          })),
+        }),
+      );
     if (/\/relationships$/.test(path)) return route.fulfill(json({ relationships: [] }));
     if (/\/manuscript$/.test(path)) return route.fulfill(json({ chapters: tree() }));
     if (/\/manuscript\/prose$/.test(path))
@@ -259,6 +279,8 @@ async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScene
       const scene = scenes.find((s) => s.id === m![1]);
       if (!scene) return route.fulfill(json({ error: 'No such scene.' }, 404));
       if (method === 'PATCH') {
+        if (typeof body.chapterId === 'string' && body.chapterId !== scene.chapterId)
+          scene.position = nextPosition(scenes.filter((s) => s.chapterId === body.chapterId));
         Object.assign(scene, body, { updatedAt: stamp() });
         scene.wordCount = countWords(scene.body);
         return route.fulfill(json({ scene }));
@@ -280,11 +302,11 @@ async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScene
 }
 
 test.describe('the book editor', () => {
-  test('from the shelf into the editor: a chapter and a scene are made, the scene is written and saves itself, the outline is filled in', async ({
+  test('from the shelf into the editor: a chapter and a scene are made, the scene is written and saves itself, its card on the corkboard is filled in', async ({
     page,
     baseURL,
   }) => {
-    test.slow(); // a long journey: shelf, manuscript, writing page, outline and back, on a phone too
+    test.slow(); // a long journey: shelf, manuscript, writing page, corkboard and back, on a phone too
     const w = watch(page);
     const store = await fakeApi(page);
 
@@ -341,9 +363,9 @@ test.describe('the book editor', () => {
     await expect(first.getByRole('link').first()).toContainText('Scene 1');
     await expect(first.getByRole('link').nth(1)).toContainText('The Lane');
 
-    // The outline: the scene's card, edited in place.
-    await rail.getByRole('link', { name: 'Outline' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'The Outline' })).toBeVisible();
+    // The corkboard: the scene's card, edited in place.
+    await rail.getByRole('link', { name: 'Corkboard' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'The Corkboard' })).toBeVisible();
     const laneCard = page.getByRole('heading', { level: 4, name: 'The Lane' }).locator('..').locator('..');
     await expect(laneCard).toContainText('Not yet said');
     await laneCard.getByRole('button', { name: 'Edit: The Lane' }).click();
@@ -351,7 +373,7 @@ test.describe('the book editor', () => {
     await laneCard.getByLabel('Tension').selectOption('4');
     await laneCard.getByRole('button', { name: 'Save' }).click();
     await expect(laneCard).toContainText('The mist rises and Wren waits.');
-    await expect(laneCard).toContainText('4 · Tense');
+    await expect(laneCard).toContainText('Tense');
     expect(store.scenes().find((s) => s.title === 'The lane')).toMatchObject({ tension: 4 });
 
     // Deleting the chapter asks first, and takes its scenes with it.
@@ -581,6 +603,132 @@ test.describe('the book editor', () => {
     expectClean(w, baseURL!);
   });
 
+  test('the corkboard: cards dragged by mouse and by keyboard, across chapters, and between points of view', async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.slow(); // five moves, each saved and the board reloaded
+    const phone = info.project.name === 'phone';
+    // Tall enough that a card and where it goes are both on screen: the drag is under test, not autoscroll.
+    await page.setViewportSize({ width: phone ? 412 : 1360, height: phone ? 2600 : 1500 });
+    const w = watch(page);
+    await underLivePolicy(page);
+    const at = '2026-10-01T10:00:00.000Z';
+    const chapter = (n: number, position: number, title: string): Chapter => ({
+      id: `00000000-0000-4000-8000-00000000008${n}`,
+      storyId: STORY.id,
+      position,
+      title,
+      summary: '',
+      createdAt: at,
+      updatedAt: at,
+    });
+    const wren = { id: '00000000-0000-4000-8000-000000000071', name: 'Wren' };
+    const ash = { id: '00000000-0000-4000-8000-000000000072', name: 'Ash' };
+    const scene = (n: number, of: Chapter, position: number, title: string, pov: string | null): Scene => ({
+      id: `00000000-0000-4000-8000-00000000009${n}`,
+      storyId: STORY.id,
+      chapterId: of.id,
+      position,
+      title,
+      summary: `What happens in ${title}.`,
+      goal: '',
+      location: '',
+      povCharacterId: pov,
+      tension: null,
+      wordCount: 0,
+      body: '',
+      createdAt: at,
+      updatedAt: at,
+    });
+    const [turning, glade, last] = [
+      chapter(1, 1, 'the turning'),
+      chapter(2, 2, 'into the glade'),
+      chapter(3, 3, ''),
+    ];
+    const store = await fakeApi(
+      page,
+      [turning, glade, last],
+      [
+        scene(1, turning, 1, 'the lane', wren.id),
+        scene(2, turning, 2, 'the gate', ash.id),
+        scene(3, turning, 3, 'night', null),
+        scene(4, glade, 1, 'dawn', wren.id),
+      ],
+      [wren, ash],
+    );
+    const titlesIn = (of: Chapter) =>
+      store
+        .scenes()
+        .filter((s) => s.chapterId === of.id)
+        .sort((x, y) => x.position - y.position)
+        .map((s) => s.title);
+    const handle = (title: string) => page.getByRole('button', { name: `Move: ${title}`, exact: true });
+    const dragTo = async (title: string, target: Locator) => {
+      const from = (await handle(title).boundingBox())!;
+      const to = (await target.boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 + 8, { steps: 4 });
+      // Once a card is lifted, dnd-kit measures where everything is over the next frames; a hand
+      // never moves faster than that, and neither does this one.
+      await page.waitForTimeout(150);
+      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 24 });
+      await page.mouse.move(to.x + to.width / 2 + 2, to.y + to.height / 2 + 2, { steps: 2 });
+      await page.waitForTimeout(150);
+      await page.mouse.up();
+    };
+    const card = (title: string) =>
+      page
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('heading', { level: 4, name: title, exact: true }) });
+
+    await page.goto(`/stories/${STORY.id}/corkboard`);
+    await expect(page.getByRole('heading', { level: 2, name: 'The Corkboard' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Whose eyes' })).toContainText('Wren');
+    await expect(card('The Lane')).toContainText('What happens in the lane.');
+
+    // By mouse, into the empty chapter: the scene moves there.
+    await dragTo('The Lane', page.getByRole('region', { name: 'Chapter 3', exact: true }).locator('ol'));
+    await expect.poll(() => titlesIn(last)).toEqual(['the lane']);
+    expect(titlesIn(turning)).toEqual(['the gate', 'night']);
+    await expect(page.getByRole('region', { name: 'Chapter 3', exact: true })).toContainText('The Lane');
+
+    // By mouse, within a chapter: Night before The Gate.
+    await dragTo('Night', card('The Gate'));
+    await expect.poll(() => titlesIn(turning)).toEqual(['night', 'the gate']);
+
+    // By keyboard: The Gate picked up, moved back one place, put down (once the last move is saved
+    // and the board unlocked, as a writer would see it).
+    await expect(handle('The Gate')).toHaveAttribute('aria-disabled', 'false');
+    await handle('The Gate').focus();
+    await page.keyboard.press('Space');
+    // Each key waits for what a screen reader would say, as a listener would: picked up, then
+    // over Night (dnd-kit takes a moment after each key to measure where the cards are).
+    const said = page.locator('[aria-live]');
+    await expect(said).toHaveText('The Gate: The Gate, The Turning.');
+    await page.waitForTimeout(100); // the arrows are listened for from the next tick
+    await page.keyboard.press(phone ? 'ArrowUp' : 'ArrowLeft');
+    await expect(said).toHaveText('The Gate: Night, The Turning.');
+    await page.keyboard.press('Space');
+    await expect(said).toHaveText('The Gate dropped at Night, The Turning.');
+    await expect.poll(() => titlesIn(turning)).toEqual(['the gate', 'night']);
+
+    // By point of view: a row each, and Night given to Ash by dropping it in Ash's row.
+    await page.getByRole('button', { name: 'By point of view' }).click();
+    await expect(page).toHaveURL(/\?by=pov$/);
+    const row = (name: string) => page.getByRole('region', { name: new RegExp(`^${name}\\b`) });
+    await expect(row('Wren')).toContainText('2 scenes');
+    await dragTo('Night', row('Ash').locator('ol'));
+    await expect.poll(() => store.scenes().find((s) => s.title === 'night')?.povCharacterId).toBe(ash.id);
+    await expect(row('Ash')).toContainText('2 scenes');
+    await expect(row('No point of view yet')).toContainText('No scenes through these eyes yet');
+
+    await page.setViewportSize({ width: phone ? 412 : 1360, height: 800 });
+    await expectNoHorizontalScroll(page);
+    expectClean(w, baseURL!);
+  });
+
   test('the whole book downloads as plain text and as Markdown, made on the page from the saved prose', async ({
     page,
     baseURL,
@@ -660,7 +808,7 @@ test.describe('the book editor', () => {
     expectClean(w, baseURL!);
   });
 
-  test('the manuscript, the writing page, the outline and the beat sheet have no accessibility violations, colour contrast included', async ({
+  test('the manuscript, the writing page, the corkboard both ways and the beat sheet have no accessibility violations, colour contrast included', async ({
     page,
   }) => {
     // Four pages through axe on a phone takes longer than the default budget on a busy machine.
@@ -694,13 +842,14 @@ test.describe('the book editor', () => {
     for (const path of [
       `/stories/${STORY.id}/manuscript`,
       `/stories/${STORY.id}/write/${scene.id}`,
-      `/stories/${STORY.id}/outline`,
+      `/stories/${STORY.id}/corkboard`,
+      `/stories/${STORY.id}/corkboard?by=pov`,
       `/stories/${STORY.id}/beats`,
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
       await expect(page.locator('nav[aria-label="Parts of the book"] ~ dl')).toContainText('1 chapter');
-      if (path.endsWith('/outline')) {
+      if (path.includes('/corkboard')) {
         await page.getByRole('button', { name: 'Edit: The Lane' }).click();
         await expect(page.getByLabel('What happens')).toBeVisible();
       }

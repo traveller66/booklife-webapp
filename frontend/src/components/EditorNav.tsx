@@ -52,7 +52,12 @@ export function EditorNav({
       active: here === `${base}/manuscript` || here.startsWith(`${base}/write/`),
       exact: here === `${base}/manuscript`,
     },
-    { to: `${base}/outline`, label: copy.nav.outline, icon: 'list', active: here === `${base}/outline` },
+    {
+      to: `${base}/corkboard`,
+      label: copy.nav.corkboard,
+      icon: 'corkboard',
+      active: here === `${base}/corkboard`,
+    },
     { to: `${base}/beats`, label: copy.nav.beats, icon: 'target', active: here === `${base}/beats` },
   ];
 
