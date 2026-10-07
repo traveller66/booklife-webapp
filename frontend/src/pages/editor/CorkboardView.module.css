@@ -71,6 +71,13 @@
   min-width: 0;
 }
 
+/* While a card is carried, the window scrolls a few pixels at a time, every few milliseconds.
+   A smooth scroll starts over at each step in Firefox and Safari and the page never moves, so the
+   page's smooth scrolling rests until the card is put down. */
+:global(html):has(.board[data-carrying]) {
+  scroll-behavior: auto;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

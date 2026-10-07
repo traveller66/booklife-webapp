@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectClean, expectForestPhoto, expectNoHorizontalScroll, watch } from './helpers';
+import { expectClean, expectForestPhoto, expectNoHorizontalScroll, isPhone, watch } from './helpers';
 
 /**
  * The journeys a reader takes, on a phone and on a desktop (see
@@ -18,7 +18,7 @@ test.describe('home', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a Story from a Seed.');
     const workshop = page.getByRole('region', { name: 'The Workshop' });
     await expect(workshop.getByRole('link')).toHaveCount(6);
-    await expectForestPhoto(page, info.project.name === 'phone' ? 'phone' : 'desktop');
+    await expectForestPhoto(page, isPhone(info) ? 'phone' : 'desktop');
     await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);
   });
@@ -47,7 +47,7 @@ test.describe('navigation', () => {
   }, info) => {
     const w = watch(page);
     await page.goto('/');
-    if (info.project.name === 'phone') {
+    if (isPhone(info)) {
       await page.getByRole('button', { name: 'Menu' }).click();
       const sheet = page.getByRole('dialog', { name: 'Menu' });
       await expect(sheet).toBeVisible();
@@ -64,7 +64,7 @@ test.describe('navigation', () => {
   });
 
   test('the desktop Workshop drop-down lists every tool', async ({ page }, info) => {
-    test.skip(info.project.name === 'phone', 'the drop-down only exists on wide screens');
+    test.skip(isPhone(info), 'the drop-down only exists on wide screens');
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: 'Main' });
     await nav.getByText('Workshop').click();
@@ -75,7 +75,7 @@ test.describe('navigation', () => {
   });
 
   test('the menu sheet closes on Escape and on a tap outside', async ({ page }, info) => {
-    test.skip(info.project.name !== 'phone', 'the sheet only exists on phones');
+    test.skip(!isPhone(info), 'the sheet only exists on phones');
     await page.goto('/');
     await page.getByRole('button', { name: 'Menu' }).click();
     const sheet = page.getByRole('dialog', { name: 'Menu' });
@@ -115,6 +115,7 @@ test.describe('addresses', () => {
 
 test.describe('the forest', () => {
   test('has pixies and lights, with blue among them, moving out of step', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' }); // about motion, whatever the project asks for
     await page.goto('/');
     const hues = await page
       .locator('[data-pixie]')
@@ -136,6 +137,7 @@ test.describe('the forest', () => {
   });
 
   test('each pixie and the pocket it clears in the mist move in step', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' }); // about motion, whatever the project asks for
     await page.goto('/');
     const pairs = await page.evaluate(() => {
       const timeOf = (el: Element | null, name: RegExp) =>

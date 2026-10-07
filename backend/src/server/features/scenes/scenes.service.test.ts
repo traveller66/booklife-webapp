@@ -97,7 +97,9 @@ describe('scenes service', () => {
     });
 
     it('refuses bad input with the issues named, without touching the database', async () => {
-      const error = await failure(service.create(ACCOUNT, CHAPTER, { tension: 9, body: 7, status: 'Done', extra: 1 }));
+      const error = await failure(
+        service.create(ACCOUNT, CHAPTER, { tension: 9, body: 7, status: 'Done', extra: 1 }),
+      );
       expect(error.code).toBe('invalid');
       expect(error.message).toBe('That scene cannot be saved as it is.');
       expect(error.issues.map((i) => i.path).sort()).toEqual(['', 'body', 'status', 'tension']);

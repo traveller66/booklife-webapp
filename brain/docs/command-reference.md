@@ -24,7 +24,7 @@ press Ctrl+C.
 | `docker compose ps` | Confirms the database container is up and mapped to port **5434**. |
 | `npm run dev:backend` | Starts the Next.js API on port **8457**. |
 | `npm run dev:frontend` | Starts the React/Vite site on port **5174**. |
-| Open `http://localhost:8457/api/health` | Health check. Expect `ok` with `schemaVersion` `10` (the latest migration). |
+| Open `http://localhost:8457/api/health` | Health check. Expect `ok` with `schemaVersion` `11` (the latest migration). |
 | Open `http://localhost:5174` | The site. |
 | `npm run db:down` | Stops the database and keeps the data. `docker compose down -v` instead **erases** it for a fresh start. |
 
@@ -49,6 +49,14 @@ npx vitest run
 Remove-Item Env:TEST_DATABASE_URL
 cd ..
 ```
+
+**The browser journeys** run the production build in real browsers, with the
+API answered inside the browser (no backend or database needed):
+
+| Command | What it does |
+| --- | --- |
+| `npm --prefix frontend run e2e` | Chromium: a phone (Pixel 7) and a desktop. About 3 minutes. |
+| `npm run e2e:browsers` | Firefox and WebKit (Safari's engine): a desktop each and an iPhone, inside Docker's Linux with Microsoft's Playwright image (3.5 GB, pulled once). With reduced motion: headless, they paint the moving forest at a frame or two a second. The log and any failure's screenshots land in `tools/browsers/out/`. Add `-- --project=iphone -g "beat sheet"` to run a part. Run it alone: six workers filled Docker's memory once. |
 
 ## 3. Database
 

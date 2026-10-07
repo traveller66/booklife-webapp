@@ -243,6 +243,20 @@ describe('CorkboardView', () => {
     expect(api.calls.filter((call) => call.method !== 'GET')).toEqual([]);
   });
 
+  it('marks the board only while a card is carried, so the page’s smooth scrolling rests for the drag', async () => {
+    const { story, a } = book();
+    await open(story.id);
+    const carrying = () => document.querySelector('[data-carrying]');
+    expect(carrying()).toBeNull();
+    act(() => board().onDragStart({ active: { id: a.id } }));
+    expect(carrying()).toContainElement(column(/One/));
+    act(() => board().onDragCancel());
+    expect(carrying()).toBeNull();
+    act(() => board().onDragStart({ active: { id: a.id } }));
+    await act(async () => board().onDragEnd({ active: { id: a.id }, over: { id: a.id } }));
+    expect(carrying()).toBeNull();
+  });
+
   it('says why a move was refused, and shows the book as it is', async () => {
     const { story, one, a, b } = book();
     await open(story.id);

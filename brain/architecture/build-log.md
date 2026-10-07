@@ -3153,3 +3153,132 @@ and a resize grip) outranking the page's own box; the rule is now
 - A chapter of many long scenes for speed (each scene is one request).
 - Two scenes saved in the same instant: each save hands the tree the
   latest render's copy, so one count could lag until the next save.
+
+## Step 30 · Firefox and Safari
+
+The first run in Firefox and WebKit, Safari's engine (step 29), left five
+things to look into and seven the test harness could not do. Rick took the
+plan with "go ahead" on 2026-10-07. Of the five, two were the site's: the
+beat sheet's explanation running off an iPhone (30a) and the corkboard's
+autoscroll standing still (30b). The other three were the harness's
+(30c): Art Grab's picture was a corrupt PNG in the journeys themselves, and
+the story "deleted in Safari" and Tesni's timeouts were headless Firefox
+and WebKit painting the moving forest at a frame or two a second. Before
+the work, step 29's three backend tests were run through Prettier: they
+had gone in unformatted, so CI's format check was failing on `dev` and
+`main`.
+
+### 30a · The beat sheet's explanation, on an iPhone
+
+The "?" beside a beat opens a bubble 26rem wide (less on a narrow window),
+hung from the "?" itself. Where the "?" fell, after the beat's name and its
+pill, decided where the bubble started; on an iPhone 14 (390 px) it began
+mid-card and ran 206 px off the screen. Below 60rem the bubble now hangs
+from the whole head of the card, as wide as the card at most, wherever the
+"?" has wrapped to; on a wide screen it is as it was, its right edge on
+the "?".
+
+| Path | What |
+| --- | --- |
+| `frontend/src/pages/editor/BeatsView.module.css` | `.beatHead` holds the bubble below 60rem, `width: min(26rem, 100%)`; `.tip` holds it from 60rem |
+| `frontend/e2e/editor.spec.ts` | the beat sheet journey checks the open bubble's right edge against the card and the window, and the page for sideways scroll: 596 px on a 390 px screen before the fix |
+
+### 30b · A carried card scrolls the page in Firefox and Safari
+
+dnd-kit scrolls the window under a card carried to its edge with a
+`scrollBy` every 5 ms. The site's `html { scroll-behavior: smooth }` makes
+each call a smooth scroll; Chromium adds them up, Firefox and WebKit start
+each one over, and the page never moved. While a card is carried the
+board carries `data-carrying`, and `html:has(.board[data-carrying])` sets
+scrolling to `auto`; once the card is put down, smooth scrolling is back
+for everything else.
+
+| Path | What |
+| --- | --- |
+| `frontend/src/pages/editor/CorkboardView.tsx`, `.module.css` | `data-carrying` on the board while a card is held; the rule that rests smooth scrolling |
+| `frontend/src/pages/editor/CorkboardView.test.tsx` | the mark set on lifting, gone when the drag ends or is cancelled |
+| `frontend/e2e/editor.spec.ts` | the autoscroll journey asks for motion whatever its project asks for, so it runs with smooth scrolling on: failed in WebKit before the fix, passes in Firefox and WebKit after |
+
+### 30c · The journeys in Firefox and Safari, from Docker
+
+```mermaid
+flowchart LR
+  npm["npm run e2e:browsers<br/>tools/browsers/run.mjs"] -- "docker run<br/>frontend read-only" --> img["mcr.microsoft.com/playwright<br/>(the frontend's Playwright version)"]
+  img -- "inside.sh: copy, npm ci, vite build" --> pw["playwright.browsers.config.ts<br/>firefox · safari · iphone<br/>reduced motion · 60 s"]
+  pw -- "the same e2e/*.spec.ts" --> site["vite preview :4174<br/>the API answered in the browser"]
+  pw -- "log, screenshots, traces" --> out["tools/browsers/out/<br/>(not in git)"]
+```
+
+What the rest of the first run's failures turned out to be:
+
+- **No graphics card.** Headless in the Playwright image, Firefox paints
+  the home page at 2.2 frames a second and WebKit at 0.2 to 1.1 while the
+  forest moves (48 animations under a mist of three large SVG blurs inside
+  a mask whose clearings move with the pixies); with reduced motion, both
+  at 60. Every click waits on a frame, so journeys timed out at clicks: the
+  story journey in Safari, Tesni (her hunt needs sixty frames a second),
+  and the corkboard and characters journeys in the first run. The three
+  projects now ask for reduced motion, a mode the site already has. Even
+  then each change to a page costs one full repaint in WebKit, 1.7 to 4.3 s
+  a click, so the story journey reached its last check at 30.1 s, after the
+  delete had worked (its trace: the dialog, "Keep it", "Delete it", the
+  DELETE, back on the shelf): the config gives these engines twice
+  Chromium's budget. WebKit's Windows build was tried and dropped: 1.5 s a
+  frame even with nothing moving. Firefox will not start on this machine.
+- **Art Grab's stand-in picture** was a 4 × 3 PNG whose IDAT chunk had a
+  bad checksum and deflate data that would not inflate. Chromium drew what
+  it could; Firefox called it corrupt, so its preview never counted as
+  drawn. Now a whole one, made and checked chunk by chunk.
+- **The harness:** clipboard permissions only Chromium knows (now granted
+  there alone, and the text the page hands the clipboard checked in every
+  engine); the finger drag's CDP touch session, Chromium's own (skipped
+  elsewhere); a picture preview's `blob:` address, which WebKit reports as
+  a request (one of the site's own is allowed); phones told by device
+  (`isPhone(info)`), not by a project named `phone`.
+- **Found on the way:** the corkboard drag journey's 1500 px window put the
+  empty chapter in autoscroll's band at the window's foot; Firefox, a
+  quarter-second a mouse step, scrolled it away before the drop. The window
+  is now 2600 px, taller than the board, as the journey's own comment
+  intended.
+
+| Path | What |
+| --- | --- |
+| `frontend/playwright.browsers.config.ts` | Firefox desktop, Safari desktop, iPhone 14; reduced motion; twice the time budget |
+| `tools/browsers/run.mjs`, `inside.sh` | `npm run e2e:browsers [-- options]`: Docker, the image matching the frontend's Playwright, three workers (six filled Docker's 8 GB and hung its engine for an hour), the log and the failures' leftovers copied out of the container |
+| `frontend/e2e/helpers.ts` | `isPhone(info)`; a `blob:` address of the site's own counts as staying on the site |
+| `frontend/e2e/*.spec.ts` | `isPhone` throughout; the Family invite's clipboard; the finger drag Chromium only; the forest's two motion journeys and the autoscroll ask for motion; Tesni's hunt skipped where motion is reduced, with the reason; the corkboard drag at 2600 px |
+| `frontend/e2e/art.spec.ts` | a whole PNG |
+| `package.json`, `.gitignore`, `frontend/tsconfig.e2e.json` | the script; `tools/browsers/out/`; the config typechecked |
+
+**Verified**
+
+- Frontend `npm run check`: 940 tests (85 files), coverage 97.7 / 92.34 /
+  97.68 / 98.79. A first run failed two Art Grab tests this step did not
+  touch (a text not found within the default second, under load); both
+  passed alone and in the whole check run again.
+- Backend `npm run check` with the Docker Postgres at V11: 1095 tests (108
+  files), coverage 99.95 / 99.43 / 100 / 100. Root `format:check` clean.
+- Chromium journeys (`npm --prefix frontend run e2e`): 110 passed, 4
+  skipped, run alone. One earlier run failed 7 phone journeys while the
+  hung Docker engine came back to life under it; rerun quiet, all passed.
+- Firefox and WebKit (`npm run e2e:browsers`, three workers, 9.7 minutes):
+  160 passed, 11 skipped, none failed. The 11 by design: five of
+  journeys for the other kind of screen (phone-only on the desktops,
+  desktop-only on the iPhone), Tesni's hunt in all three projects, the
+  finger drag in all three. The run before the last two fixes: 157 passed,
+  3 failed (the story journey's budget in Safari and on the iPhone, the
+  corkboard drag in Firefox).
+- Each fix shown failing first: the beat sheet check on the iPhone (596 px
+  against 372), the autoscroll journey in WebKit; frame rates measured in
+  the Docker image and in WebKit on Windows; the corkboard's layout
+  sampled for four seconds (steady, so not fonts); the PNG decoded.
+
+**Not verified**
+
+- Real devices: whether Safari on an iPhone or a Mac, and Firefox on a
+  desktop with its graphics card, move the forest smoothly; headless
+  numbers say nothing either way about a real one. Tesni's hunt has run in
+  Chromium only.
+- `tools/browsers/run.mjs` has no tests of its own: it builds one `docker
+  run`, and the runs above are its test.
+- Live: on `dev`, waiting for Rick's merge to `main`.

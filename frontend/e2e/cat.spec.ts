@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerAccount, expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import { answerAccount, expectClean, expectNoHorizontalScroll, isPhone, watch } from './helpers';
 
 /**
  * Tesni, the Siamese on the home page's Workshop cards (step 25): away on
@@ -19,8 +19,12 @@ test.describe('Tesni', () => {
     page,
     baseURL,
   }, info) => {
+    test.skip(
+      info.project.use.contextOptions?.reducedMotion === 'reduce',
+      'run with reduced motion: headless Firefox and WebKit paint the moving forest at one or two frames a second, and her hunt needs sixty',
+    );
     test.slow();
-    const phone = info.project.name === 'phone';
+    const phone = isPhone(info);
     const w = watch(page);
     await answerAccount(page);
     await page.goto('/');
@@ -74,7 +78,7 @@ test.describe('Tesni', () => {
     await answerAccount(page);
     await page.goto('/');
     const inHeader = page.getByRole('banner').getByRole('button', { name: 'Call Tesni' });
-    if (info.project.name === 'phone') {
+    if (isPhone(info)) {
       await expect(inHeader).toBeHidden();
       await page.getByRole('button', { name: 'Menu' }).click();
       await expect(
@@ -105,7 +109,7 @@ test.describe('Tesni', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await answerAccount(page);
     await page.goto('/');
-    await press(page, 'Call Tesni', info.project.name === 'phone');
+    await press(page, 'Call Tesni', isPhone(info));
     await expect(cat(page)).not.toHaveAttribute('visibility');
     const first = await cat(page).getAttribute('transform');
     await page.waitForTimeout(4_000);

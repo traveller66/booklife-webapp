@@ -56,6 +56,10 @@ faked repository, repositories against a real Postgres.
   with coverage inside `npm run check` in both apps and fails below 85% on
   lines, branches, functions and statements. Pages also get axe-core
   accessibility checks; the schema gets its own tests against Postgres.
+  Browser journeys (`frontend/e2e/`) run the production build in Chromium,
+  a phone and a desktop, in CI on every push, and in Firefox and WebKit by hand
+  (`npm run e2e:browsers`, in Docker, with reduced motion; decision log
+  2026-10-07).
 - **Security is tested, not assumed.** Every API response carries nine
   security headers and the tests assert them; the website's hosting config
   carries a strict Content-Security-Policy that a test parses directive by

@@ -7,6 +7,7 @@ import {
   answerWorlds,
   expectClean,
   expectNoHorizontalScroll,
+  isPhone,
   underLivePolicy,
   watch,
 } from './helpers';
@@ -535,6 +536,13 @@ test.describe('the book editor', () => {
     await page.mouse.move(0, 0);
     await catalyst.getByRole('button', { name: 'What this beat is: Catalyst' }).click();
     await expect(tip).toBeVisible();
+    // Never past the card's right edge nor off the window, on any screen (it ran 206 px off an iPhone, 2026-10-06).
+    const [bubble, inside] = [(await tip.boundingBox())!, (await catalyst.boundingBox())!];
+    expect(bubble.x).toBeGreaterThanOrEqual(0);
+    expect(bubble.x + bubble.width).toBeLessThanOrEqual(
+      Math.min(inside.x + inside.width, page.viewportSize()!.width),
+    );
+    await expectNoHorizontalScroll(page);
     await catalyst.getByRole('button', { name: 'What this beat is: Catalyst' }).click();
     // Closed by the press, but still shown while the button keeps keyboard focus (by design); move on.
     await catalyst.getByLabel('In this story').focus();
@@ -594,7 +602,7 @@ test.describe('the book editor', () => {
     baseURL,
   }, info) => {
     test.slow(); // five scenes opened, on a phone through a drawer each time
-    const phone = info.project.name === 'phone';
+    const phone = isPhone(info);
     const w = watch(page);
     await underLivePolicy(page);
     const at = '2026-10-01T10:00:00.000Z';
@@ -699,7 +707,7 @@ test.describe('the book editor', () => {
     baseURL,
   }, info) => {
     test.slow(); // two chapters opened, a reload, and two saves waited for
-    const phone = info.project.name === 'phone';
+    const phone = isPhone(info);
     const w = watch(page);
     await underLivePolicy(page);
     const at = '2026-10-01T10:00:00.000Z';
@@ -802,9 +810,11 @@ test.describe('the book editor', () => {
     baseURL,
   }, info) => {
     test.slow(); // five moves, each saved and the board reloaded
-    const phone = info.project.name === 'phone';
-    // Tall enough that a card and where it goes are both on screen: the drag is under test, not autoscroll.
-    await page.setViewportSize({ width: phone ? 412 : 1360, height: phone ? 2600 : 1500 });
+    const phone = isPhone(info);
+    // Taller than the whole board, so nothing can scroll: the drag is under test, not autoscroll. At 1500 a
+    // desktop's empty chapter sat in autoscroll's band at the window's foot, and Firefox, a quarter-second
+    // a mouse step, scrolled it away before the drop (2026-10-07).
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 2600 });
     const w = watch(page);
     await underLivePolicy(page);
     const { store, turning, last, ash, titlesIn, handle, dragTo, card } = await corkboardBook(page);
@@ -858,8 +868,10 @@ test.describe('the book editor', () => {
   test('on a phone, a finger carries a card by its handle, through the browser’s own touch input', async ({
     page,
     baseURL,
+    browserName,
   }, info) => {
-    test.skip(info.project.name !== 'phone', 'a finger is a phone’s');
+    test.skip(!isPhone(info), 'a finger is a phone’s');
+    test.skip(browserName !== 'chromium', 'the touch input is sent through Chromium’s own protocol (CDP)');
     const w = watch(page);
     await underLivePolicy(page);
     const { turning, titlesIn, handle, card } = await corkboardBook(page);
@@ -893,7 +905,10 @@ test.describe('the book editor', () => {
     baseURL,
   }, info) => {
     test.slow();
-    const phone = info.project.name === 'phone';
+    const phone = isPhone(info);
+    // With motion, whatever the project asks for: the page's smooth scrolling is what stopped this
+    // drag in Firefox and WebKit (2026-10-07).
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const w = watch(page);
     await underLivePolicy(page);
     const { last, titlesIn, handle } = await corkboardBook(page);

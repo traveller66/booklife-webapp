@@ -783,3 +783,20 @@ prose (no migration, no backend change, and a chapter is a handful of
 requests); editing titles and outlines there (the writing page, one link
 away, keeps them); the whole book as one page (a long book would be one
 very long form).
+
+## 2026-10-07 · Firefox and Safari's engine: by hand in Docker, with reduced motion
+
+Step 30. The browser journeys run in Firefox and WebKit through
+`npm run e2e:browsers`: Microsoft's Playwright image on Docker's Linux,
+before a release rather than on every push, with reduced motion asked for
+and twice Chromium's time budget. Headless and without a graphics card,
+both paint the moving forest at a frame or two a second, and every click
+waits on a frame; reduced motion is a mode the site already offers its
+readers, and the journeys about motion ask for it back. **Rejected:**
+running them with motion (timeouts everywhere, nothing learned about the
+site); hiding the forest in the tests (a stylesheet the Content-Security-
+Policy under test would refuse, and not a mode any reader can choose);
+WebKit's Windows build (1.5 s a frame even with nothing moving); CI on
+every push (about ten minutes of the private repository's free minutes
+each time, and a 3.5 GB image). Whether a real iPhone, Mac or Firefox moves
+the forest smoothly is for a real device to say.

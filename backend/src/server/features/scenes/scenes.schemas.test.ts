@@ -60,10 +60,21 @@ describe('CreateSceneSchema', () => {
     for (const status of SCENE_STATUSES) expect(CreateSceneSchema.parse({ status }).status).toBe(status);
     expect(CreateSceneSchema.parse({ status: null }).status).toBeNull();
     expect(UpdateSceneSchema.parse({ status: null })).toEqual({ status: null });
-    for (const bad of ['Done', 'draft', '', "done'; DROP TABLE scenes; --", 3, true, ['done'], { status: 'done' }]) {
+    for (const bad of [
+      'Done',
+      'draft',
+      '',
+      "done'; DROP TABLE scenes; --",
+      3,
+      true,
+      ['done'],
+      { status: 'done' },
+    ]) {
       const parsed = UpdateSceneSchema.safeParse({ status: bad });
       expect(parsed.success, JSON.stringify(bad)).toBe(false);
-      expect(parsed.error?.issues[0]?.message).toBe('A status is to do, in progress, first draft, revised or done.');
+      expect(parsed.error?.issues[0]?.message).toBe(
+        'A status is to do, in progress, first draft, revised or done.',
+      );
     }
     expect(SCENE_STATUSES).toEqual(['to_do', 'in_progress', 'first_draft', 'revised', 'done']);
   });
