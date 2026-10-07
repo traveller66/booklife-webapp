@@ -3278,13 +3278,13 @@ What the rest of the first run's failures turned out to be:
 - Real devices: whether Safari on an iPhone or a Mac, and Firefox on a
   desktop with its graphics card, move the forest smoothly; headless
   numbers say nothing either way about a real one. Tesni's hunt has run in
-  Chromium only. Rick has no Apple device, so Safari stays unchecked.
+  Chromium only. Rick has no iPhone, so Safari stays unchecked.
 - `tools/browsers/run.mjs` has no tests of its own: it builds one `docker
   run`, and the runs above are its test.
 - Live: merged (PR #19), and the live site serves the new bundle with
   health at 11; nothing was clicked through there.
 
-**Afterwards:** `gitleaks-action` 2 → 3 by hand on `dev`, and Dependabot's
-four PRs from 2026-10-04 closed by deleting their branches (the grouped
-majors that could not install, `upload-artifact` 7 already in, and
-gitleaks), at Rick's word.
+**Afterwards:** `gitleaks-action` 2 → 3 by hand on `dev`. Dependabot's four
+PRs from 2026-10-04 were already closed when their branches were to be
+deleted (the grouped majors that could not install, `upload-artifact` 7
+already in, and gitleaks).

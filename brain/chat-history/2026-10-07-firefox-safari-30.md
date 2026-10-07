@@ -77,23 +77,25 @@ could not do), he said "go ahead".
 - Rick merged `dev` into `main` (PR #19). The live site served the new
   bundle (`index-Bs3VI5Oo.js`, the same as a local build) and health said
   `schemaVersion` 11.
-- Rick has no iPhone (and no Mac), so Safari on a real device stays
-  unverified.
+- Rick has no iPhone, so Safari on a real phone stays unverified.
 - The four Dependabot PRs from 2026-10-04, on Rick's "yes" (he did not
   know how to close them): `gitleaks-action` 2 → 3 made by hand on `dev`
-  (one line in `ci.yml`, as Dependabot's PR had it); then all four
-  branches deleted on GitHub, which closes their PRs: the two grouped
-  majors that could not install (majors are done by hand, decision log
-  2026-10-04), `upload-artifact` 7 (already on `dev`), and gitleaks.
-  `wip/step-29-status` deleted too (all of it in `dev` and `main`).
+  (one line in `ci.yml`, as Dependabot's PR had it). The plan was then
+  to delete the four PRs' branches, which closes them, but they were
+  already gone from GitHub (`git ls-remote`): closed by Rick or by
+  Dependabot itself in the minutes before. Nothing of theirs is lost: the
+  two grouped majors could not install (majors are done by hand, decision
+  log 2026-10-04), `upload-artifact` 7 was already on `dev`, and gitleaks
+  is now there. `wip/step-29-status` deleted (all of it in `dev` and
+  `main`).
 
 ## Open / next
 
 1. **Merge `dev` into `main`** (Rick, a PR) for the gitleaks bump and
    these notes; CI's gitleaks job on the `dev` push shows whether v3 runs.
 2. **Firefox on a real desktop** (Rick, if he has it): the live home page:
-   does the forest move smoothly, and does Tesni run in? Safari cannot be
-   checked without Apple hardware. If the forest stutters, a step to make
+   does the forest move smoothly, and does Tesni run in? Safari needs an
+   iPhone or a Mac. If the forest stutters, a step to make
    the mist cheaper to paint (pre-blurred shapes instead of SVG blur
    filters under the moving mask).
 3. From before: step 29 on the live site (a stamp, a chapter read as one);
