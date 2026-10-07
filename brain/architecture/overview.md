@@ -135,9 +135,15 @@ the view the address names through React Router's outlet context
 set in, and the cast),
 the manuscript (chapters and scenes, and since step 27 the whole book
 downloaded as one .txt or .md file, made in the browser), a scene to write
-(`/stories/:id/write/:sceneId`), the outline and the beat sheet. The views
-change what they must and hand the result back, so the rail
-(`components/EditorNav.tsx`) always shows the book's true size. The beat
+(`/stories/:id/write/:sceneId`), the corkboard (step 28, in the outline's
+place: a card per scene, dragged with dnd-kit, by chapter or a row per point
+of view; `/outline` redirects there) and the beat sheet. The views change
+what they must and hand the result back, so the rail
+(`components/EditorNav.tsx`) always shows the book's true size. Since step
+28 the rail also holds the binder (`components/Binder.tsx`), the book's
+chapters and scenes as Scrivener shows them, a drawer on a phone; its tree
+is the same manuscript the shell loaded, so it never fetches. The
+corkboard's working parts are pure, in `lib/corkboard.ts`. The beat
 sheet's fifteen beats, with their explanations and examples, are content in
 `src/content/beats.ts`; the server keeps only the writer's notes and scene
 links.
