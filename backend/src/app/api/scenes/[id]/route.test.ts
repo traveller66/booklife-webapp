@@ -30,6 +30,7 @@ const scene: Scene = {
   location: '',
   povCharacterId: null,
   tension: null,
+  status: null,
   wordCount: 2,
   body: 'She waited.',
   createdAt: '2026-10-04T09:00:00.000Z',

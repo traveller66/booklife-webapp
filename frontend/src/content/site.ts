@@ -5,6 +5,7 @@
  * only. Pages and components read from it, so a redesign (for example a
  * Claude Design hand-off) can change the look without touching the content.
  */
+import type { SceneStatus } from '../lib/manuscript';
 import type { IconName } from './icons';
 
 export const site = {
@@ -907,6 +908,15 @@ export const tensionLabels: Record<1 | 2 | 3 | 4 | 5, string> = {
   5: 'Crisis',
 };
 
+/** Where a scene has got to: the stamp on its card (step 29a). Keys match the API. */
+export const sceneStatuses: Record<SceneStatus, string> = {
+  to_do: 'To Do',
+  in_progress: 'In Progress',
+  first_draft: 'First Draft',
+  revised: 'Revised',
+  done: 'Done',
+};
+
 /** Every word in the book editor: the rail, the manuscript, the writing page and the outline. */
 export const editor = {
   eyebrow: 'The Editor',
@@ -1086,6 +1096,8 @@ export const editor = {
     povNone: 'No one in particular',
     tensionLabel: 'Tension',
     tensionNone: 'Not yet said',
+    statusLabel: 'Where it has got to',
+    statusNone: 'No status yet',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved.',

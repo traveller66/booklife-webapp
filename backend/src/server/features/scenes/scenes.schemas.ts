@@ -19,6 +19,10 @@ export const TENSION_MAX = 5;
 /** The most scenes one reorder names. A chapter with more than this is not a chapter. */
 export const ORDER_MAX = 1_000;
 
+/** Where a scene has got to, in order (V11's CHECK holds the same words). */
+export const SCENE_STATUSES = ['to_do', 'in_progress', 'first_draft', 'revised', 'done'] as const;
+export type SceneStatus = (typeof SCENE_STATUSES)[number];
+
 /** A scene's address, or a chapter's: a UUID, nothing else. */
 export const SceneIdSchema = z.uuid();
 
@@ -38,6 +42,9 @@ const Tension = z
   .min(TENSION_MIN, 'Tension is a whole number from 1 to 5.')
   .max(TENSION_MAX, 'Tension is a whole number from 1 to 5.')
   .nullable();
+const Status = z
+  .enum(SCENE_STATUSES, 'A status is to do, in progress, first draft, revised or done.')
+  .nullable();
 
 /** POST /api/chapters/:id/scenes. Nothing is required; a scene can start blank. */
 export const CreateSceneSchema = z.strictObject({
@@ -47,6 +54,7 @@ export const CreateSceneSchema = z.strictObject({
   location: Location.default(''),
   povCharacterId: PovCharacterId.default(null),
   tension: Tension.default(null),
+  status: Status.default(null),
   body: Body.default(''),
 });
 
@@ -62,6 +70,7 @@ export const UpdateSceneSchema = z
     location: Location.optional(),
     povCharacterId: PovCharacterId.optional(),
     tension: Tension.optional(),
+    status: Status.optional(),
     body: Body.optional(),
     chapterId: z.uuid().optional(),
   })

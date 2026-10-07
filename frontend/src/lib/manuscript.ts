@@ -19,6 +19,10 @@ export interface Chapter {
   updatedAt: string;
 }
 
+/** Where a scene has got to (V11), in order; the stamp on its card. Keys match the API. */
+export const SCENE_STATUSES = ['to_do', 'in_progress', 'first_draft', 'revised', 'done'] as const;
+export type SceneStatus = (typeof SCENE_STATUSES)[number];
+
 /** A scene as the tree and the outline see it: everything but the prose. */
 export interface SceneSummary {
   id: string;
@@ -32,6 +36,8 @@ export interface SceneSummary {
   povCharacterId: string | null;
   /** 1 (calm) to 5 (crisis), or null until the writer says. */
   tension: number | null;
+  /** Where it has got to, or null until the writer says. */
+  status: SceneStatus | null;
   wordCount: number;
   createdAt: string;
   updatedAt: string;
@@ -75,6 +81,7 @@ export interface NewScene {
   location?: string;
   povCharacterId?: string | null;
   tension?: number | null;
+  status?: SceneStatus | null;
   body?: string;
 }
 
@@ -265,6 +272,10 @@ export function stripBody(scene: SceneSummary & { body?: string }): SceneSummary
   return summary;
 }
 
+export function isSceneStatus(value: string): value is SceneStatus {
+  return (SCENE_STATUSES as readonly string[]).includes(value);
+}
+
 export function isTension(value: number): value is (typeof TENSIONS)[number] {
   return (TENSIONS as readonly number[]).includes(value);
 }
@@ -278,6 +289,8 @@ export interface SceneDetailsDraft {
   povCharacterId: string;
   /** '1' to '5', or '' for not yet said. */
   tension: string;
+  /** A status, or '' for none yet. */
+  status: string;
 }
 
 export function detailsOf(scene: SceneSummary): SceneDetailsDraft {
@@ -287,6 +300,7 @@ export function detailsOf(scene: SceneSummary): SceneDetailsDraft {
     location: scene.location,
     povCharacterId: scene.povCharacterId ?? '',
     tension: scene.tension === null ? '' : String(scene.tension),
+    status: scene.status ?? '',
   };
 }
 
@@ -307,6 +321,10 @@ export function diffSceneDetails(scene: SceneSummary, draft: SceneDetailsDraft):
   const tension = draft.tension === '' ? null : Number(draft.tension);
   if (tension === null || isTension(tension)) {
     if (tension !== scene.tension) patch.tension = tension;
+  }
+  const status = draft.status === '' ? null : draft.status;
+  if (status === null || isSceneStatus(status)) {
+    if (status !== scene.status) patch.status = status;
   }
   return patch;
 }

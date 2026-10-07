@@ -34,6 +34,7 @@ const blank = {
   location: '',
   povCharacterId: null,
   tension: null,
+  status: null,
   body: '',
 };
 const when = new Date('2026-10-04T09:00:00Z');
@@ -48,6 +49,7 @@ const row = {
   location: 'The lane',
   pov_character_id: null,
   tension: 3,
+  status: null,
   word_count: 2,
   created_at: when,
   updated_at: when,
@@ -67,6 +69,7 @@ describe('toSceneSummary and toScene', () => {
       location: 'The lane',
       povCharacterId: null,
       tension: 3,
+      status: null,
       wordCount: 2,
       createdAt: '2026-10-04T09:00:00.000Z',
       updatedAt: '2026-10-04T09:00:00.000Z',
@@ -141,9 +144,10 @@ describe('the repository with a fake database', () => {
       location: 'L',
       povCharacterId: ID,
       tension: 4,
+      status: 'revised',
       body: 'B',
     });
-    expect(query.mock.calls[0]![1]).toEqual([ACCOUNT, CHAPTER, 'T', 'S', 'G', 'L', ID, 4, 'B']);
+    expect(query.mock.calls[0]![1]).toEqual([ACCOUNT, CHAPTER, 'T', 'S', 'G', 'L', ID, 4, 'B', 'revised']);
   });
 
   it('sends an unset field as null, and a set-to-null field as an explicit change', async () => {
@@ -163,6 +167,8 @@ describe('the repository with a fake database', () => {
       null,
       null,
       null,
+      false,
+      null,
     ]);
     await repo.update(ACCOUNT, ID, { povCharacterId: STORY, chapterId: CHAPTER, body: '' });
     expect(query.mock.calls[1]![1]).toEqual([
@@ -178,7 +184,14 @@ describe('the repository with a fake database', () => {
       null,
       '',
       CHAPTER,
+      false,
+      null,
     ]);
+    // A status set, and a status taken away, are both explicit changes.
+    await repo.update(ACCOUNT, ID, { status: 'done' });
+    expect(query.mock.calls[2]![1]!.slice(-2)).toEqual([true, 'done']);
+    await repo.update(ACCOUNT, ID, { status: null });
+    expect(query.mock.calls[3]![1]!.slice(-2)).toEqual([true, null]);
   });
 
   it('sends the order as one array parameter and reports the rows renumbered', async () => {

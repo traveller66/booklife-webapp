@@ -177,6 +177,7 @@ export function makeScene(chapter: Chapter, overrides: Partial<Scene> = {}): Sce
     location: '',
     povCharacterId: null,
     tension: null,
+    status: null,
     wordCount: countWords(body),
     body,
     createdAt: stamp,

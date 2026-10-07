@@ -31,6 +31,7 @@ const blank = {
   location: '',
   povCharacterId: null,
   tension: null,
+  status: null,
   body: '',
 };
 
@@ -112,6 +113,7 @@ describe.skipIf(!url)('the scenes repository against a real Postgres', () => {
       location: 'The lane below the glade',
       povCharacterId: characterId,
       tension: 2,
+      status: 'first_draft',
       body: 'She waited.',
     });
     expect(scene).toMatchObject({
@@ -121,9 +123,21 @@ describe.skipIf(!url)('the scenes repository against a real Postgres', () => {
       location: 'The lane below the glade',
       povCharacterId: characterId,
       tension: 2,
+      status: 'first_draft',
       body: 'She waited.',
       wordCount: 2,
     });
+  });
+
+  it('changes a status, takes it away, and leaves it alone when a change does not name it', async () => {
+    const { chapterId } = await book();
+    const scene = await fresh(chapterId);
+    expect(scene!.status).toBeNull();
+    expect((await repo.update(LOCAL_ACCOUNT, scene!.id, { status: 'revised' }))!.status).toBe('revised');
+    expect((await repo.update(LOCAL_ACCOUNT, scene!.id, { title: 'Still revised' }))!.status).toBe('revised');
+    expect((await repo.list(LOCAL_ACCOUNT, chapterId))[0]!.status).toBe('revised');
+    expect((await repo.get(LOCAL_ACCOUNT, scene!.id))!.status).toBe('revised');
+    expect((await repo.update(LOCAL_ACCOUNT, scene!.id, { status: null }))!.status).toBeNull();
   });
 
   it('returns null for a chapter that is not this account’s, and writes nothing', async () => {
@@ -213,6 +227,7 @@ describe.skipIf(!url)('the scenes repository against a real Postgres', () => {
       title: 'Lane',
       summary: 'Waiting.',
       tension: 2,
+      status: null,
       body: 'one two',
     });
     const retitled = await repo.update(LOCAL_ACCOUNT, scene!.id, { title: 'The lane' });
@@ -220,6 +235,7 @@ describe.skipIf(!url)('the scenes repository against a real Postgres', () => {
       title: 'The lane',
       summary: 'Waiting.',
       tension: 2,
+      status: null,
       body: 'one two',
       wordCount: 2,
     });
