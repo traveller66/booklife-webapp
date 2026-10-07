@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, type Page, type Request } from '@playwright/test';
+import { expect, type Page, type Request, type TestInfo } from '@playwright/test';
 
 /**
  * Shared pieces for the browser journeys. Every page visit records the
@@ -12,6 +12,11 @@ export interface Watch {
   requests: Request[];
   consoleErrors: string[];
   pageErrors: string[];
+}
+
+/** A phone, whichever engine drives it: the Pixel in Chromium, the iPhone in WebKit. */
+export function isPhone(info: TestInfo): boolean {
+  return info.project.use.isMobile === true;
 }
 
 /** Start recording before navigating. */
@@ -37,7 +42,11 @@ export function expectClean(w: Watch, baseURL: string, allowConsole: RegExp[] = 
   const allowed = [...allowConsole, /status of 404 .*\/api\/(account|auth\/session)/];
   const offOrigin = w.requests
     .map((r) => r.url())
-    .filter((url) => !url.startsWith(origin) && !url.startsWith('data:'));
+    // A blob: address the page made itself (a chosen picture's preview) never leaves the browser;
+    // WebKit reports it as a request, Chromium does not.
+    .filter(
+      (url) => !url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith(`blob:${origin}/`),
+    );
   expect(offOrigin, 'requests that left the site').toEqual([]);
   expect(w.pageErrors, 'uncaught errors').toEqual([]);
   const unexpected = w.consoleErrors.filter((text) => !allowed.some((pattern) => pattern.test(text)));

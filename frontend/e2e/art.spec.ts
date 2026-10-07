@@ -11,9 +11,10 @@ import { answerAccount, expectClean, expectNoHorizontalScroll, watch } from './h
  * them. sharp's work is covered by the backend's tests.
  */
 
-/** A 4 × 3 PNG, orange, for the browser to draw. */
+/** A 4 × 3 PNG, orange, for the browser to draw. Whole: the one before had a broken IDAT chunk,
+ * which Chromium drew without a word and Firefox called corrupt (2026-10-07). */
 const PNG = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAFklEQVR4nGP4n+DwHwkzQDjIKgYBBwDZ5BTd65ZN9QAAAABJRU5ErkJggg==',
+  'iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGP42iUPRww4OQCEqhNpX87i2AAAAABJRU5ErkJggg==',
   'base64',
 );
 

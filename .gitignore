@@ -65,3 +65,5 @@ tools/images/originals/
 playwright-report/
 test-results/
 blob-report/
+# The Firefox and WebKit run's log and leftovers (npm run e2e:browsers).
+tools/browsers/out/

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Request } from '@playwright/test';
-import { expectClean, expectNoHorizontalScroll, watch } from './helpers';
+import { expectClean, expectNoHorizontalScroll, isPhone, watch } from './helpers';
 
 /**
  * Signing in, setting up, joining with an invite, the owner's Family page,
@@ -180,7 +180,7 @@ test.describe('signing in', () => {
     page,
     baseURL,
   }, info) => {
-    test.skip(info.project.name !== 'phone', 'only a phone squeezes the header');
+    test.skip(!isPhone(info), 'only a phone squeezes the header');
     const w = watch(page);
     await fakeWorkshop(page);
     await page.goto('/');
@@ -261,10 +261,22 @@ test.describe('signing in', () => {
     page,
     baseURL,
     context,
+    browserName,
   }, info) => {
     test.slow(); // the Family page, axe with real colour contrast, and signing out through the phone's menu
     const w = watch(page);
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Only Chromium can be granted the clipboard and read it back; Firefox and WebKit know no such
+    // permission, so every engine also notes the text the page hands the clipboard.
+    if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.addInitScript(() => {
+      const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+      const copied: string[] = [];
+      Object.assign(window, { copied });
+      navigator.clipboard.writeText = (text: string) => {
+        copied.push(text);
+        return write(text);
+      };
+    });
     const state = await fakeWorkshop(page, { signedIn: true });
     await page.goto('/family');
     await expect(page.getByRole('heading', { level: 1, name: 'Your Family' })).toBeVisible();
@@ -277,9 +289,10 @@ test.describe('signing in', () => {
     await expect(link.getByLabel('Link')).toHaveValue(new RegExp(`/join#${CODE.replace(/[-]/g, '\\-')}$`));
     await link.getByRole('button', { name: 'Copy the link' }).click();
     await expect(link.getByRole('status')).toHaveText('Copied.');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      `${new URL(baseURL!).origin}/join#${CODE}`,
-    );
+    const sent = `${new URL(baseURL!).origin}/join#${CODE}`;
+    expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([sent]);
+    if (browserName === 'chromium')
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(sent);
     await expect(page.getByText('Invite: Mum')).toBeVisible();
     await expect(page.getByRole('meter', { name: 'Room Left' })).toBeVisible();
     expect(state.posted).toContainEqual({
@@ -292,11 +305,10 @@ test.describe('signing in', () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     await expectNoHorizontalScroll(page);
 
-    if (info.project.name === 'phone') await page.getByRole('button', { name: 'Menu' }).click();
-    const scope =
-      info.project.name === 'phone'
-        ? page.getByRole('dialog', { name: 'Menu' })
-        : page.getByRole('navigation', { name: 'Main' });
+    if (isPhone(info)) await page.getByRole('button', { name: 'Menu' }).click();
+    const scope = isPhone(info)
+      ? page.getByRole('dialog', { name: 'Menu' })
+      : page.getByRole('navigation', { name: 'Main' });
     await scope.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(new RegExp(`^${new URL(baseURL!).origin}/$`));
     await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
