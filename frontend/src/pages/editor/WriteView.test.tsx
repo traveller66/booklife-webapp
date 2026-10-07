@@ -47,7 +47,9 @@ describe('WriteView', () => {
     expect(screen.getByLabelText(copy.titleLabel)).toHaveValue('');
     expect(screen.getByLabelText(copy.bodyLabel)).toHaveValue('one two');
     expect(await screen.findByText('Chapter 1 · Scene 2')).toBeInTheDocument();
-    expect(screen.getByText('One')).toBeInTheDocument();
+    // The writing page itself, not the binder beside it, which names the chapter too.
+    const page = document.querySelector<HTMLElement>('section[aria-labelledby="write-heading"]')!;
+    expect(within(page).getByText('One')).toBeInTheDocument();
     expect(screen.getByRole('form', { name: 'Scene 2' })).toBeInTheDocument();
     expect(screen.getByText('2 words', { exact: false })).toHaveTextContent('2 words · 1 page');
     expect(screen.getByRole('link', { name: copy.previous })).toHaveAttribute(
@@ -62,7 +64,11 @@ describe('WriteView', () => {
       'href',
       `/stories/${story.id}/manuscript`,
     );
-    expect(screen.getByRole('link', { name: editor.nav.manuscript })).toHaveAttribute('aria-current', 'page');
+    // The Manuscript is the part the writer is in; the page itself is the scene's, marked in the binder.
+    expect(screen.getByRole('link', { name: editor.nav.manuscript })).toHaveAttribute('aria-current', 'true');
+    const binder = within(screen.getByRole('navigation', { name: 'The Book' }));
+    expect(binder.getByRole('link', { name: 'Scene 2' })).toHaveAttribute('aria-current', 'page');
+    expect(binder.getByRole('link', { name: 'The Lane' })).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('button', { name: copy.saveNow })).toBeDisabled();
   });
 

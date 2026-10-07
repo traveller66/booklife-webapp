@@ -68,10 +68,10 @@ export const tools: Tool[] = [
     icon: 'book',
     tagline: 'Every draft, saved and within reach',
     summary:
-      'The shelf where your work lives, and the editor behind every story on it: chapters and scenes to write in, an outline to shape them, a beat sheet to check the structure, and the cast at hand.',
+      'The shelf where your work lives, and the editor behind every story on it: chapters and scenes to write in, a corkboard to shape them, a beat sheet to check the structure, and the cast at hand.',
     features: [
       'A book editor for each story: chapters, scenes and the words themselves',
-      'An outline of every scene: what happens, what it is for, where, through whose eyes',
+      'A corkboard of every scene: what happens, what it is for, where, through whose eyes',
       'Word counts and page counts as you write, against the length you are aiming for',
       'Snapshots of earlier drafts, so revising is never scary',
     ],
@@ -914,13 +914,25 @@ export const editor = {
     label: 'Parts of the book',
     overview: 'Overview',
     manuscript: 'Manuscript',
-    outline: 'Outline',
+    corkboard: 'Corkboard',
     beats: 'Beat Sheet',
   },
   counts: {
     ofTarget: 'of',
     targetWord: 'target',
     noTarget: 'No target length set.',
+  },
+  /** Step 28a: the book's chapters and scenes down the left, as Scrivener's binder; a drawer on a phone. */
+  binder: {
+    heading: 'The Book',
+    open: 'Chapters and scenes',
+    close: 'Close the book',
+    loading: 'Opening the book…',
+    empty: 'No chapters yet.',
+    noScenes: 'No scenes yet',
+    addScene: 'Add a scene to',
+    addChapter: 'Add a chapter',
+    adding: 'Adding…',
   },
   manuscript: {
     heading: 'The Manuscript',
@@ -993,19 +1005,41 @@ export const editor = {
     next: 'Next scene',
     about: 'About this scene',
   },
-  outline: {
-    heading: 'The Outline',
+  /**
+   * Step 28b: the corkboard, which took the outline's place. Every scene as an
+   * index card, moved by dragging (or by the keyboard), coloured down its
+   * edge by whose eyes it is seen through; by chapter, or a row per point of view.
+   */
+  corkboard: {
+    heading: 'The Corkboard',
     intro:
-      'Every scene as a card: what happens, what it is for, where, through whose eyes, and how tense. Open a card to change it.',
-    loading: 'Opening the outline…',
-    empty: 'Nothing to outline yet. Add a chapter and a scene in the manuscript first.',
-    noScenes: 'No scenes in this chapter yet.',
+      'Every scene as an index card, in the order of the book. Drag a card to move its scene, or pick it up with the keyboard by its handle. The colour down a card’s edge is whose eyes the scene is seen through. Open a card to change it.',
+    loading: 'Pinning up the cards…',
+    empty: 'Nothing to pin up yet. Add a chapter and a scene in the manuscript first.',
+    noScenes: 'No scenes in this chapter yet. Drop a card here to move it in.',
+    noPovScenes: 'No scenes through these eyes yet. Drop a card here to give it this point of view.',
+    arrange: 'Arrange the cards',
+    byChapter: 'By chapter',
+    byPov: 'By point of view',
+    povIntro:
+      'A row for each member of the cast, in the order of the book. Drop a card in another row to change whose eyes the scene is seen through.',
+    legend: 'Whose eyes',
+    move: 'Move',
     edit: 'Edit',
     close: 'Close',
     unsaid: 'Not yet said',
-    nowhere: 'No place yet',
     noPov: 'No point of view yet',
     write: 'Write this scene',
+    sceneWord: 'scene',
+    scenesWord: 'scenes',
+    instructions:
+      'To pick up a card, press Space or Enter. Move it with the arrow keys, then press Space or Enter to drop it, or Escape to put it back.',
+    /** What a screen reader hears as a card is carried: the scene's name and where it is, never an id. */
+    announce: {
+      picked: 'Picked up',
+      dropped: 'dropped at',
+      returned: 'is back where it was.',
+    },
   },
   /** The beat sheet: three acts, fifteen beats, the writer's notes and the placement check. */
   beats: {

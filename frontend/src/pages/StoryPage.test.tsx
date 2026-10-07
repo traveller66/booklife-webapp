@@ -189,9 +189,9 @@ describe('StoryPage', () => {
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(`/stories/${story.id}/manuscript`);
     expect(screen.getByRole('heading', { level: 1, name: story.title })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('link', { name: editor.nav.outline }));
+    fireEvent.click(screen.getByRole('link', { name: editor.nav.corkboard }));
     expect(
-      await screen.findByRole('heading', { level: 2, name: editor.outline.heading }),
+      await screen.findByRole('heading', { level: 2, name: editor.corkboard.heading }),
     ).toBeInTheDocument();
     expect(api.calls.filter((c) => c.url === `/api/stories/${story.id}`)).toHaveLength(1);
     expect(api.calls.filter((c) => c.url === `/api/stories/${story.id}/manuscript`)).toHaveLength(1);

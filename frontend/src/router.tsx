@@ -1,4 +1,4 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AppShell } from './components/AppShell';
 import { RequireSignIn } from './components/RequireSignIn';
 import { AboutPage } from './pages/AboutPage';
@@ -10,7 +10,7 @@ import { FamilyPage } from './pages/FamilyPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { BeatsView } from './pages/editor/BeatsView';
 import { ManuscriptView } from './pages/editor/ManuscriptView';
-import { OutlineView } from './pages/editor/OutlineView';
+import { CorkboardView } from './pages/editor/CorkboardView';
 import { OverviewView } from './pages/editor/OverviewView';
 import { WriteView } from './pages/editor/WriteView';
 import { HomePage } from './pages/HomePage';
@@ -66,7 +66,9 @@ export const routes: RouteObject[] = [
               { index: true, Component: OverviewView },
               { path: 'manuscript', Component: ManuscriptView },
               { path: 'write/:sceneId', Component: WriteView },
-              { path: 'outline', Component: OutlineView },
+              { path: 'corkboard', Component: CorkboardView },
+              // The corkboard took the outline's place (step 28b); an old link still arrives.
+              { path: 'outline', element: <Navigate to="../corkboard" replace /> },
               { path: 'beats', Component: BeatsView },
             ],
           },

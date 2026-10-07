@@ -199,7 +199,13 @@ describe('ManuscriptView', () => {
     expect(
       await screen.findByRole('heading', { level: 3, name: '<Img Src=x Onerror=alert(1)>' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /<b>b<\/b>/i })).toBeInTheDocument();
+    // In the view and in the binder beside it, as text both times.
+    expect(
+      within(screen.getByRole('region', { name: copy.heading })).getByRole('link', { name: /<b>b<\/b>/i }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('navigation', { name: 'The Book' })).getByText(/<b>b<\/b>/i),
+    ).toBeInTheDocument();
     expect(document.querySelector('main img, main b')).toBeNull();
   });
 

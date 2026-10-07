@@ -79,6 +79,7 @@ describe('routes', () => {
       '(index)',
       'manuscript',
       'write/:sceneId',
+      'corkboard',
       'outline',
       'beats',
     ]);

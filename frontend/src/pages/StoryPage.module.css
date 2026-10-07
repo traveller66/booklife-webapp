@@ -73,9 +73,4 @@
     grid-template-columns: 15rem minmax(0, 1fr);
     gap: 2rem;
   }
-
-  .editor > nav {
-    position: sticky;
-    top: calc(var(--header-h) + 1rem);
-  }
 }

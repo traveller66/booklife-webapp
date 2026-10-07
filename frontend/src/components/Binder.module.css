@@ -1,0 +1,265 @@
+/* The book in the rail: on a wide screen only (a phone opens it as a drawer). */
+.panel {
+  display: none;
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--step--1);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--blue-600);
+}
+
+.tree {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.chapters,
+.scenes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapters {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.chapterRow {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--blue-800);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  background: var(--sky-100);
+}
+
+.chevron,
+.chevronClosed {
+  flex: none;
+  transition: transform 160ms ease;
+}
+
+.chevronClosed {
+  transform: rotate(-90deg);
+}
+
+.addScene {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--blue-700);
+  cursor: pointer;
+}
+
+.addScene:hover {
+  background: var(--sky-100);
+}
+
+.scenes {
+  display: grid;
+  gap: 0.1rem;
+  padding-left: 1.45rem;
+}
+
+.scenes[hidden] {
+  display: none;
+}
+
+.scene {
+  display: block;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.scene:hover {
+  background: var(--sky-100);
+  color: var(--blue-800);
+}
+
+.sceneHere,
+.sceneHere:hover {
+  background: var(--blue-600);
+  color: var(--on-blue);
+  font-weight: 700;
+}
+
+.none {
+  padding: 0.3rem 0.55rem;
+  font-size: var(--step--1);
+  font-style: italic;
+  color: var(--ink-muted);
+}
+
+.addChapter {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0.3rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--blue-700);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.addChapter:hover {
+  background: var(--sky-100);
+}
+
+.addScene:disabled,
+.addChapter:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.quiet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+/* A phone: a button opens the book as a drawer from the left. */
+.opener {
+  display: flex;
+}
+
+.drawer[open] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.drawer::backdrop {
+  background: rgba(27, 42, 68, 0.35);
+  backdrop-filter: blur(4px);
+}
+
+.drawerInner {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  width: min(22rem, 88vw);
+  overflow-y: auto;
+  padding: 1rem var(--gutter) calc(1.25rem + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  box-shadow: var(--shadow);
+  animation: slide-in 220ms ease-out;
+}
+
+.drawerInner .toggle,
+.drawerInner .scene,
+.drawerInner .addChapter {
+  min-height: 44px;
+}
+
+.drawerInner .scene {
+  display: flex;
+  align-items: center;
+}
+
+.drawerInner .addScene {
+  width: 44px;
+  height: 44px;
+}
+
+.drawerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.closeButton {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sky-100);
+  color: var(--blue-700);
+  cursor: pointer;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(-24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@media (min-width: 60rem) {
+  /* In the rail, the book is what gives way: it shrinks to the room left and scrolls itself. */
+  .panel {
+    display: grid;
+    flex: 0 1 auto;
+    align-content: start;
+    gap: 0.6rem;
+    min-height: 8rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.9rem 0.8rem;
+    border-radius: var(--radius);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    scrollbar-width: thin;
+  }
+
+  /* The drawer itself is left alone: one opened on a phone turned sideways stays usable. */
+  .opener {
+    display: none;
+  }
+}

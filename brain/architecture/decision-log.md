@@ -709,3 +709,45 @@ step if wanted, and Markdown already opens in Pandoc); scene titles in the
 file (the writer's labels, not the book's words); a byline or a word count
 on a title page (the account's name may not be the pen name); escaping
 every asterisk (a writer's *emphasis* would come out as stars).
+
+## 2026-10-06 · The binder: the book down the left of the editor, as Scrivener's
+
+Step 28a, at Rick's request after looking at Scrivener ("the chapters and
+such on the left", scenes as "separate little books you open and type
+in"). The rail now holds the book between its parts and its counts: every
+chapter, opened or closed, its scenes as links to the writing page, the
+one being written marked (`aria-current="page"`; the Manuscript part says
+`true` meanwhile, so the page has one current place). A scene can be added
+to any chapter from there and opens at once; a chapter can be added. The
+tree is the manuscript the shell already loaded, so the binder never
+fetches. On a phone it is a drawer from a "Chapters and scenes" button,
+closed by any move. On a wide screen the rail stays in view and only the
+binder scrolls, so the counts are never pushed away. **Rejected:** dragging
+in the binder (the corkboard and the manuscript move scenes); remembering
+which chapters were closed between visits (it lasts while the editor is
+open); the binder as its own page.
+
+## 2026-10-06 · The outline becomes a corkboard, its cards carried with dnd-kit
+
+Step 28b and 28c, the other half of Rick's Scrivener request ("a planning
+corkboard for the outlining"). The corkboard takes the outline's place and
+address (`/corkboard`; `/outline` redirects): a card per scene, pinned to
+cork under its chapter, numbered through the book, its pin and edge
+coloured by whose eyes it is seen through. A card is carried by its handle
+with a mouse, a finger or the keyboard, and a drop in another chapter moves
+the scene there before that chapter's order is set. "By point of view"
+(Scrivener's arrange-by-label) lays the cards out a row per member of the
+cast; a drop in another row changes the scene's point of view, the book's
+order kept. A colour follows when a character joined the cast, so adding
+one never repaints the others; the rows follow the cast's own order.
+dnd-kit (`@dnd-kit/core`, `sortable`, `utilities`, MIT, no dependencies but
+`tslib`) does the carrying: it moves cards with React's `style` (set through
+the CSSOM, which the site's policy allows, as the Goals chart already did)
+and injects no style sheet; a browser journey proves it under the live
+policy. Screen readers hear scene names, never ids. Rick approved installing
+it ("yes all this makes sense"). **Rejected:** a freeform board of cards
+anywhere (positions to store, and hard by keyboard or on a phone); native
+HTML5 drag and drop (no touch, no keyboard); the corkboard beside the
+outline (two views of the same cards); colour by tension (point of view
+was the choice); status stamps and Scrivenings (later, if wanted; status
+needs a migration).

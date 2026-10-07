@@ -33,7 +33,7 @@ function renderNav(path: string, props: Partial<Parameters<typeof EditorNav>[0]>
     [
       { path: '/stories/:id', element },
       { path: '/stories/:id/manuscript', element },
-      { path: '/stories/:id/outline', element },
+      { path: '/stories/:id/corkboard', element },
       { path: '/stories/:id/write/:sceneId', element },
       { path: '/stories/:id/beats', element },
     ],
@@ -44,15 +44,20 @@ function renderNav(path: string, props: Partial<Parameters<typeof EditorNav>[0]>
 
 describe('EditorNav', () => {
   it('links to the four parts of the book and marks the current one', () => {
-    renderNav(`/stories/${story.id}/outline`);
+    renderNav(`/stories/${story.id}/corkboard`);
     const nav = screen.getByRole('navigation', { name: 'Parts of the book' });
     const links = nav.querySelectorAll('a');
-    expect([...links].map((a) => a.textContent)).toEqual(['Overview', 'Manuscript', 'Outline', 'Beat Sheet']);
+    expect([...links].map((a) => a.textContent)).toEqual([
+      'Overview',
+      'Manuscript',
+      'Corkboard',
+      'Beat Sheet',
+    ]);
     expect(links[3]).toHaveAttribute('href', `/stories/${story.id}/beats`);
     expect(links[0]).toHaveAttribute('href', `/stories/${story.id}`);
     expect(links[1]).toHaveAttribute('href', `/stories/${story.id}/manuscript`);
-    expect(links[2]).toHaveAttribute('href', `/stories/${story.id}/outline`);
-    expect(screen.getByRole('link', { name: 'Outline' })).toHaveAttribute('aria-current', 'page');
+    expect(links[2]).toHaveAttribute('href', `/stories/${story.id}/corkboard`);
+    expect(screen.getByRole('link', { name: 'Corkboard' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
   });
 
@@ -62,9 +67,9 @@ describe('EditorNav', () => {
     expect(screen.getByRole('link', { name: 'Manuscript' })).not.toHaveAttribute('aria-current');
   });
 
-  it('marks the manuscript as current while a scene is being written', () => {
+  it('marks the manuscript as the current part while a scene is being written, the page being the scene’s', () => {
     renderNav(`/stories/${story.id}/write/${chapters[0]!.scenes[0]!.id}`);
-    expect(screen.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
   });
 

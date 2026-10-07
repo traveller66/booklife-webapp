@@ -17,10 +17,12 @@ to the guide with the details.
 **Status (2026-10-06):** phase 1 and phase 2 steps 12 to 18 are built (every
 tool in the workshop), and so is phase 3's sign-in for the owner and family
 (step 22), all of it live: Neon is at V10 and `main` has everything up to
-build log step 26. The website at https://booklife-webapp.vercel.app talks
+build log step 27. The website at https://booklife-webapp.vercel.app talks
 to the API on Render (`https://booklife-api.onrender.com`), which talks to
 the Neon database. The code is on GitHub with CI on every push. Beyond this
-list, step 27 (a manuscript downloaded as a .txt or .md file) is on `dev`.
+list, step 27 (a manuscript downloaded as a .txt or .md file) is live
+too (PR #15), and step 28 (the binder and the corkboard, after Scrivener) is
+on `dev`.
 
 ---
 
@@ -137,6 +139,11 @@ unlocks:
       original list): the Manuscript view downloads the whole book as plain
       text or Markdown, made in the browser from one new read. No
       migration. Build log, step 27.
+- [x] **The binder and the corkboard** (step 28, 2026-10-06, at Rick's
+      request, after Scrivener): the book's chapters and scenes down the
+      left of the editor (a drawer on a phone), and the outline turned into a
+      corkboard of index cards, dragged by mouse, finger or keyboard, by
+      chapter or a row per point of view. No migration. Build log, step 28.
 - [x] **17. Connect the website to the backend** as each tool lands. Done
       with step 12: `frontend/src/lib/api.ts` is the one door, the Vite dev
       server forwards `/api/...` to the backend, and the phase 1 test that

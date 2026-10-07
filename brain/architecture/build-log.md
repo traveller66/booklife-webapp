@@ -2889,8 +2889,10 @@ passed when run again.
 
 **Not verified**
 
-- Live: step 27 is on `dev`; nothing has been downloaded through Vercel's
-  rewrite yet.
+- Live since Rick's PR #15 (2026-10-07, about 00:15 UTC): the site's script
+  name matched the local build's, and the new route answered 401 signed out
+  once Render had redeployed (a 404 seconds before, from the old instance).
+  Nothing has been downloaded there signed in yet.
 - The files in Word, Google Docs, Pandoc or Obsidian: only `marked` has read
   the Markdown, and nothing has opened the .txt but Node.
 - Firefox and Safari downloads (a `download` link to a Blob is standard,
@@ -2899,3 +2901,130 @@ passed when run again.
   hundreds of scenes were not measured.
 - Rick's dev servers were not running, so the card was seen only in the
   journeys' production build with a stand-in API.
+
+## Step 28 · The binder and the corkboard, after Scrivener
+
+Rick asked Claude to look at Scrivener and said what he wanted: "some kind
+of planning corkboard for the outlining", and the editor "similar where you
+have all the chapters and such on the left and you can click through the
+like separate little books that you open and type in". Claude's notes on
+Scrivener are in `brain/references/scrivener.md`; Rick approved the plan
+("yes all this makes sense"), dnd-kit included. No migration: order,
+summary and point of view were already stored.
+
+### 28a · The binder
+
+```mermaid
+flowchart LR
+  shell["StoryPage<br/>loads the story and the manuscript once"] --> rail["EditorNav (the rail)"]
+  rail --> parts["The parts<br/>Overview · Manuscript · Corkboard · Beat Sheet"]
+  rail --> binder["Binder<br/>chapters ▸ scenes, the current one marked"]
+  rail --> counts["The counts"]
+  binder -- "a scene" --> write["/stories/:id/write/:sceneId"]
+  binder -- "+ a scene" --> api["POST /api/chapters/:id/scenes<br/>then the tree again, then the new scene"]
+  shell --> view["The view the address names"]
+```
+
+`components/Binder.tsx` stands in the rail between the parts and the
+counts on a wide screen; on a phone the rail's tabs are followed by a
+"Chapters and scenes" button that opens the same tree as a drawer from the
+left (a `<dialog>`, closed by Close, Escape, a tap outside or any move).
+The parts keep their own navigation landmark; the binder is its own,
+"The Book". On a wide screen the rail stays in view and only the binder
+scrolls (28d), keeping the scene being written in view. Two layout bugs
+were found in the browser and fixed: wrapping the parts in their own
+`<nav>` let the tabs widen a phone's page to 517 px (the wrapper now may
+shrink, `min-width: 0`), and the global `.btn` style, which comes later in
+the built stylesheet than any module's, kept the drawer's button showing
+on a desktop (the button is hidden through a wrapper).
+
+The browser journeys gained `underLivePolicy(page)` in `e2e/helpers.ts`:
+pages served with the live site's Content-Security-Policy from
+`vercel.json` (`vite preview` sends none; `upgrade-insecure-requests` left
+out, the preview being plain http), any refusal logged as a console error,
+which every journey already fails on. A journey proves it bites: an inline
+style sheet is refused.
+
+### 28b, 28c · The corkboard, by chapter and by point of view
+
+```mermaid
+sequenceDiagram
+  participant W as The writer
+  participant B as CorkboardView (dnd-kit)
+  participant L as lib/corkboard.ts (pure)
+  participant A as The API
+  W->>B: picks up a card (pointer, finger, or Space on its handle)
+  B->>L: moveAcross / moveWithin as it is carried
+  W->>B: drops it
+  B->>L: chapterMove(start, end) or povMove(start, row)
+  alt another chapter
+    B->>A: PATCH /api/scenes/:id { chapterId }
+  end
+  alt by chapter
+    B->>A: PUT /api/chapters/:id/scenes/order
+  else by point of view
+    B->>A: PATCH /api/scenes/:id { povCharacterId }
+  end
+  B->>A: the manuscript again (the rail and the binder follow)
+```
+
+| Path | What |
+| --- | --- |
+| `frontend/src/pages/editor/CorkboardView.tsx`, `.module.css` | the view: the switch (By chapter, By point of view; `?by=pov` in the address), the legend, a cork panel per chapter or per member of the cast, the cards (number, title, synopsis, whose eyes, where, tension, words, Write, Edit), the drag overlay; announcements by scene name |
+| `frontend/src/lib/corkboard.ts` | pure: `columnsByChapter`, `columnsByPov`, `columnOf`, `moveAcross`, `moveWithin`, `chapterMove`, `povMove`, `bookNumbers`, `povColour` |
+| `frontend/src/router.tsx` | `corkboard` in the outline's place, `outline` redirecting there |
+| `frontend/src/content/site.ts`, `icons.ts` | `editor.corkboard` (the outline's words, moved and added to), `corkboard` and `grip` icons |
+| `frontend/package.json` | `@dnd-kit/core` 6.3.1, `@dnd-kit/sortable` 10.0.0, `@dnd-kit/utilities` 3.2.2, MIT |
+
+What a card is dropped on took three tries, each found by the browser
+journey on a real board. dnd-kit's default (closest corners) rarely picked
+a wide, empty chapter; preferring whatever is under the pointer helped, but
+a card carried across one chapter on the way to another still landed in
+the first now and then, because the board's measurements went stale as the
+card moved between columns. The fix is dnd-kit's own pattern for several
+lists: measure throughout the drag (`MeasuringStrategy.Always`, one
+constant object: a fresh one each render measured forever and hung the
+page), the pointer first, the nearest card inside a column, and the last
+answer while the board settles. The journey then passed 10 of 10.
+
+Two things in the journey had to wait the way a person does: dnd-kit
+listens for the arrow keys a tick after a card is picked up and measures
+where the cards are over the next frames, so the keyboard step waits for
+each announcement ("The Gate: Night, The Turning.") before the next key,
+and the mouse pauses after lifting and before dropping.
+
+A character's colour follows when they joined the cast (`createdAt`), so
+adding one never repaints the others; the rows follow the cast's order
+(by name, from the API).
+
+**Verified**
+
+- Frontend `npm run check`: 912 tests (83 files), coverage 97.66 / 92.26 /
+  97.62 / 98.76: the binder (tree, current scene kept in view, closing,
+  adding a scene and a chapter, a refusal, the states, the drawer, hostile
+  titles, axe), the corkboard's pure logic (14 tests), the view (cards,
+  numbers, colours, legend, the handle and its instructions, editing, every
+  kind of drop and non-drop through the DndContext's own handlers, a
+  refusal, the announcements, the point-of-view rows and their drops,
+  hostile text, axe both ways).
+- Every browser journey, run alone: 105 passed, 3 skipped by design. New:
+  the live policy refusing an inline style sheet; the binder on a phone and
+  a desktop; the corkboard dragged by mouse into an empty chapter and
+  within one, by keyboard, and between point-of-view rows, under the live
+  policy, 10 of 10 repeated. The editor's axe journey covers the corkboard
+  both ways.
+- Full-page screenshots on both sizes, looked at: the binder, the drawer,
+  the corkboard by chapter and by point of view.
+
+**Not verified**
+
+- Live: step 28 is on `dev`.
+- A real finger on a real phone (the journeys emulate a phone's size and
+  touch, but drag with a mouse); Firefox and Safari.
+- dnd-kit's autoscroll: the drag journey uses a window tall enough to see
+  every card and where it goes.
+- A long book on the corkboard (hundreds of cards) for speed.
+- Rick's dev servers were not running; everything was seen in the
+  journeys' production build with a stand-in API.
+- Art Grab's "says there is nothing yet" page test failed once in one full
+  run under load and passed alone and on the rerun; not chased.
