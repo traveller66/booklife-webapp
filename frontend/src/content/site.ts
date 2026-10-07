@@ -941,6 +941,9 @@ export const editor = {
     empty: 'No chapters yet.',
     noScenes: 'No scenes yet',
     addScene: 'Add a scene to',
+    /** Before the chapter's name, then "as one": "Read Chapter 2 as one" (step 29b). */
+    read: 'Read',
+    asOne: 'as one',
     addChapter: 'Add a chapter',
     adding: 'Adding…',
   },
@@ -964,6 +967,8 @@ export const editor = {
     summaryHint: 'What happens in this chapter, in a line or two.',
     addScene: 'Add a scene',
     addingScene: 'Adding…',
+    /** The chapter's scenes one after another, on one page (step 29b). */
+    readAsOne: 'Read as one',
     deleteChapter: 'Delete this chapter',
     deleteScene: 'Delete this scene',
     confirmChapter: {
@@ -1014,6 +1019,24 @@ export const editor = {
     previous: 'Previous scene',
     next: 'Next scene',
     about: 'About this scene',
+  },
+  /**
+   * Step 29b: a chapter read as one, as Scrivener's Scrivenings do. Every
+   * scene of the chapter one after another on one sheet, each still its own
+   * scene, each saving itself.
+   */
+  chapter: {
+    back: 'The Manuscript',
+    loading: 'Gathering the chapter…',
+    notFound: 'There is no chapter at this address. It may have been deleted.',
+    intro:
+      'Every scene of the chapter, one after another, as a reader will meet them. Write in any of them; each saves itself a moment after you stop typing.',
+    noScenes: 'No scenes in this chapter yet. Add one in the manuscript or the book down the side.',
+    openScene: 'On its own',
+    sceneBreak: 'Scene break',
+    previous: 'Previous chapter',
+    next: 'Next chapter',
+    neighbours: 'Chapters before and after',
   },
   /**
    * Step 28b: the corkboard, which took the outline's place. Every scene as an

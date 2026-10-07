@@ -691,6 +691,109 @@ test.describe('the book editor', () => {
     expectClean(w, baseURL!);
   });
 
+  test('a chapter read as one: every scene on one page, two written into and saved, kept after a reload, the next chapter', async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.slow(); // two chapters opened, a reload, and two saves waited for
+    const phone = info.project.name === 'phone';
+    const w = watch(page);
+    await underLivePolicy(page);
+    const at = '2026-10-01T10:00:00.000Z';
+    const chapter = (n: number, position: number, title: string): Chapter => ({
+      id: `00000000-0000-4000-8000-0000000000a${n}`,
+      storyId: STORY.id,
+      position,
+      title,
+      summary: '',
+      createdAt: at,
+      updatedAt: at,
+    });
+    const scene = (n: number, of: Chapter, position: number, title: string, body: string): Scene => ({
+      id: `00000000-0000-4000-8000-0000000000b${n}`,
+      storyId: STORY.id,
+      chapterId: of.id,
+      position,
+      title,
+      summary: '',
+      goal: '',
+      location: '',
+      povCharacterId: null,
+      tension: null,
+      status: null,
+      wordCount: body.split(/\s+/).length,
+      body,
+      createdAt: at,
+      updatedAt: at,
+    });
+    const [turning, second] = [chapter(1, 1, 'the turning'), chapter(2, 2, '')];
+    const lane = scene(1, turning, 1, 'the lane', 'She waited.');
+    const night = scene(2, turning, 2, '', 'Night came.');
+    const store = await fakeApi(
+      page,
+      [turning, second],
+      [lane, night, scene(3, second, 1, 'dawn', 'Light.')],
+    );
+    await page.goto(`/stories/${STORY.id}/manuscript`);
+
+    // In from the chapter's card in the manuscript.
+    await page.getByRole('link', { name: 'Read as one: The Turning' }).click();
+    await expect(page).toHaveURL(new RegExp(`/chapters/${turning.id}$`));
+    await expect(page.getByRole('heading', { level: 2, name: 'The Turning' })).toBeVisible();
+    const laneBox = page.getByRole('textbox', { name: 'The Lane' });
+    const nightBox = page.getByRole('textbox', { name: 'Scene 2' });
+    await expect(laneBox).toHaveValue('She waited.');
+    await expect(nightBox).toHaveValue('Night came.');
+    await expect(page.getByRole('separator', { name: 'Scene break' })).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Previous chapter' })).toHaveCount(0);
+
+    // Two scenes written into, one after the other; each saves itself.
+    const longer = Array.from(
+      { length: 12 },
+      (_, i) => `Night came, and the mist with it, line ${i + 1}.`,
+    ).join('\n\n');
+    const short = (await nightBox.boundingBox())!.height;
+    await laneBox.fill('She waited at the end of the lane.');
+    await nightBox.fill(longer);
+    // The box grew with its words rather than scrolling inside itself.
+    expect((await nightBox.boundingBox())!.height).toBeGreaterThan(short * 3);
+    expect(await nightBox.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    const laneRegion = page.getByRole('region', { name: 'The Lane' });
+    const nightRegion = page.getByRole('region', { name: 'Scene 2' });
+    await expect(laneRegion.getByRole('status')).toHaveText('Saved.', { timeout: 5000 });
+    await expect(nightRegion.getByRole('status')).toHaveText('Saved.', { timeout: 5000 });
+    await expect(laneRegion).toContainText('8 words');
+    expect(store.scenes().find((s) => s.id === lane.id)!.body).toBe('She waited at the end of the lane.');
+    expect(store.scenes().find((s) => s.id === night.id)!.body).toBe(longer);
+
+    // A reload shows what was kept.
+    await page.reload();
+    await expect(laneBox).toHaveValue('She waited at the end of the lane.');
+    await expect(nightBox).toHaveValue(longer);
+
+    // The next chapter, then back through the book down the side, which marks the chapter being read.
+    await page.getByRole('link', { name: 'Next chapter' }).click();
+    await expect(page).toHaveURL(new RegExp(`/chapters/${second.id}$`));
+    await expect(page.getByRole('textbox', { name: 'Dawn' })).toHaveValue('Light.');
+    await expect(laneBox).toHaveCount(0);
+    if (phone) {
+      await page.getByRole('button', { name: 'Chapters and scenes' }).click();
+      await expect(page.getByRole('dialog', { name: 'The Book', exact: true })).toBeVisible();
+    }
+    const book = phone
+      ? page.getByRole('dialog', { name: 'The Book', exact: true })
+      : page.getByRole('navigation', { name: 'The Book', exact: true });
+    await expect(book.getByRole('link', { name: 'Read Chapter 2 as one' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await book.getByRole('link', { name: 'Read The Turning as one' }).click();
+    await expect(page).toHaveURL(new RegExp(`/chapters/${turning.id}$`));
+    await expect(laneBox).toHaveValue('She waited at the end of the lane.');
+    await expectNoHorizontalScroll(page);
+    expectClean(w, baseURL!);
+  });
+
   test('the corkboard: cards dragged by mouse and by keyboard, across chapters, and between points of view', async ({
     page,
     baseURL,
@@ -901,10 +1004,10 @@ test.describe('the book editor', () => {
     expectClean(w, baseURL!);
   });
 
-  test('the manuscript, the writing page, the corkboard both ways and the beat sheet have no accessibility violations, colour contrast included', async ({
+  test('the manuscript, the writing page, a chapter read as one, the corkboard both ways and the beat sheet have no accessibility violations, colour contrast included', async ({
     page,
   }) => {
-    // Four pages through axe on a phone takes longer than the default budget on a busy machine.
+    // Six pages through axe on a phone takes longer than the default budget on a busy machine.
     test.slow();
     const chapter: Chapter = {
       id: '00000000-0000-4000-8000-000000000010',
@@ -933,10 +1036,19 @@ test.describe('the book editor', () => {
       createdAt: '2026-10-01T10:00:00.000Z',
       updatedAt: '2026-10-01T10:00:00.000Z',
     };
-    await fakeApi(page, [chapter], [scene]);
+    // A second scene, so the chapter read as one has a scene break to weigh.
+    const after: Scene = {
+      ...scene,
+      id: '00000000-0000-4000-8000-000000000012',
+      position: 2,
+      title: '',
+      status: null,
+    };
+    await fakeApi(page, [chapter], [scene, after]);
     for (const path of [
       `/stories/${STORY.id}/manuscript`,
       `/stories/${STORY.id}/write/${scene.id}`,
+      `/stories/${STORY.id}/chapters/${chapter.id}`,
       `/stories/${STORY.id}/corkboard`,
       `/stories/${STORY.id}/corkboard?by=pov`,
       `/stories/${STORY.id}/beats`,
@@ -947,6 +1059,9 @@ test.describe('the book editor', () => {
       if (path.includes('/corkboard')) {
         await page.getByRole('button', { name: 'Edit: The Lane' }).click();
         await expect(page.getByLabel('What happens')).toBeVisible();
+      }
+      if (path.includes('/chapters/')) {
+        await expect(page.getByRole('textbox', { name: 'Scene 2' })).toHaveValue('She waited.');
       }
       if (path.includes('/write/')) {
         await expect(page.getByLabel('The scene')).toHaveValue('She waited.');

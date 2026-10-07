@@ -26,6 +26,7 @@ function renderBinder(path: string, manuscript: ManuscriptState = { state: 'read
     [
       { path: '/stories/:id/manuscript', element },
       { path: '/stories/:id/write/:sceneId', element },
+      { path: '/stories/:id/chapters/:chapterId', element },
     ],
     { initialEntries: [path] },
   );
@@ -72,6 +73,26 @@ describe('Binder', () => {
       expect(book().getByRole('link', { name: 'The Lane' })).not.toHaveAttribute('aria-current');
       expect(scrolled).toContain(here);
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
+  });
+
+  it('gives every chapter a way to read it as one, and marks the chapter being read', () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+    try {
+      renderBinder(`/stories/${story.id}/chapters/${two.id}`);
+      const turning = book().getByRole('link', { name: `${copy.read} The Turning ${copy.asOne}` });
+      expect(turning).toHaveAttribute('href', `/stories/${story.id}/chapters/${one.id}`);
+      expect(turning).not.toHaveAttribute('aria-current');
+      const reading = book().getByRole('link', { name: `${copy.read} Chapter 2 ${copy.asOne}` });
+      expect(reading).toHaveAttribute('aria-current', 'page');
+      expect(reading.className).toMatch(/rowToolHere/);
+      expect(scrolled).toContain(reading);
+      expect(book().getByRole('link', { name: 'The Lane' })).not.toHaveAttribute('aria-current');
     } finally {
       delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
     }

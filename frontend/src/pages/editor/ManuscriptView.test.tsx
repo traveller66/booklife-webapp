@@ -46,15 +46,19 @@ describe('ManuscriptView', () => {
     expect(within(first).getByText('In which Wren waits.')).toBeInTheDocument();
     expect(within(first).getByText('4 words')).toBeInTheDocument();
     const links = within(first).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['The Lane3 words', 'Scene 21 word']);
+    expect(links.map((l) => l.textContent)).toEqual(['The Lane3 words', 'Scene 21 word', copy.readAsOne]);
     expect(links[0]).toHaveAttribute('href', `/stories/${story.id}/write/${a.id}`);
     expect(links[1]).toHaveAttribute('href', `/stories/${story.id}/write/${b.id}`);
+    // The whole chapter on one page (step 29b), for a chapter with scenes to read.
+    expect(links[2]).toHaveAccessibleName(`${copy.readAsOne}: One`);
+    expect(links[2]).toHaveAttribute('href', `/stories/${story.id}/chapters/${one.id}`);
+    const empty = screen.getByRole('listitem', { name: 'Chapter 2' });
+    expect(within(empty).getByText(copy.noScenes)).toBeInTheDocument();
     expect(
-      within(screen.getByRole('listitem', { name: 'Chapter 2' })).getByText(copy.noScenes),
-    ).toBeInTheDocument();
+      within(empty).queryByRole('link', { name: `${copy.readAsOne}: Chapter 2` }),
+    ).not.toBeInTheDocument();
     expect(within(first).getByRole('button', { name: `${copy.moveUp}: One` })).toBeDisabled();
     expect(within(first).getByRole('button', { name: `${copy.moveDown}: One` })).toBeEnabled();
-    void one;
   });
 
   it('says when there are no chapters, and adds the first one', async () => {
@@ -103,7 +107,7 @@ describe('ManuscriptView', () => {
         within(screen.getByRole('listitem', { name: 'One' }))
           .getAllByRole('link')
           .map((l) => l.textContent),
-      ).toEqual(['Scene 11 word', 'The Lane3 words']),
+      ).toEqual(['Scene 11 word', 'The Lane3 words', copy.readAsOne]),
     );
     expect(api.calls).toContainEqual({
       method: 'PUT',

@@ -49,7 +49,10 @@ export function EditorNav({
       to: `${base}/manuscript`,
       label: copy.nav.manuscript,
       icon: 'pen',
-      active: here === `${base}/manuscript` || here.startsWith(`${base}/write/`),
+      active:
+        here === `${base}/manuscript` ||
+        here.startsWith(`${base}/write/`) ||
+        here.startsWith(`${base}/chapters/`),
       exact: here === `${base}/manuscript`,
     },
     {
