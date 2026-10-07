@@ -150,6 +150,10 @@ unlocks:
       status (to do … done) stamped on each corkboard card, migration V11;
       and a chapter's scenes on one page, each saving itself. Build log,
       step 29.
+- [x] **Firefox and Safari** (step 30, 2026-10-07): every journey in
+      Firefox and WebKit from Docker (`npm run e2e:browsers`); the beat
+      sheet's explanation kept on an iPhone's screen and the corkboard's
+      autoscroll working there. No migration. Build log, step 30.
 - [x] **17. Connect the website to the backend** as each tool lands. Done
       with step 12: `frontend/src/lib/api.ts` is the one door, the Vite dev
       server forwards `/api/...` to the backend, and the phase 1 test that
