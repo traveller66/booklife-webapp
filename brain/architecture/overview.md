@@ -135,9 +135,13 @@ the view the address names through React Router's outlet context
 set in, and the cast),
 the manuscript (chapters and scenes, and since step 27 the whole book
 downloaded as one .txt or .md file, made in the browser), a scene to write
-(`/stories/:id/write/:sceneId`), the corkboard (step 28, in the outline's
+(`/stories/:id/write/:sceneId`), a chapter read as one (step 29b,
+`/stories/:id/chapters/:chapterId`: every scene of the chapter on one page,
+each in its own box, saving itself with the same hook as the writing page,
+`pages/editor/autosave.ts`), the corkboard (step 28, in the outline's
 place: a card per scene, dragged with dnd-kit, by chapter or a row per point
-of view; `/outline` redirects there) and the beat sheet. The views change
+of view, stamped with the scene's status since step 29a; `/outline`
+redirects there) and the beat sheet. The views change
 what they must and hand the result back, so the rail
 (`components/EditorNav.tsx`) always shows the book's true size. Since step
 28 the rail also holds the binder (`components/Binder.tsx`), the book's
@@ -200,7 +204,9 @@ thumbnail, keyed by the picture and deleted with it: the one table with
 no id or timestamps of its own. V10 gave
 `accounts` an email, a password hash, an owner flag (one owner at most)
 and a last-signed-in time, and added `sessions` and `invites` (join, or
-reset for one account), each keeping only a SHA-256 of its secret. The diagram and every constraint are in
+reset for one account), each keeping only a SHA-256 of its secret. V11
+gave `scenes` a `status`: to do, in progress, first draft, revised or
+done, or NULL. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
 [step 13b](build-log.md#step-13b--the-relationship-map),
@@ -208,5 +214,6 @@ reset for one account), each keeping only a SHA-256 of its secret. The diagram a
 [step 15](build-log.md#step-15--worldbuilding),
 [step 16](build-log.md#step-16--goals),
 [step 17](build-log.md#step-17--notebook),
-[step 18](build-log.md#step-18--art-grab) and
-[step 23](build-log.md#step-23--sign-in-for-the-owner-and-a-few-family-members).
+[step 18](build-log.md#step-18--art-grab),
+[step 23](build-log.md#step-23--sign-in-for-the-owner-and-a-few-family-members) and
+[step 29](build-log.md#step-29--a-scenes-status-and-a-chapter-read-as-one).

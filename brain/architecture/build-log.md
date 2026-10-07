@@ -1363,6 +1363,7 @@ erDiagram
     text goal "<= 2000"
     text location "<= 200"
     smallint tension "1..5 or NULL"
+    text status "to_do, in_progress, first_draft, revised, done or NULL (V11, step 29a)"
     text body "<= 200000"
     int word_count "GENERATED from body"
   }
@@ -3028,3 +3029,127 @@ adding one never repaints the others; the rows follow the cast's order
   journeys' production build with a stand-in API.
 - Art Grab's "says there is nothing yet" page test failed once in one full
   run under load and passed alone and on the rerun; not chased.
+
+## Step 29 · A scene's status, and a chapter read as one
+
+The two things step 28 left from Scrivener (`brain/references/scrivener.md`),
+which Rick then asked for as "the 2 changes that need a db change": status
+stamps on the corkboard's cards, which need a column (V11), and Scrivenings,
+a chapter's scenes read and written as one text, which need none. The work
+sat on its own branch, `wip/step-29-status`, so that nothing needing V11
+could reach `main` before Neon had it. Rick restarted the session halfway;
+on his words "apply migration V11 to Neon" it went to Neon on 2026-10-07 at
+02:23 UTC (`flyway info` before: 1 to 10 Success, 11 Pending; live health
+said `schemaVersion` 11 within seconds). The code then live names its
+columns in every scene query and V11's column is nullable with no default,
+so the old code and the new column were safe together.
+
+### 29a · Where a scene has got to (V11), stamped on its card
+
+```mermaid
+flowchart LR
+  form["SceneDetailsForm<br/>Status: none, To Do … Done"] -- "PATCH /api/scenes/:id { status }" --> zod["scenes.schemas<br/>one of five, or null"]
+  zod --> repo["scenes.repository<br/>CASE WHEN given THEN $14 ELSE s.status"]
+  repo --> pg[("scenes.status<br/>V11 CHECK")]
+  pg -- "the manuscript tree" --> card["Corkboard card<br/>a stamp in its own ink"]
+```
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V11__scene_status.sql` | `scenes.status` TEXT, CHECK in `to_do`, `in_progress`, `first_draft`, `revised`, `done`; NULL is no status |
+| `backend/src/server/features/scenes/*`, `chapters.repository.ts` | the five words in zod (`SCENE_STATUSES`), null to clear, left alone when not sent; `status` in every scene the API returns, the manuscript tree's included |
+| `frontend/src/lib/manuscript.ts` | `SCENE_STATUSES`, `SceneStatus`, `isSceneStatus`; `detailsOf` and `diffSceneDetails` send a status only when it changed and only one the API knows |
+| `frontend/src/components/SceneDetailsForm.tsx` | a Status field ("Where it has got to"), "No status yet" first |
+| `frontend/src/pages/editor/CorkboardView.tsx`, `.module.css` | the stamp at the foot of a card (and on the card being carried): upper case, a double rule, turned 4°, one ink per status (grey, amber, blue, violet, green; 5.8:1 to 7.3:1 on the card's white), read as "Status: First Draft" |
+| `frontend/src/content/site.ts` | `sceneStatuses` (title case), the form's and the card's words |
+
+### 29b · A chapter read as one
+
+```mermaid
+sequenceDiagram
+  participant W as The writer
+  participant V as ChapterView
+  participant S as StoryPage (the tree)
+  participant A as The API
+  W->>V: Read as one (manuscript card or binder)
+  V->>S: the chapter and its scenes, in order (no fetch)
+  V->>A: GET /api/scenes/:id for each scene not yet on the page
+  A-->>V: each scene's prose
+  W->>V: types in a scene
+  Note over V: useSceneAutosave: 1.5 s after the last change,<br/>Ctrl+S, or leaving the page
+  V->>A: PATCH /api/scenes/:id { body }
+  A-->>V: the scene as kept
+  V->>S: withScene: the counts follow, nothing refetched
+```
+
+| Path | What |
+| --- | --- |
+| `frontend/src/pages/editor/ChapterView.tsx`, `.module.css` | `/stories/:id/chapters/:chapterId`: the chapter's number, title, count and summary; every scene on one sheet with `* * *` between (a separator named "Scene break"), each a heading, an "On its own" link to the writing page, and a box as tall as its words (sized from `scrollHeight`, again when the window changes width); previous and next chapter; a fresh page for each chapter |
+| `frontend/src/pages/editor/autosave.ts` | `useSceneAutosave(sceneId, patch, onSaved)`, taken out of the writing page, which now uses it too |
+| `frontend/src/router.tsx` | `chapters/:chapterId` among the editor's views |
+| `frontend/src/components/Binder.tsx`, `.module.css` | a book icon on each chapter's row, "Read The Turning as one", marked and kept in view while that chapter is read |
+| `frontend/src/pages/editor/ManuscriptView.tsx`, `.module.css` | "Read as one" beside "Add a scene" on a chapter with scenes |
+| `frontend/src/components/EditorNav.tsx` | the rail counts the chapter page as the Manuscript, as it does the writing page |
+
+Three things were found on the way. Moving the autosave into a hook showed
+that the writing page re-armed its timer on every render only because its
+`onSaved` was a new function each time; written cleanly, words typed while a
+save was still on its way would have waited for the next keystroke. The
+hook keys its timer on the patch and the save state, and a test with a slow
+save holds it (it fails with the save state left out). Second, the page
+keeps every scene it has fetched and fetches only scenes new to it, so a
+save, or a scene added from the binder, never reloads what is being typed.
+Third, the screenshots showed the global `textarea.input` (a 9rem minimum
+and a resize grip) outranking the page's own box; the rule is now
+`.scene .body`.
+
+**Verified**
+
+- Frontend `npm run check`: 939 tests (85 files), coverage 97.7 / 92.34 /
+  97.68 / 98.79; `ChapterView.tsx` 100% of lines, the hook fully covered.
+  New: the five statuses and hostile strings never sent; the form's Status
+  set and cleared; the stamp on a card and after an edit; the hook (waits,
+  restarts, saves once, Ctrl+S while a save is away, a slow save then newer
+  words, a refusal, the flush on leaving); the chapter page (order, breaks,
+  counts, one fetch per scene, saves per scene, Ctrl+S, a refusal under its
+  scene, leaving with words pending, the next chapter fresh, no scenes, no
+  chapter, prose or tree out of reach and tried again, the box growing,
+  hostile text, axe); the binder's link and mark; the rail; the router.
+- Backend `npm run check` against the Docker Postgres (already at V11):
+  1095 tests (108 files), none skipped, coverage 99.95 / 99.43 / 100 / 100.
+- Browser journeys: the editor's on a phone and a desktop, including a
+  status set from a card and read back from its stamp, the new chapter
+  journey (in from the manuscript, two scenes written and saved, a box
+  grown, a reload, the next chapter, back through the binder, under the live
+  policy), and axe with colour contrast on the chapter page and the amber
+  stamp. Every journey together, twice: each run failed one journey
+  away from step 29 that passed alone (and the first, the first editor
+  journey's link count, fixed); see the session summary.
+- Full-page screenshots, looked at: the corkboard with all five stamps
+  (desktop), the chapter page (phone and desktop, before and after the
+  textarea fix), the manuscript's cards with "Read as one".
+- Neon: Flyway `migrate` and `validate`, live health at 11.
+- **Firefox and Safari's engine, at last** (Docker, `mcr.microsoft.com/playwright:v1.63.0-noble`;
+  projects Firefox desktop, Safari desktop, iPhone 14): 147 passed, 17
+  failed, 7 skipped. Step 29's journeys passed in all three, apart from
+  the editor's axe journey on the iPhone, which stopped at the beat
+  sheet; rerun with every page measured, the chapter page and every other
+  page overflowed by 0, the beat sheet by 206 px once "Catalyst" is
+  opened. The 17, none from step 29:
+  - the test harness, not the site: clipboard permissions Firefox and
+    WebKit do not know (the Family invite, 3), the CDP touch session only
+    Chromium has (the finger drag, 1), a picture preview's `blob:` address
+    counted as leaving the site (Art Grab, WebKit 2), the stand-in
+    thumbnails Firefox calls "corrupt or truncated" (Art Grab, 1);
+  - to look into: the beat sheet's explanation running 206 px off an
+    iPhone (1); a story deleted in Safari that stays on its page, or whose
+    button never takes the click (2); the corkboard's autoscroll not
+    moving in Firefox or WebKit (3); Tesni's journey timing out waiting
+    for her (3); Art Grab's preview not shown in Firefox (1).
+
+**Not verified**
+
+- Live: on the branch, then `dev`, waiting for Rick's merge to `main`.
+- A chapter of many long scenes for speed (each scene is one request).
+- Two scenes saved in the same instant: each save hands the tree the
+  latest render's copy, so one count could lag until the next save.

@@ -438,10 +438,13 @@ test.describe('the book editor', () => {
     await expect(page.getByText('Chapter 1 · Scene 2')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Previous scene' })).toBeVisible();
     await page.getByRole('link', { name: 'The Manuscript' }).click();
-    await expect(first.getByRole('link')).toHaveCount(2);
+    // The scenes' links; the chapter's own "Read as one" (step 29b) follows them.
+    const sceneLinks = first.getByRole('link').filter({ hasNotText: 'Read as one' });
+    await expect(sceneLinks).toHaveCount(2);
+    await expect(first.getByRole('link', { name: 'Read as one: First Light' })).toBeVisible();
     await first.getByRole('button', { name: 'Move up: Scene 2' }).click();
-    await expect(first.getByRole('link').first()).toContainText('Scene 1');
-    await expect(first.getByRole('link').nth(1)).toContainText('The Lane');
+    await expect(sceneLinks.first()).toContainText('Scene 1');
+    await expect(sceneLinks.nth(1)).toContainText('The Lane');
 
     // The corkboard: the scene's card, edited in place.
     await rail.getByRole('link', { name: 'Corkboard' }).click();
