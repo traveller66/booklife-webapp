@@ -242,13 +242,20 @@
 }
 
 @media (min-width: 60rem) {
+  /* In the rail, the book is what gives way: it shrinks to the room left and scrolls itself. */
   .panel {
     display: grid;
+    flex: 0 1 auto;
+    align-content: start;
     gap: 0.6rem;
+    min-height: 8rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.9rem 0.8rem;
     border-radius: var(--radius);
     background: var(--paper);
     border: 1px solid var(--line);
+    scrollbar-width: thin;
   }
 
   /* The drawer itself is left alone: one opened on a phone turned sideways stays usable. */

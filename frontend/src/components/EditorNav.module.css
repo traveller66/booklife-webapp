@@ -113,15 +113,24 @@
 }
 
 @media (min-width: 60rem) {
-  /* The rail stays in view while the page scrolls, and scrolls itself when the book is long. */
+  /* The rail stays in view while the page scrolls. The parts and the counts keep their place;
+     the book between them (the binder) gives way and scrolls when it is long. Only on a window
+     too short for even those does the rail itself scroll. */
   .rail {
     position: sticky;
     top: calc(var(--header-h) + 1rem);
+    display: flex;
+    flex-direction: column;
     max-height: calc(100dvh - var(--header-h) - 2rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 3px; /* room for the focus ring inside the scroll box */
     scrollbar-width: thin;
+  }
+
+  .partsNav,
+  .counts {
+    flex: none;
   }
 
   .parts {

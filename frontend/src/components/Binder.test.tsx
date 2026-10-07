@@ -59,10 +59,22 @@ describe('Binder', () => {
     expect(book().queryByRole('link', { current: 'page' })).not.toBeInTheDocument();
   });
 
-  it('marks the scene being written', () => {
-    renderBinder(`/stories/${story.id}/write/${after.id}`);
-    expect(book().getByRole('link', { name: 'Scene 2' })).toHaveAttribute('aria-current', 'page');
-    expect(book().getByRole('link', { name: 'The Lane' })).not.toHaveAttribute('aria-current');
+  it('marks the scene being written, and keeps it in view in a long book', () => {
+    // jsdom has no scrollIntoView; a browser's is what the binder calls.
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+    try {
+      renderBinder(`/stories/${story.id}/write/${after.id}`);
+      const here = book().getByRole('link', { name: 'Scene 2' });
+      expect(here).toHaveAttribute('aria-current', 'page');
+      expect(book().getByRole('link', { name: 'The Lane' })).not.toHaveAttribute('aria-current');
+      expect(scrolled).toContain(here);
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    } finally {
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it('closes a chapter and opens it again', () => {

@@ -109,6 +109,12 @@ function BookTree({ storyId, manuscript, reload }: BinderProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const prefix = useId();
   const current = /\/write\/([^/]+)$/.exec(pathname)?.[1] ?? null;
+  const tree = useRef<HTMLDivElement>(null);
+
+  // The scene being written stays in view in a long book, in the rail and in the drawer.
+  useEffect(() => {
+    tree.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [current, manuscript.state]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -152,7 +158,7 @@ function BookTree({ storyId, manuscript, reload }: BinderProps) {
   if (manuscript.state === 'failed') return <p className={styles.quiet}>{manuscript.message}</p>;
 
   return (
-    <div className={styles.tree}>
+    <div className={styles.tree} ref={tree}>
       {manuscript.chapters.length === 0 ? <p className={styles.quiet}>{copy.empty}</p> : null}
       <ol className={styles.chapters}>
         {manuscript.chapters.map((chapter, index) => {
