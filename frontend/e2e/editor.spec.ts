@@ -301,6 +301,83 @@ async function fakeApi(
   };
 }
 
+/**
+ * The corkboard journeys' book: three chapters (the last empty), four scenes, two of the cast;
+ * and the tools to read the store, find a card and its handle, and carry one with the mouse.
+ */
+async function corkboardBook(page: Page) {
+  const at = '2026-10-01T10:00:00.000Z';
+  const chapter = (n: number, position: number, title: string): Chapter => ({
+    id: `00000000-0000-4000-8000-00000000008${n}`,
+    storyId: STORY.id,
+    position,
+    title,
+    summary: '',
+    createdAt: at,
+    updatedAt: at,
+  });
+  const wren = { id: '00000000-0000-4000-8000-000000000071', name: 'Wren' };
+  const ash = { id: '00000000-0000-4000-8000-000000000072', name: 'Ash' };
+  const scene = (n: number, of: Chapter, position: number, title: string, pov: string | null): Scene => ({
+    id: `00000000-0000-4000-8000-00000000009${n}`,
+    storyId: STORY.id,
+    chapterId: of.id,
+    position,
+    title,
+    summary: `What happens in ${title}.`,
+    goal: '',
+    location: '',
+    povCharacterId: pov,
+    tension: null,
+    wordCount: 0,
+    body: '',
+    createdAt: at,
+    updatedAt: at,
+  });
+  const [turning, glade, last] = [
+    chapter(1, 1, 'the turning'),
+    chapter(2, 2, 'into the glade'),
+    chapter(3, 3, ''),
+  ];
+  const store = await fakeApi(
+    page,
+    [turning, glade, last],
+    [
+      scene(1, turning, 1, 'the lane', wren.id),
+      scene(2, turning, 2, 'the gate', ash.id),
+      scene(3, turning, 3, 'night', null),
+      scene(4, glade, 1, 'dawn', wren.id),
+    ],
+    [wren, ash],
+  );
+  const titlesIn = (of: Chapter) =>
+    store
+      .scenes()
+      .filter((s) => s.chapterId === of.id)
+      .sort((x, y) => x.position - y.position)
+      .map((s) => s.title);
+  const handle = (title: string) => page.getByRole('button', { name: `Move: ${title}`, exact: true });
+  const dragTo = async (title: string, target: Locator) => {
+    const from = (await handle(title).boundingBox())!;
+    const to = (await target.boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 + 8, { steps: 4 });
+    // Once a card is lifted, dnd-kit measures where everything is over the next frames; a hand
+    // never moves faster than that, and neither does this one.
+    await page.waitForTimeout(150);
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 24 });
+    await page.mouse.move(to.x + to.width / 2 + 2, to.y + to.height / 2 + 2, { steps: 2 });
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+  };
+  const card = (title: string) =>
+    page
+      .getByRole('listitem')
+      .filter({ has: page.getByRole('heading', { level: 4, name: title, exact: true }) });
+  return { store, turning, glade, last, wren, ash, titlesIn, handle, dragTo, card };
+}
+
 test.describe('the book editor', () => {
   test('from the shelf into the editor: a chapter and a scene are made, the scene is written and saves itself, its card on the corkboard is filled in', async ({
     page,
@@ -613,75 +690,7 @@ test.describe('the book editor', () => {
     await page.setViewportSize({ width: phone ? 412 : 1360, height: phone ? 2600 : 1500 });
     const w = watch(page);
     await underLivePolicy(page);
-    const at = '2026-10-01T10:00:00.000Z';
-    const chapter = (n: number, position: number, title: string): Chapter => ({
-      id: `00000000-0000-4000-8000-00000000008${n}`,
-      storyId: STORY.id,
-      position,
-      title,
-      summary: '',
-      createdAt: at,
-      updatedAt: at,
-    });
-    const wren = { id: '00000000-0000-4000-8000-000000000071', name: 'Wren' };
-    const ash = { id: '00000000-0000-4000-8000-000000000072', name: 'Ash' };
-    const scene = (n: number, of: Chapter, position: number, title: string, pov: string | null): Scene => ({
-      id: `00000000-0000-4000-8000-00000000009${n}`,
-      storyId: STORY.id,
-      chapterId: of.id,
-      position,
-      title,
-      summary: `What happens in ${title}.`,
-      goal: '',
-      location: '',
-      povCharacterId: pov,
-      tension: null,
-      wordCount: 0,
-      body: '',
-      createdAt: at,
-      updatedAt: at,
-    });
-    const [turning, glade, last] = [
-      chapter(1, 1, 'the turning'),
-      chapter(2, 2, 'into the glade'),
-      chapter(3, 3, ''),
-    ];
-    const store = await fakeApi(
-      page,
-      [turning, glade, last],
-      [
-        scene(1, turning, 1, 'the lane', wren.id),
-        scene(2, turning, 2, 'the gate', ash.id),
-        scene(3, turning, 3, 'night', null),
-        scene(4, glade, 1, 'dawn', wren.id),
-      ],
-      [wren, ash],
-    );
-    const titlesIn = (of: Chapter) =>
-      store
-        .scenes()
-        .filter((s) => s.chapterId === of.id)
-        .sort((x, y) => x.position - y.position)
-        .map((s) => s.title);
-    const handle = (title: string) => page.getByRole('button', { name: `Move: ${title}`, exact: true });
-    const dragTo = async (title: string, target: Locator) => {
-      const from = (await handle(title).boundingBox())!;
-      const to = (await target.boundingBox())!;
-      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 + 8, { steps: 4 });
-      // Once a card is lifted, dnd-kit measures where everything is over the next frames; a hand
-      // never moves faster than that, and neither does this one.
-      await page.waitForTimeout(150);
-      await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 24 });
-      await page.mouse.move(to.x + to.width / 2 + 2, to.y + to.height / 2 + 2, { steps: 2 });
-      await page.waitForTimeout(150);
-      await page.mouse.up();
-    };
-    const card = (title: string) =>
-      page
-        .getByRole('listitem')
-        .filter({ has: page.getByRole('heading', { level: 4, name: title, exact: true }) });
+    const { store, turning, last, ash, titlesIn, handle, dragTo, card } = await corkboardBook(page);
 
     await page.goto(`/stories/${STORY.id}/corkboard`);
     await expect(page.getByRole('heading', { level: 2, name: 'The Corkboard' })).toBeVisible();
@@ -726,6 +735,78 @@ test.describe('the book editor', () => {
 
     await page.setViewportSize({ width: phone ? 412 : 1360, height: 800 });
     await expectNoHorizontalScroll(page);
+    expectClean(w, baseURL!);
+  });
+
+  test('on a phone, a finger carries a card by its handle, through the browser’s own touch input', async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.skip(info.project.name !== 'phone', 'a finger is a phone’s');
+    const w = watch(page);
+    await underLivePolicy(page);
+    const { turning, titlesIn, handle, card } = await corkboardBook(page);
+    await page.goto(`/stories/${STORY.id}/corkboard`);
+    await expect(card('The Lane')).toBeVisible();
+    // Chapter 1's three cards on the screen at once, at an ordinary phone's height.
+    await card('The Lane').evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 80));
+    const from = (await handle('Night').boundingBox())!;
+    const to = (await card('The Lane').boundingBox())!;
+    // Chrome's touch input, as a phone's screen sends it: touch events, and the pointer events they make.
+    const touch = await page.context().newCDPSession(page);
+    const at = (x: number, y: number) => [{ x: Math.round(x), y: Math.round(y) }];
+    const [x0, y0] = [from.x + from.width / 2, from.y + from.height / 2];
+    const [x1, y1] = [to.x + to.width / 2, to.y + 40];
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(x0, y0) });
+    for (let i = 1; i <= 20; i++) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: at(x0 + ((x1 - x0) * i) / 20, y0 + ((y1 - y0) * i) / 20),
+      });
+      if (i === 1) await page.waitForTimeout(150); // lifted: let the board measure itself
+    }
+    await page.waitForTimeout(150);
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect.poll(() => titlesIn(turning)).toEqual(['night', 'the lane', 'the gate']);
+    expectClean(w, baseURL!);
+  });
+
+  test('a card carried to the edge of the window scrolls the page, into a chapter that was out of sight', async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.slow();
+    const phone = info.project.name === 'phone';
+    const w = watch(page);
+    await underLivePolicy(page);
+    const { last, titlesIn, handle } = await corkboardBook(page);
+    await page.goto(`/stories/${STORY.id}/corkboard`);
+    const target = page.getByRole('region', { name: 'Chapter 3', exact: true }).locator('ol');
+    await handle('The Lane').scrollIntoViewIfNeeded();
+    const height = page.viewportSize()!.height;
+    // Chapter 3 starts below the window: that is the point.
+    expect((await target.boundingBox())!.y).toBeGreaterThan(height);
+
+    const from = (await handle('The Lane').boundingBox())!;
+    const x = from.x + from.width / 2;
+    await page.mouse.move(x, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + 8, from.y + from.height / 2 + 8, { steps: 4 });
+    await page.waitForTimeout(150);
+    // Held at the bottom edge, as a hand does, until the empty chapter is in sight.
+    for (let i = 0; i < 60; i++) {
+      await page.mouse.move(x + (i % 2), height - 6, { steps: 2 });
+      await page.waitForTimeout(100);
+      const box = await target.boundingBox();
+      if (box && box.y < height - 100) break; // enough of it in sight to drop on
+    }
+    const box = (await target.boundingBox())!;
+    expect(box.y).toBeLessThan(height - 100);
+    await page.mouse.move(box.x + box.width / 2, box.y + 40, { steps: 12 });
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect.poll(() => titlesIn(last)).toEqual(['the lane']);
+    if (phone) await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);
   });
 
