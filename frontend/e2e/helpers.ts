@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, type Page, type Request } from '@playwright/test';
 
 /**
@@ -134,4 +135,40 @@ export async function expectForestPhoto(page: Page, expectedKey: 'phone' | 'desk
 export async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, 'pixels of horizontal overflow').toBeLessThanOrEqual(0);
+}
+
+/** The Content-Security-Policy the live site sends, read from vercel.json. */
+export function livePolicy(): string {
+  const config = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
+    headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+  };
+  const policy = config.headers
+    .flatMap((rule) => rule.headers)
+    .find((header) => header.key === 'Content-Security-Policy')!.value;
+  // The local preview is plain http; upgrading its requests to https would break them all.
+  return policy
+    .split(';')
+    .map((directive) => directive.trim())
+    .filter((directive) => directive !== 'upgrade-insecure-requests')
+    .join('; ');
+}
+
+/**
+ * Serves the pages under the live site's policy (`vite preview` sends none),
+ * so a journey proves that nothing the page does is refused by it. A refusal
+ * is logged as a console error, which expectClean() fails on. Call before
+ * navigating.
+ */
+export async function underLivePolicy(page: Page) {
+  const policy = livePolicy();
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (event) =>
+      console.error(`Refused by the policy: ${event.violatedDirective} ${event.blockedURI || 'inline'}`),
+    ),
+  );
+  await page.route('**/*', async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': policy } });
+  });
 }

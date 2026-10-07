@@ -922,6 +922,18 @@ export const editor = {
     targetWord: 'target',
     noTarget: 'No target length set.',
   },
+  /** Step 28a: the book's chapters and scenes down the left, as Scrivener's binder; a drawer on a phone. */
+  binder: {
+    heading: 'The Book',
+    open: 'Chapters and scenes',
+    close: 'Close the book',
+    loading: 'Opening the book…',
+    empty: 'No chapters yet.',
+    noScenes: 'No scenes yet',
+    addScene: 'Add a scene to',
+    addChapter: 'Add a chapter',
+    adding: 'Adding…',
+  },
   manuscript: {
     heading: 'The Manuscript',
     intro:

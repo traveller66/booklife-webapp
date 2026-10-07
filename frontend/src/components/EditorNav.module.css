@@ -2,6 +2,13 @@
   display: grid;
   gap: 1rem;
   align-content: start;
+  min-width: 0;
+}
+
+/* Free to be narrower than its tabs, so on a phone the tabs scroll inside it
+   instead of widening the page (the list scrolls; this box around it does not). */
+.partsNav {
+  min-width: 0;
 }
 
 .parts {
@@ -106,6 +113,17 @@
 }
 
 @media (min-width: 60rem) {
+  /* The rail stays in view while the page scrolls, and scrolls itself when the book is long. */
+  .rail {
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+    max-height: calc(100dvh - var(--header-h) - 2rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 3px; /* room for the focus ring inside the scroll box */
+    scrollbar-width: thin;
+  }
+
   .parts {
     flex-direction: column;
     overflow: visible;

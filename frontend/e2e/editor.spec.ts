@@ -7,6 +7,7 @@ import {
   answerWorlds,
   expectClean,
   expectNoHorizontalScroll,
+  underLivePolicy,
   watch,
 } from './helpers';
 
@@ -298,8 +299,9 @@ test.describe('the book editor', () => {
     await expect(page).toHaveURL(new RegExp(`/stories/${STORY.id}$`));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
     const rail = page.getByRole('navigation', { name: 'Parts of the book' });
+    const counts = page.locator('nav[aria-label="Parts of the book"] ~ dl');
     await expect(rail.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
-    await expect(rail).toContainText('0% of 1,000 target');
+    await expect(counts).toContainText('0% of 1,000 target');
 
     // The manuscript: empty, then a chapter.
     await rail.getByRole('link', { name: 'Manuscript' }).click();
@@ -308,14 +310,14 @@ test.describe('the book editor', () => {
     await page.getByLabel('Title').fill('First Light');
     await page.getByRole('button', { name: 'Add the chapter' }).click();
     await expect(page.getByRole('heading', { level: 3, name: 'First Light' })).toBeVisible();
-    await expect(rail).toContainText('1 chapter');
+    await expect(counts).toContainText('1 chapter');
     expect(store.chapters()).toHaveLength(1);
 
     // A scene: added, then written. The words save themselves.
-    await page.getByRole('button', { name: 'Add a scene' }).click();
+    await page.getByRole('button', { name: 'Add a scene', exact: true }).click();
     await expect(page).toHaveURL(/\/write\/[0-9a-f-]{36}$/);
     await expect(page.getByText('Chapter 1 · Scene 1')).toBeVisible();
-    await expect(rail.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'page');
+    await expect(rail.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'true');
     await page.getByLabel('Scene title').fill('The lane');
     await page.getByLabel('The scene').fill('The mist came up the lane, and Wren waited for it to lift.');
     await expect(page.getByText('13 words · 1 page')).toBeVisible();
@@ -323,14 +325,14 @@ test.describe('the book editor', () => {
     await expect(proseForm.getByRole('status')).toHaveText(/Unsaved changes.|Saved./);
     await expect(proseForm.getByRole('status')).toHaveText('Saved.', { timeout: 5000 });
     expect(store.scenes()[0]).toMatchObject({ title: 'The lane', wordCount: 13 });
-    await expect(rail).toContainText('13 words');
-    await expect(rail).toContainText('1% of 1,000 target');
+    await expect(counts).toContainText('13 words');
+    await expect(counts).toContainText('1% of 1,000 target');
 
     // Back in the manuscript, the scene is there with its words; a second scene follows.
     await page.getByRole('link', { name: 'The Manuscript' }).click();
     const first = page.getByRole('listitem', { name: 'First Light' });
     await expect(first.getByRole('link', { name: /the lane/i })).toContainText('13 words');
-    await page.getByRole('button', { name: 'Add a scene' }).click();
+    await page.getByRole('button', { name: 'Add a scene', exact: true }).click();
     await expect(page.getByText('Chapter 1 · Scene 2')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Previous scene' })).toBeVisible();
     await page.getByRole('link', { name: 'The Manuscript' }).click();
@@ -365,7 +367,7 @@ test.describe('the book editor', () => {
     await expect(page.getByText('No chapters yet. Add the first one below', { exact: false })).toBeVisible();
     expect(store.chapters()).toHaveLength(0);
     expect(store.scenes()).toHaveLength(0);
-    await expect(rail).toContainText('no chapters yet');
+    await expect(counts).toContainText('no chapters yet');
 
     await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);
@@ -451,6 +453,130 @@ test.describe('the book editor', () => {
     await expect(page.getByText('1 of 15 beats written about')).toBeVisible();
     expect(store.beats()).toHaveLength(1);
 
+    await expectNoHorizontalScroll(page);
+    expectClean(w, baseURL!);
+  });
+
+  test('these journeys can run under the live site’s policy, and it refuses an inline style sheet', async ({
+    page,
+  }) => {
+    const w = watch(page);
+    await underLivePolicy(page);
+    await fakeApi(page);
+    await page.goto(`/stories/${STORY.id}`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
+    const colour = await page.evaluate(() => {
+      const sheet = document.createElement('style');
+      sheet.textContent = 'body { color: rgb(255, 0, 0) }';
+      document.head.append(sheet);
+      return getComputedStyle(document.body).color;
+    });
+    expect(colour).not.toBe('rgb(255, 0, 0)');
+    await expect
+      .poll(() => w.consoleErrors.some((e) => e.includes('Refused by the policy: style-src')))
+      .toBe(true);
+  });
+
+  test('the binder: every chapter and scene down the side, a scene opened, a chapter closed, a scene added', async ({
+    page,
+    baseURL,
+  }, info) => {
+    test.slow(); // five scenes opened, on a phone through a drawer each time
+    const phone = info.project.name === 'phone';
+    const w = watch(page);
+    await underLivePolicy(page);
+    const at = '2026-10-01T10:00:00.000Z';
+    const chapter = (n: number, position: number, title: string): Chapter => ({
+      id: `00000000-0000-4000-8000-00000000004${n}`,
+      storyId: STORY.id,
+      position,
+      title,
+      summary: '',
+      createdAt: at,
+      updatedAt: at,
+    });
+    const scene = (n: number, of: Chapter, position: number, title: string, body: string): Scene => ({
+      id: `00000000-0000-4000-8000-00000000005${n}`,
+      storyId: STORY.id,
+      chapterId: of.id,
+      position,
+      title,
+      summary: '',
+      goal: '',
+      location: '',
+      povCharacterId: null,
+      tension: null,
+      wordCount: body.split(/\s+/).length,
+      body,
+      createdAt: at,
+      updatedAt: at,
+    });
+    const [turning, second] = [chapter(1, 1, 'the turning'), chapter(2, 2, '')];
+    const lane = scene(1, turning, 1, 'the lane', 'She waited.');
+    const store = await fakeApi(
+      page,
+      [turning, second],
+      [lane, scene(2, turning, 2, '', 'Night came.'), scene(3, second, 1, 'dawn', 'Light.')],
+    );
+    await page.goto(`/stories/${STORY.id}/manuscript`);
+
+    // A column on a wide screen; a drawer behind a button on a phone.
+    const opener = page.getByRole('button', { name: 'Chapters and scenes' });
+    const book = () =>
+      phone
+        ? page.getByRole('dialog', { name: 'The Book', exact: true })
+        : page.getByRole('navigation', { name: 'The Book', exact: true });
+    const openBook = async () => {
+      if (!phone) return;
+      await opener.click();
+      await expect(book()).toBeVisible();
+    };
+    if (phone) await expect(page.getByRole('navigation', { name: 'The Book', exact: true })).toHaveCount(0);
+    else await expect(opener).toBeHidden();
+
+    await openBook();
+    await expect(book().getByRole('button', { name: 'The Turning', exact: true })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await book().getByRole('link', { name: 'The Lane', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/write/${lane.id}$`));
+    await expect(page.getByLabel('The scene')).toHaveValue('She waited.');
+    if (phone) await expect(page.getByRole('dialog', { name: 'The Book', exact: true })).toBeHidden();
+
+    await openBook();
+    await expect(book().getByRole('link', { name: 'The Lane', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await book().getByRole('link', { name: 'Dawn', exact: true }).click();
+    await expect(page.getByLabel('The scene')).toHaveValue('Light.');
+
+    // A chapter closes and opens again.
+    await openBook();
+    const toggle = book().getByRole('button', { name: 'The Turning', exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(book().getByRole('link', { name: 'The Lane', exact: true })).toBeHidden();
+    await toggle.click();
+    await expect(book().getByRole('link', { name: 'The Lane', exact: true })).toBeVisible();
+
+    // A scene added to the second chapter opens at once, to be written.
+    await book().getByRole('button', { name: 'Add a scene to Chapter 2' }).click();
+    await expect.poll(() => store.scenes().length).toBe(4);
+    const added = store.scenes().at(-1)!;
+    expect(added.chapterId).toBe(second.id);
+    await expect(page).toHaveURL(new RegExp(`/write/${added.id}$`));
+    await expect(page.getByLabel('The scene')).toHaveValue('');
+    await openBook();
+    await expect(book().locator('a[aria-current="page"]')).toHaveAttribute(
+      'href',
+      `/stories/${STORY.id}/write/${added.id}`,
+    );
+    if (phone) {
+      await book().getByRole('button', { name: 'Close the book' }).click();
+      await expect(page.getByRole('dialog', { name: 'The Book', exact: true })).toBeHidden();
+    }
     await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);
   });
@@ -573,7 +699,7 @@ test.describe('the book editor', () => {
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('The Mossy Glade');
-      await expect(page.getByRole('navigation', { name: 'Parts of the book' })).toContainText('1 chapter');
+      await expect(page.locator('nav[aria-label="Parts of the book"] ~ dl')).toContainText('1 chapter');
       if (path.endsWith('/outline')) {
         await page.getByRole('button', { name: 'Edit: The Lane' }).click();
         await expect(page.getByLabel('What happens')).toBeVisible();

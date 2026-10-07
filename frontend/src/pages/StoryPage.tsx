@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useNavigate, useParams } from 'react-router';
 import { useStoriesTitle } from '../components/account-context';
 import { BackendNotice } from '../components/BackendNotice';
+import { Binder } from '../components/Binder';
 import { EditorNav } from '../components/EditorNav';
 import { Icon } from '../components/Icon';
 import { editor, stories as copy, storyKinds, storyStatuses } from '../content/site';
@@ -23,7 +24,8 @@ type Loaded =
 
 /**
  * The book editor: the shell around one story. It loads the story and its
- * manuscript once, shows the title and the rail, and hands both to whichever
+ * manuscript once, shows the title and the rail (with the binder, the book's
+ * chapters and scenes, since step 28), and hands both to whichever
  * view the address names (overview, manuscript, a scene to write, the
  * outline) through the outlet context. The views change what they must and
  * hand the result back, so the counts on the rail stay true.
@@ -124,6 +126,7 @@ export function StoryPage() {
           chapterCount={story.chapterCount}
           wordCount={story.wordCount}
           targetWords={story.targetWords}
+          binder={<Binder storyId={story.id} manuscript={manuscript.state} reload={manuscript.reload} />}
         />
         <div className={styles.view}>
           <Outlet context={context} />

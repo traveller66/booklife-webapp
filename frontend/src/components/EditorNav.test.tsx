@@ -62,9 +62,9 @@ describe('EditorNav', () => {
     expect(screen.getByRole('link', { name: 'Manuscript' })).not.toHaveAttribute('aria-current');
   });
 
-  it('marks the manuscript as current while a scene is being written', () => {
+  it('marks the manuscript as the current part while a scene is being written, the page being the scene’s', () => {
     renderNav(`/stories/${story.id}/write/${chapters[0]!.scenes[0]!.id}`);
-    expect(screen.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Manuscript' })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('link', { name: 'Overview' })).not.toHaveAttribute('aria-current');
   });
 
