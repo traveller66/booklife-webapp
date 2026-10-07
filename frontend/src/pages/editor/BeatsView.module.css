@@ -62,6 +62,7 @@
 }
 
 .beatHead {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -72,9 +73,10 @@
   font-size: var(--step-1);
 }
 
-/* The "?" and its bubble: open on hover, on keyboard focus, or by a press. */
+/* The "?" and its bubble: open on hover, on keyboard focus, or by a press. Below a wide screen
+   the bubble hangs from the whole head, as wide as the card, wherever the "?" has wrapped to: hung
+   from the "?" itself it ran off an iPhone by 206 px (2026-10-06). */
 .tip {
-  position: relative;
   display: inline-flex;
 }
 
@@ -107,7 +109,7 @@
   z-index: 2;
   top: calc(100% + 0.5rem);
   left: 0;
-  width: min(26rem, calc(100vw - 2 * var(--gutter) - 2rem));
+  width: min(26rem, 100%);
   display: none;
   gap: 0.35rem;
   padding: 1rem 1.1rem;
@@ -193,8 +195,13 @@
 }
 
 @media (min-width: 60rem) {
+  .tip {
+    position: relative;
+  }
+
   .bubble {
     left: auto;
     right: 0;
+    width: 26rem;
   }
 }

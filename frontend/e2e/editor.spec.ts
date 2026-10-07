@@ -535,6 +535,13 @@ test.describe('the book editor', () => {
     await page.mouse.move(0, 0);
     await catalyst.getByRole('button', { name: 'What this beat is: Catalyst' }).click();
     await expect(tip).toBeVisible();
+    // Never past the card's right edge nor off the window, on any screen (it ran 206 px off an iPhone, 2026-10-06).
+    const [bubble, inside] = [(await tip.boundingBox())!, (await catalyst.boundingBox())!];
+    expect(bubble.x).toBeGreaterThanOrEqual(0);
+    expect(bubble.x + bubble.width).toBeLessThanOrEqual(
+      Math.min(inside.x + inside.width, page.viewportSize()!.width),
+    );
+    await expectNoHorizontalScroll(page);
     await catalyst.getByRole('button', { name: 'What this beat is: Catalyst' }).click();
     // Closed by the press, but still shown while the button keeps keyboard focus (by design); move on.
     await catalyst.getByLabel('In this story').focus();
