@@ -1040,6 +1040,8 @@ export const editor = {
     unsaid: 'Not yet said',
     noPov: 'No point of view yet',
     write: 'Write this scene',
+    /** Read before the stamp's words, so a screen reader hears "Status: First Draft". */
+    status: 'Status',
     sceneWord: 'scene',
     scenesWord: 'scenes',
     instructions:

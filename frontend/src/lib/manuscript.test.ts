@@ -6,9 +6,12 @@ import {
   createScene,
   deleteChapter,
   deleteScene,
+  detailsOf,
+  diffSceneDetails,
   getManuscript,
   getProse,
   getScene,
+  isSceneStatus,
   isTension,
   locateScene,
   manuscriptScenes,
@@ -21,6 +24,7 @@ import {
   stripBody,
   updateChapter,
   updateScene,
+  SCENE_STATUSES,
   withScene,
   type ManuscriptChapter,
 } from './manuscript';
@@ -214,5 +218,43 @@ describe('the pure helpers', () => {
   it('know the five tensions', () => {
     for (const t of [1, 2, 3, 4, 5]) expect(isTension(t)).toBe(true);
     for (const t of [0, 6, 2.5, -1]) expect(isTension(t)).toBe(false);
+  });
+
+  it('know the five statuses, in the order a scene goes through them', () => {
+    expect(SCENE_STATUSES).toEqual(['to_do', 'in_progress', 'first_draft', 'revised', 'done']);
+    for (const s of SCENE_STATUSES) expect(isSceneStatus(s)).toBe(true);
+    for (const s of [
+      '',
+      'Done',
+      'DONE',
+      'draft',
+      ' done',
+      'done ',
+      "done' OR '1'='1",
+      '__proto__',
+      'toString',
+    ])
+      expect(isSceneStatus(s)).toBe(false);
+  });
+
+  it('give a scene’s details as the form holds them, a missing status as nothing chosen', () => {
+    const scene = stripBody(makeScene(one, { status: 'first_draft', tension: 3 }));
+    expect(detailsOf(scene)).toMatchObject({ status: 'first_draft', tension: '3' });
+    expect(detailsOf({ ...scene, status: null })).toMatchObject({ status: '' });
+  });
+
+  it('send a status only when it changed, and nothing chosen as null', () => {
+    const scene = stripBody(makeScene(one, { status: 'in_progress' }));
+    const draft = detailsOf(scene);
+    expect(diffSceneDetails(scene, draft)).toEqual({});
+    expect(diffSceneDetails(scene, { ...draft, status: 'done' })).toEqual({ status: 'done' });
+    expect(diffSceneDetails(scene, { ...draft, status: '' })).toEqual({ status: null });
+    expect(diffSceneDetails({ ...scene, status: null }, { ...draft, status: '' })).toEqual({});
+  });
+
+  it('never send a status the API does not know, whatever the form was handed', () => {
+    const scene = stripBody(makeScene(one));
+    for (const status of ['Done', 'finished', "'; DROP TABLE scenes; --", '<b>done</b>'])
+      expect(diffSceneDetails(scene, { ...detailsOf(scene), status })).toEqual({});
   });
 });

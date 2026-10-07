@@ -56,6 +56,7 @@ interface Scene {
   location: string;
   povCharacterId: string | null;
   tension: number | null;
+  status: string | null;
   wordCount: number;
   body: string;
   createdAt: string;
@@ -253,6 +254,7 @@ async function fakeApi(
         location: String(body.location ?? ''),
         povCharacterId: null,
         tension: typeof body.tension === 'number' ? body.tension : null,
+        status: typeof body.status === 'string' ? body.status : null,
         wordCount: countWords(text),
         body: text,
         createdAt: stamp(),
@@ -329,6 +331,7 @@ async function corkboardBook(page: Page) {
     location: '',
     povCharacterId: pov,
     tension: null,
+    status: null,
     wordCount: 0,
     body: '',
     createdAt: at,
@@ -448,10 +451,16 @@ test.describe('the book editor', () => {
     await laneCard.getByRole('button', { name: 'Edit: The Lane' }).click();
     await laneCard.getByLabel('What happens').fill('The mist rises and Wren waits.');
     await laneCard.getByLabel('Tension').selectOption('4');
+    await laneCard.getByLabel('Where it has got to').selectOption({ label: 'First Draft' });
     await laneCard.getByRole('button', { name: 'Save' }).click();
     await expect(laneCard).toContainText('The mist rises and Wren waits.');
     await expect(laneCard).toContainText('Tense');
-    expect(store.scenes().find((s) => s.title === 'The lane')).toMatchObject({ tension: 4 });
+    // The status is stamped on the card, and a screen reader hears what it is.
+    await expect(laneCard.getByText('Status: First Draft')).toBeVisible();
+    expect(store.scenes().find((s) => s.title === 'The lane')).toMatchObject({
+      tension: 4,
+      status: 'first_draft',
+    });
 
     // Deleting the chapter asks first, and takes its scenes with it.
     await rail.getByRole('link', { name: 'Manuscript' }).click();
@@ -499,6 +508,7 @@ test.describe('the book editor', () => {
       location: '',
       povCharacterId: null,
       tension: null,
+      status: null,
       wordCount: position === 1 ? 100 : 400,
       body: words(position === 1 ? 100 : 400),
       createdAt: '2026-10-01T10:00:00.000Z',
@@ -605,6 +615,7 @@ test.describe('the book editor', () => {
       location: '',
       povCharacterId: null,
       tension: null,
+      status: null,
       wordCount: body.split(/\s+/).length,
       body,
       createdAt: at,
@@ -837,6 +848,7 @@ test.describe('the book editor', () => {
       location: '',
       povCharacterId: null,
       tension: null,
+      status: null,
       wordCount: body.trim() === '' ? 0 : body.trim().split(/\s+/).length,
       body,
       createdAt: at,
@@ -914,6 +926,8 @@ test.describe('the book editor', () => {
       location: 'The lane',
       povCharacterId: null,
       tension: 4,
+      // The amber stamp, the lowest-contrast ink, so axe weighs it against the card.
+      status: 'in_progress',
       wordCount: 2,
       body: 'She waited.',
       createdAt: '2026-10-01T10:00:00.000Z',
