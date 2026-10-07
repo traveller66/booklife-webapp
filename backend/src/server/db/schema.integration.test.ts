@@ -1694,7 +1694,7 @@ describe.skipIf(!url)('the schema', () => {
     });
   });
 
-  describe('V11: a scene\'s status', () => {
+  describe("V11: a scene's status", () => {
     it('stamps a scene with one of five words, or none, and refuses anything else', async () => {
       const story = await db.query<{ id: string }>(
         "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
