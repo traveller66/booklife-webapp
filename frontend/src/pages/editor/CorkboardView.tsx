@@ -358,7 +358,7 @@ function Board({ storyId, chapters, cast, byPov, editing, onEdit, onSaved, reloa
   const carriedScene = carried ? scenes.get(carried) : undefined;
 
   return (
-    <div className={styles.board}>
+    <div className={styles.board} data-carrying={carried ? '' : undefined}>
       {!byPov && cast.some((c) => used.has(c.id)) ? (
         <ul className={styles.legend} aria-label={copy.legend}>
           {cast

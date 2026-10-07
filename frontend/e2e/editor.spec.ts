@@ -901,6 +901,9 @@ test.describe('the book editor', () => {
   }, info) => {
     test.slow();
     const phone = info.project.name === 'phone';
+    // With motion, whatever the project asks for: the page's smooth scrolling is what stopped this
+    // drag in Firefox and WebKit (2026-10-07).
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const w = watch(page);
     await underLivePolicy(page);
     const { last, titlesIn, handle } = await corkboardBook(page);
