@@ -2322,7 +2322,8 @@ flowchart LR
   Neon); the live checks below are still to do.
 - Whether Vercel's rewrite takes a 10 MB upload: its limits page names a
   120-second proxy timeout and no body limit for external rewrites. To be
-  tried live.
+  tried live. (Tried 2026-10-06, step 26f: a 5 to 10 MB photo went
+  through.)
 - sharp's speed and memory on Render's free instance (0.1 CPU, 512 MB): a
   large upload may take several seconds there.
 - Firefox, Safari, a real phone; dragging a file in a real browser (only
@@ -2445,6 +2446,7 @@ flowchart LR
   seen only through tests and the HTTP walkthrough.
 - Live, beyond the claim (23c): the cookie through Vercel's rewrite to
   Render, a 10 MB upload, picture headers, the preview under the real CSP.
+  (All seen 2026-10-06, step 26f.)
 - Rick claimed his local workshop himself (2026-10-05).
 - Firefox and Safari (the `Secure` cookie on http://localhost only matters
   in development, where it is not set).
@@ -2473,8 +2475,9 @@ before Rick's claim and true after, live and local.
 
 **Not verified:** anything that needs someone signed in on the live site
 (the cookie's attributes through Vercel's rewrite, a 10 MB upload, the
-picture headers, the preview under the real CSP); what the live site
-answered in the two minutes between Render's deploy and the migration.
+picture headers, the preview under the real CSP; all seen 2026-10-06,
+step 26f); what the live site answered in the two minutes between Render's
+deploy and the migration.
 
 ## Step 24 · An eye on the password, and a lighter haze on the home page
 
@@ -2735,6 +2738,23 @@ it has a name and an email. Steps 24 and 25 ran only the frontend's half
 of the check, since nothing in `backend/` changed, so this went unnoticed
 for a day.
 
+### 26f · Live, signed in
+
+The checks open since step 18 and 23c, which need someone signed in. Rick
+ran them in Chrome on https://booklife-webapp.vercel.app on 2026-10-06,
+from a checklist of exact values, and reported that every one matched:
+
+| Check | What was expected, and matched |
+| --- | --- |
+| The session cookie (Application → Cookies) | `booklife_session` on `booklife-webapp.vercel.app`, not Render's address; `Path=/api`; about 30 days; `HttpOnly`; `Secure`; `SameSite=Lax` |
+| A large photo in Art Grab | one of 5 to 10 MB (the checklist's range; its exact size was not noted); its `blob:` preview showed before saving, under the live CSP; the upload answered 201 through Vercel's rewrite; no CSP refusals in the console |
+| The saved picture's own response | `Cache-Control: private, max-age=31536000, immutable`, `Content-Type: image/webp`, the CSP ending in `; sandbox`, `nosniff` |
+
+So the cookie rides through the rewrite as the site's own, and a photo
+over Vercel Functions' 4.5 MB limit (which BookLife does not use) goes
+through: an external rewrite has no body limit of its own, as Vercel's
+limits page said. The checklist ended with deleting the test picture.
+
 **Verified**
 
 - The 26a journey: failed on a build without the fix (69.6 px at 375),
@@ -2744,10 +2764,138 @@ for a day.
 - Every browser journey: 97 passed, 3 skipped by design, 2.5 minutes.
   Frontend check: 817 tests. Backend check with the Docker Postgres: 1077
   tests, after the 26e fix.
+- Signed in on the live site (26f, Rick's report): the cookie, a 5 to
+  10 MB upload with its preview, the picture's headers.
 
 **Not verified**
 
-- Still waiting on Rick, signed in, on the live site: the cookie's
-  attributes through Vercel's rewrite, a 10 MB upload, a picture's headers,
-  the preview running under the real CSP.
-- Firefox and Safari for the header (no reason to expect a difference).
+- An upload of exactly 10 MB live, and how long sharp took on Render's
+  free instance (not timed).
+- Firefox and Safari for the header and the cookie (no reason to expect a
+  difference).
+
+## Step 27 · Download the Manuscript
+
+With the go-live list closed, Rick said "continue on", then "go on without
+me", so the step was chosen in the session. A writer's whole book lived only
+in the hosted database, with no way to take it out as one file: to keep a
+copy, to send it to someone, or to open it in a word processor. Now the
+Manuscript view ends with a **Download the Manuscript** card once there is a
+chapter: **Plain text (.txt)** or **Markdown (.md)**. No migration.
+
+### How a download flows
+
+```mermaid
+sequenceDiagram
+  participant W as The writer
+  participant P as ManuscriptDownload (the page)
+  participant R as GET /api/stories/:id/manuscript/prose
+  participant S as chaptersService().prose
+  participant DB as Postgres
+  W->>P: Plain text (.txt) or Markdown (.md)
+  P->>R: GET, with the session cookie
+  R->>S: the account, the story id
+  S->>DB: the chapters, then the scenes with their prose (two parameterised queries)
+  DB-->>S: rows of this account only
+  S-->>R: chapters in order, each with its scenes' prose (404 for a story not theirs)
+  R-->>P: { chapters }, no-store
+  P->>P: manuscriptFile() and manuscriptFileName(), pure
+  P-->>W: saveFile(): a Blob, a hidden link clicked, the browser saves it
+```
+
+The file is made on the page; the only request is the read, and nothing is
+written. The prose comes fresh at every click, so the file holds the book
+as saved at that moment.
+
+| Path | What |
+| --- | --- |
+| `backend/src/server/features/chapters/chapters.repository.ts` | `prose()`: two static queries (chapters by position, scenes by position with `body`), both naming the story and the account; `assembleProse()` hangs each scene under its chapter, pure |
+| `backend/src/server/features/chapters/chapters.service.ts` | `prose()`: a malformed id or an empty read of a story that is not the account's is `not_found`, as for the tree |
+| `backend/src/app/api/stories/[id]/manuscript/prose/route.ts` | `GET`, signed in only (the signed-out sweep finds it by itself), `no-store` and every security header |
+| `frontend/src/lib/manuscript.ts` | `getProse()` and the `ProseChapter`/`ProseScene` types |
+| `frontend/src/lib/manuscript-file.ts` | the pure part: `manuscriptText`, `manuscriptMarkdown`, `manuscriptFile` (a byte-order mark before a .txt), `paragraphs`, `escapeMarkdownLine`, `manuscriptFileName`, `FILE_KINDS`, `SCENE_BREAK` |
+| `frontend/src/lib/save-file.ts` | `saveFile()`: the Blob, the hidden link, the object URL let go 40 s later |
+| `frontend/src/components/ManuscriptDownload.tsx`, `.module.css` | the card: two buttons, both held while a file is made, a status line naming the file, a refusal in the server's words |
+| `frontend/src/pages/editor/ManuscriptView.tsx` | shows the card below Add a Chapter once there is a chapter |
+| `frontend/src/content/site.ts`, `content/icons.ts` | the card's words (`editor.manuscript.download`), a `download` icon |
+| `frontend/package.json` | `marked` 18.1.0 (MIT), a dev dependency: the tests read the Markdown back with it; the site never loads it |
+
+### What the file holds
+
+The book as a reader would have it: the story's title, each chapter's
+heading as the editor shows it (its title in title case, or "Chapter 2"),
+the prose, and `* * *` between two scenes of a chapter. Scene titles,
+summaries and the rest of the outline stay in BookLife, and a scene with no
+words adds nothing. Paragraphs are the blank lines the writing page asks
+for; a line break inside a paragraph stays one. The .txt keeps the prose as
+typed and starts with a UTF-8 byte-order mark, so Word and Notepad open it
+without asking about the encoding. The .md has `#` for the title and `##`
+for chapters.
+
+Markdown would read some prose as something else: four leading spaces as
+code, `# ` as a heading, `1. ` as a list, `<b>` as HTML, `[x](y)` as a link,
+`---` under a line as a heading's underline. `escapeMarkdownLine` drops
+leading spaces, escapes `\`, `` ` ``, `~`, `|`, `<`, `>`, `[`, `]` and `&`
+wherever they are, and escapes the first mark of a line that would open a
+heading, a list, a rule or an underline. Asterisks and underscores are left
+alone: plain text writes *emphasis* that way, and Markdown reads it the
+same. The tests prove it with a real parser: a scene of thirty-odd hostile
+lines comes back from `marked` as headings and paragraphs only, with the
+same words as the .txt.
+
+The file name is the title as shown, without the characters any file system
+refuses, control characters or direction marks (a right-to-left override,
+U+202E, can make a name show another extension than its real one), at most 100 characters, and
+never empty (`Manuscript`) or a Windows device name (`Con Manuscript.txt`).
+
+### Also: the Tesni journey records her poses
+
+The full browser run failed twice while this step was checked, both away
+from it. Tesni's journey (step 25) sampled her pose once after "Call
+Tesni" and expected `run`; under the whole suite the sample could land
+after her dash in, when she was already crouching (4 failures in 16 runs
+of it, repeated alongside each other). A `MutationObserver` now records
+every pose in the page, and the journey asks whether `run` was among them:
+16 of 16. The other failure, the 26a header journey on the phone, was
+Playwright's own ("not a zip file", from its trace), not an assertion, and
+passed when run again.
+
+**Verified**
+
+- The backend: the route (200, 404 for five hostile ids, 500, every
+  security header, `no-store`), the service (malformed ids never reach the
+  database) and the repository with a fake database; the repository against
+  the Docker Postgres: chapters in order, each scene's exact prose
+  (injection strings included), an empty chapter, nothing of another
+  account's in either direction. Backend `npm run check` with the database:
+  1092 tests (108 files), coverage 99.95 / 99.43 / 100 / 100.
+- The frontend: the formatter (exact .txt and .md, every escape, the
+  `marked` round trip, paragraphs, file names with path tricks, reserved
+  names and direction marks), `saveFile` (the bytes start EF BB BF, the link
+  leaves the page, the URL is released after 40 s, not before), the card
+  (both formats, the busy state, a refusal clearing an earlier success, a
+  hostile title, axe before and after) and the view (no card without a
+  chapter). Frontend `npm run check`: 876 tests (81 files), coverage
+  97.99 / 92.91 / 97.8 / 99.09.
+- A browser journey on a phone and a desktop: two real Chromium downloads,
+  their names and their contents byte for byte (the .txt with its
+  byte-order mark, a hostile line as plain text in one and escaped in the
+  other), the only requests two GETs of the prose, no sideways scroll. The
+  editor's axe journey, colour contrast included, now covers the card.
+- Full-page screenshots of the card on both, looked at.
+- Every browser journey, run alone: 99 passed, 3 skipped by design, 2.8
+  minutes. A run with lint and the typecheck going alongside timed out
+  three phone journeys, none of them this step's; alone they passed.
+
+**Not verified**
+
+- Live: step 27 is on `dev`; nothing has been downloaded through Vercel's
+  rewrite yet.
+- The files in Word, Google Docs, Pandoc or Obsidian: only `marked` has read
+  the Markdown, and nothing has opened the .txt but Node.
+- Firefox and Safari downloads (a `download` link to a Blob is standard,
+  but not run there).
+- A long book: the response size and the time to make the file for
+  hundreds of scenes were not measured.
+- Rick's dev servers were not running, so the card was seen only in the
+  journeys' production build with a stand-in API.

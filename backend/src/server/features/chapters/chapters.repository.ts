@@ -4,9 +4,10 @@ import { toSceneSummary, type SceneSummary, type SceneSummaryRow } from '../scen
 import type { CreateChapterInput, UpdateChapterInput } from './chapters.schemas';
 
 /**
- * The SQL for chapters, and nothing else, plus the one read that spans both
+ * The SQL for chapters, and nothing else, plus the two reads that span both
  * tables: the manuscript, every chapter of a story with its scenes (without
- * their prose). Every query is static text with numbered parameters; a
+ * their prose), and the prose, the same book with only what a download
+ * needs. Every query is static text with numbered parameters; a
  * partial update uses COALESCE so the statement never changes shape. Every
  * query names the account, so one account's rows are invisible to another
  * whatever the service passes. A new chapter goes to the end of the story;
@@ -31,6 +32,22 @@ export interface ManuscriptChapter extends Chapter {
   wordCount: number;
 }
 
+/** A scene as a download of the book needs it: its place, its title and its prose. */
+export interface ProseScene {
+  id: string;
+  position: number;
+  title: string;
+  body: string;
+}
+
+/** A chapter with its scenes' prose, in reading order: what a download of the book is made from. */
+export interface ProseChapter {
+  id: string;
+  position: number;
+  title: string;
+  scenes: ProseScene[];
+}
+
 /** The subset of a pg Pool (or a client inside a transaction) a repository needs. */
 export type Queryable = Pick<Pool, 'query'>;
 
@@ -47,6 +64,8 @@ interface ChapterRow {
 export interface ChaptersRepository {
   /** Every chapter of a story in order, each with its scenes in order. Empty for a story with none, and for no story at all. */
   manuscript(accountId: string, storyId: string): Promise<ManuscriptChapter[]>;
+  /** The same book with every scene's prose, for a download. Empty for a story with no chapters, and for no story at all. */
+  prose(accountId: string, storyId: string): Promise<ProseChapter[]>;
   /** True when the story belongs to the account; the service asks when a read came back empty. */
   storyExists(accountId: string, storyId: string): Promise<boolean>;
   get(accountId: string, id: string): Promise<Chapter | null>;
@@ -88,6 +107,24 @@ export function createChaptersRepository(given?: Queryable): ChaptersRepository 
         [storyId, accountId],
       );
       return assembleManuscript(chapters.rows.map(toChapter), scenes.rows.map(toSceneSummary));
+    },
+
+    async prose(accountId, storyId) {
+      const chapters = await db.query<{ id: string; position: number; title: string }>(
+        `SELECT id, position, title
+           FROM chapters
+          WHERE story_id = $1 AND account_id = $2
+          ORDER BY position, id`,
+        [storyId, accountId],
+      );
+      const scenes = await db.query<ProseScene & { chapter_id: string }>(
+        `SELECT id, chapter_id, position, title, body
+           FROM scenes
+          WHERE story_id = $1 AND account_id = $2
+          ORDER BY position, id`,
+        [storyId, accountId],
+      );
+      return assembleProse(chapters.rows, scenes.rows);
     },
 
     async storyExists(accountId, storyId) {
@@ -186,6 +223,23 @@ export function assembleManuscript(chapters: Chapter[], scenes: SceneSummary[]):
     chapter.scenes.push(scene);
     chapter.wordCount += scene.wordCount;
   }
+  return [...byChapter.values()];
+}
+
+/**
+ * The same for the prose: each scene under its chapter, both orders kept as
+ * given, only the fields a download needs. A scene whose chapter is not in
+ * the list is left out. Pure.
+ */
+export function assembleProse(
+  chapters: { id: string; position: number; title: string }[],
+  scenes: (ProseScene & { chapter_id: string })[],
+): ProseChapter[] {
+  const byChapter = new Map<string, ProseChapter>(
+    chapters.map(({ id, position, title }) => [id, { id, position, title, scenes: [] }]),
+  );
+  for (const { id, chapter_id, position, title, body } of scenes)
+    byChapter.get(chapter_id)?.scenes.push({ id, position, title, body });
   return [...byChapter.values()];
 }
 

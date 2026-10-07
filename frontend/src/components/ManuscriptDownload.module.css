@@ -1,0 +1,27 @@
+.download {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  justify-items: start;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+}
+
+.download h3 {
+  font-size: var(--step-1);
+}
+
+.intro {
+  max-width: 40rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Empty until a file is made, but always in the page, so a screen reader hears the news. */
+.status {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

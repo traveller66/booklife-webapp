@@ -116,8 +116,8 @@ Two facts about the path a picture takes, from Vercel's own pages:
   (https://vercel.com/docs/limits, updated 2026-09-16) gives a proxied
   request (a rewrite to an external origin) 120 seconds; it names no body
   size limit for rewrites (the 4.5 MB limit there is for Vercel Functions,
-  which BookLife does not use). *Not observed:* a 10 MB upload through the
-  live site.
+  which BookLife does not use). *Observed* 2026-10-06: a photo of 5 to
+  10 MB uploaded through the live site was saved (build log 26f).
 - **Caching through the rewrite:** "Vercel honors cache-control …
   headers from upstream servers on external rewrites", by default for
   projects created on or after 6 April 2026 (BookLife's was created

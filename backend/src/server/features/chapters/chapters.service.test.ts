@@ -22,6 +22,7 @@ const manuscript: ManuscriptChapter[] = [{ ...chapter, scenes: [], wordCount: 0 
 function fakeRepository() {
   return {
     manuscript: vi.fn<ChaptersRepository['manuscript']>(),
+    prose: vi.fn<ChaptersRepository['prose']>(),
     storyExists: vi.fn<ChaptersRepository['storyExists']>(),
     get: vi.fn<ChaptersRepository['get']>(),
     create: vi.fn<ChaptersRepository['create']>(),
@@ -82,6 +83,48 @@ describe('chapters service', () => {
         expect(error.message).toBe('No such story.');
       }
       expect(repo.manuscript).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('prose', () => {
+    const prose = [
+      {
+        id: ID,
+        position: 1,
+        title: 'One',
+        scenes: [{ id: OTHER, position: 1, title: '', body: 'It began.' }],
+      },
+    ];
+
+    it('returns the book with its prose without asking whether the story exists', async () => {
+      repo.prose.mockResolvedValue(prose);
+      expect(await service.prose(ACCOUNT, STORY)).toEqual(prose);
+      expect(repo.prose).toHaveBeenCalledWith(ACCOUNT, STORY);
+      expect(repo.storyExists).not.toHaveBeenCalled();
+    });
+
+    it('returns an empty book when the story exists and has no chapters yet', async () => {
+      repo.prose.mockResolvedValue([]);
+      repo.storyExists.mockResolvedValue(true);
+      expect(await service.prose(ACCOUNT, STORY)).toEqual([]);
+      expect(repo.storyExists).toHaveBeenCalledWith(ACCOUNT, STORY);
+    });
+
+    it('says no such story when the book is empty because the story is not there', async () => {
+      repo.prose.mockResolvedValue([]);
+      repo.storyExists.mockResolvedValue(false);
+      const error = await failure(service.prose(ACCOUNT, STORY));
+      expect(error.code).toBe('not_found');
+      expect(error.message).toBe('No such story.');
+    });
+
+    it('treats a malformed story id as no such story, without asking the database', async () => {
+      for (const bad of BAD_IDS) {
+        const error = await failure(service.prose(ACCOUNT, bad));
+        expect(error.code, String(bad)).toBe('not_found');
+      }
+      expect(repo.prose).not.toHaveBeenCalled();
+      expect(repo.storyExists).not.toHaveBeenCalled();
     });
   });
 

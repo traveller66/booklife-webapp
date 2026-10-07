@@ -47,6 +47,22 @@ export interface ManuscriptChapter extends Chapter {
   wordCount: number;
 }
 
+/** A scene as a download of the book needs it: its place, its title and its prose. */
+export interface ProseScene {
+  id: string;
+  position: number;
+  title: string;
+  body: string;
+}
+
+/** A chapter with its scenes' prose, in reading order: what a download of the book is made from. */
+export interface ProseChapter {
+  id: string;
+  position: number;
+  title: string;
+  scenes: ProseScene[];
+}
+
 export interface ChapterPatch {
   title?: string;
   summary?: string;
@@ -80,6 +96,7 @@ export const TENSIONS = [1, 2, 3, 4, 5] as const;
 // test can see that nothing else is ever called.
 const enc = encodeURIComponent;
 const manuscriptOf = (storyId: string) => `/api/stories/${enc(storyId)}/manuscript` as const;
+const proseOf = (storyId: string) => `/api/stories/${enc(storyId)}/manuscript/prose` as const;
 const chaptersOf = (storyId: string) => `/api/stories/${enc(storyId)}/chapters` as const;
 const chapterOrderOf = (storyId: string) => `/api/stories/${enc(storyId)}/chapters/order` as const;
 const chapter = (id: string) => `/api/chapters/${enc(id)}` as const;
@@ -89,6 +106,11 @@ const scene = (id: string) => `/api/scenes/${enc(id)}` as const;
 
 export function getManuscript(storyId: string): Promise<ManuscriptChapter[]> {
   return api<{ chapters: ManuscriptChapter[] }>(manuscriptOf(storyId)).then((data) => data.chapters);
+}
+
+/** The whole book with every scene's prose, in reading order: what a download is made from. */
+export function getProse(storyId: string): Promise<ProseChapter[]> {
+  return api<{ chapters: ProseChapter[] }>(proseOf(storyId)).then((data) => data.chapters);
 }
 
 export function createChapter(storyId: string, input: ChapterPatch = {}): Promise<Chapter> {

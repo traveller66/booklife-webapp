@@ -7,6 +7,7 @@ import {
   deleteChapter,
   deleteScene,
   getManuscript,
+  getProse,
   getScene,
   isTension,
   locateScene,
@@ -116,6 +117,36 @@ describe('the manuscript API functions', () => {
     expect(api.calls[0]?.url).toBe('/api/stories/a%2Fb%3Fc/manuscript');
     await expect(getScene('x y')).rejects.toMatchObject({ kind: 'not_found' });
     expect(api.calls.at(-1)?.url).toBe('/api/scenes/x%20y');
+    await expect(getProse('../x')).rejects.toMatchObject({ kind: 'not_found' });
+    expect(api.calls.at(-1)?.url).toBe('/api/stories/..%2Fx/manuscript/prose');
+  });
+
+  it('read the prose: chapters in order, each scene’s words in order, nothing else', async () => {
+    // Rows of its own: the test above reorders the shared ones in place.
+    const first = makeChapter(story.id, { position: 1, title: 'One' });
+    const second = makeChapter(story.id, { position: 2 });
+    const lane = makeScene(first, { position: 1, title: 'Lane', body: 'one two three' });
+    const after = makeScene(first, { position: 2, body: 'four five' });
+    const night = makeScene(second, { position: 1, body: 'six' });
+    api = fakeApi({ stories: [story], chapters: [second, first], scenes: [after, night, lane] });
+    expect(await getProse(story.id)).toEqual([
+      {
+        id: first.id,
+        position: 1,
+        title: 'One',
+        scenes: [
+          { id: lane.id, position: 1, title: 'Lane', body: 'one two three' },
+          { id: after.id, position: 2, title: '', body: 'four five' },
+        ],
+      },
+      {
+        id: second.id,
+        position: 2,
+        title: '',
+        scenes: [{ id: night.id, position: 1, title: '', body: 'six' }],
+      },
+    ]);
+    expect(api.calls).toEqual([{ method: 'GET', url: `/api/stories/${story.id}/manuscript/prose` }]);
   });
 });
 

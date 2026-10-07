@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SceneSummary } from '../scenes/scenes.repository';
 import {
   assembleManuscript,
+  assembleProse,
   createChaptersRepository,
   toChapter,
   type Chapter,
@@ -112,6 +113,51 @@ describe('assembleManuscript', () => {
   });
 });
 
+describe('assembleProse', () => {
+  const row = (id: string, chapterId: string, position: number, body: string) => ({
+    id,
+    chapter_id: chapterId,
+    position,
+    title: '',
+    body,
+  });
+
+  it('hangs each scene’s prose under its chapter in the orders given, with nothing else', () => {
+    const result = assembleProse(
+      [
+        { id: ID, position: 1, title: 'One' },
+        { id: OTHER, position: 2, title: '' },
+      ],
+      [row('s1', ID, 1, 'First.'), row('s2', ID, 2, 'Second.'), row('s3', OTHER, 1, 'Third.')],
+    );
+    expect(result).toEqual([
+      {
+        id: ID,
+        position: 1,
+        title: 'One',
+        scenes: [
+          { id: 's1', position: 1, title: '', body: 'First.' },
+          { id: 's2', position: 2, title: '', body: 'Second.' },
+        ],
+      },
+      { id: OTHER, position: 2, title: '', scenes: [{ id: 's3', position: 1, title: '', body: 'Third.' }] },
+    ]);
+  });
+
+  it('gives a chapter with no scenes an empty list, leaves out a scene with no chapter, and never throws', () => {
+    expect(assembleProse([{ id: ID, position: 1, title: '' }], [row('s1', 'nowhere', 1, 'Lost.')])).toEqual([
+      { id: ID, position: 1, title: '', scenes: [] },
+    ]);
+    expect(assembleProse([], [])).toEqual([]);
+  });
+
+  it('does not change what it was given', () => {
+    const chapters = [{ id: ID, position: 1, title: '' }];
+    assembleProse(chapters, [row('s1', ID, 1, 'Words.')]);
+    expect(chapters[0]).not.toHaveProperty('scenes');
+  });
+});
+
 describe('the repository with a fake database', () => {
   it('returns null from get, create and update, an empty manuscript, and no story, when there are no rows', async () => {
     const { db } = fakeDb({ rows: [] });
@@ -120,6 +166,7 @@ describe('the repository with a fake database', () => {
     expect(await repo.create(ACCOUNT, STORY, { title: '', summary: '' })).toBeNull();
     expect(await repo.update(ACCOUNT, ID, { title: 'W' })).toBeNull();
     expect(await repo.manuscript(ACCOUNT, STORY)).toEqual([]);
+    expect(await repo.prose(ACCOUNT, STORY)).toEqual([]);
     expect(await repo.storyExists(ACCOUNT, STORY)).toBe(false);
   });
 
@@ -137,6 +184,16 @@ describe('the repository with a fake database', () => {
     expect(query.mock.calls[1]![1]).toEqual([STORY, ACCOUNT]);
     expect(String(query.mock.calls[0]![0])).toMatch(/FROM chapters/);
     expect(String(query.mock.calls[1]![0])).toMatch(/FROM scenes/);
+  });
+
+  it('reads the prose with two queries, both for this story and account, the second with the body', async () => {
+    const { db, query } = fakeDb({ rows: [] });
+    await createChaptersRepository(db).prose(ACCOUNT, STORY);
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[0]![1]).toEqual([STORY, ACCOUNT]);
+    expect(query.mock.calls[1]![1]).toEqual([STORY, ACCOUNT]);
+    expect(String(query.mock.calls[0]![0])).toMatch(/FROM chapters/);
+    expect(String(query.mock.calls[1]![0])).toMatch(/\bbody\b[\s\S]*FROM scenes/);
   });
 
   it('sends an unset field as null so COALESCE keeps the stored value', async () => {

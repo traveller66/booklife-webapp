@@ -965,6 +965,16 @@ export const editor = {
       submit: 'Add the chapter',
       saving: 'Adding…',
     },
+    /** Step 27: the whole book as one file, made in the browser. */
+    download: {
+      heading: 'Download the Manuscript',
+      intro:
+        'The whole book as one file, to keep a copy or to open in a word processor: every chapter in order, with a break between scenes. Scene titles and the outline stay here.',
+      text: 'Plain text (.txt)',
+      markdown: 'Markdown (.md)',
+      preparing: 'Preparing…',
+      made: 'is ready in your downloads.',
+    },
   },
   write: {
     back: 'The Manuscript',

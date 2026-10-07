@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -144,6 +145,20 @@ async function fakeApi(page: Page, initialChapters: Chapter[] = [], initialScene
     if (/\/characters$/.test(path)) return route.fulfill(json({ characters: [] }));
     if (/\/relationships$/.test(path)) return route.fulfill(json({ relationships: [] }));
     if (/\/manuscript$/.test(path)) return route.fulfill(json({ chapters: tree() }));
+    if (/\/manuscript\/prose$/.test(path))
+      return route.fulfill(
+        json({
+          chapters: chapters.sort(byPosition).map(({ id, position, title }) => ({
+            id,
+            position,
+            title,
+            scenes: scenes
+              .filter((s) => s.chapterId === id)
+              .sort(byPosition)
+              .map((s) => ({ id: s.id, position: s.position, title: s.title, body: s.body })),
+          })),
+        }),
+      );
     if ((m = /^\/api\/stories\/([^/]+)\/beats$/.exec(path))) return route.fulfill(json({ beats }));
     if ((m = /^\/api\/stories\/([^/]+)\/beats\/([^/]+)$/.exec(path))) {
       const key = m[2]!;
@@ -436,6 +451,85 @@ test.describe('the book editor', () => {
     await expect(page.getByText('1 of 15 beats written about')).toBeVisible();
     expect(store.beats()).toHaveLength(1);
 
+    await expectNoHorizontalScroll(page);
+    expectClean(w, baseURL!);
+  });
+
+  test('the whole book downloads as plain text and as Markdown, made on the page from the saved prose', async ({
+    page,
+    baseURL,
+  }) => {
+    const w = watch(page);
+    const at = '2026-10-01T10:00:00.000Z';
+    const chapter = (n: number, position: number, title: string): Chapter => ({
+      id: `00000000-0000-4000-8000-00000000002${n}`,
+      storyId: STORY.id,
+      position,
+      title,
+      summary: '',
+      createdAt: at,
+      updatedAt: at,
+    });
+    const [turning, untitled] = [chapter(1, 1, 'the turning'), chapter(2, 2, '')];
+    const scene = (n: number, of: Chapter, position: number, body: string, title = ''): Scene => ({
+      id: `00000000-0000-4000-8000-00000000003${n}`,
+      storyId: STORY.id,
+      chapterId: of.id,
+      position,
+      title,
+      summary: '',
+      goal: '',
+      location: '',
+      povCharacterId: null,
+      tension: null,
+      wordCount: body.trim() === '' ? 0 : body.trim().split(/\s+/).length,
+      body,
+      createdAt: at,
+      updatedAt: at,
+    });
+    await fakeApi(
+      page,
+      [untitled, turning],
+      [
+        scene(1, turning, 1, 'The mist came down.\n\n# Not a heading, <b>not bold</b>.', 'Not in the book'),
+        scene(2, turning, 2, ''),
+        scene(3, turning, 3, 'She waited.'),
+        scene(4, untitled, 1, 'Night.'),
+      ],
+    );
+    await page.goto(`/stories/${STORY.id}/manuscript`);
+    const panel = page.getByRole('region', { name: 'Download the Manuscript' });
+    await expect(panel).toBeVisible();
+    const before = w.requests.length;
+
+    const save = async (button: string) => {
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        panel.getByRole('button', { name: button }).click(),
+      ]);
+      return { name: download.suggestedFilename(), text: readFileSync((await download.path())!, 'utf8') };
+    };
+
+    const text = await save('Plain text (.txt)');
+    expect(text.name).toBe('The Mossy Glade.txt');
+    expect(text.text).toBe(
+      '﻿The Mossy Glade\n\n\nThe Turning\n\nThe mist came down.\n\n# Not a heading, <b>not bold</b>.\n\n* * *\n\nShe waited.\n\n\nChapter 2\n\nNight.\n',
+    );
+    await expect(panel.getByText('“The Mossy Glade.txt” is ready in your downloads.')).toBeVisible();
+
+    const markdown = await save('Markdown (.md)');
+    expect(markdown.name).toBe('The Mossy Glade.md');
+    expect(markdown.text).toBe(
+      '# The Mossy Glade\n\n\n## The Turning\n\nThe mist came down.\n\n\\# Not a heading, \\<b\\>not bold\\</b\\>.\n\n* * *\n\nShe waited.\n\n\n## Chapter 2\n\nNight.\n',
+    );
+    await expect(panel.getByText('“The Mossy Glade.md” is ready in your downloads.')).toBeVisible();
+
+    // Read, never written: the only calls the two downloads made were GETs of the prose.
+    const during = w.requests.slice(before);
+    expect(during.map((r) => `${r.method()} ${new URL(r.url()).pathname}`)).toEqual([
+      `GET /api/stories/${STORY.id}/manuscript/prose`,
+      `GET /api/stories/${STORY.id}/manuscript/prose`,
+    ]);
     await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);
   });
