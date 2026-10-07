@@ -2889,8 +2889,10 @@ passed when run again.
 
 **Not verified**
 
-- Live: step 27 is on `dev`; nothing has been downloaded through Vercel's
-  rewrite yet.
+- Live since Rick's PR #15 (2026-10-07, about 00:15 UTC): the site's script
+  name matched the local build's, and the new route answered 401 signed out
+  once Render had redeployed (a 404 seconds before, from the old instance).
+  Nothing has been downloaded there signed in yet.
 - The files in Word, Google Docs, Pandoc or Obsidian: only `marked` has read
   the Markdown, and nothing has opened the .txt but Node.
 - Firefox and Safari downloads (a `download` link to a Blob is standard,

@@ -49,7 +49,9 @@ checklist, then "continue on" and "go on without me".
 
 ## Not verified
 
-- Step 27 live: it is on `dev`, not merged, not deployed.
+- Step 27 live, signed in: Rick merged it as PR #15 and it deployed (the
+  script name matched, the route answers 401 signed out), but no story has
+  been downloaded on the live site yet.
 - The files opened in Word, Google Docs, Pandoc or Obsidian; Firefox and
   Safari downloads; a long book's size and time.
 - The card on Rick's own dev servers (they were not running): seen only in
@@ -62,8 +64,8 @@ checklist, then "continue on" and "go on without me".
 
 ## Open / next
 
-1. **Merge `dev` into `main`** for step 27 (Rick, a PR). No migration;
-   Render redeploys the backend with the new route.
+1. Done: Rick merged step 27 as PR #15; it is live (checked without
+   signing in). He asked why this step, and was content with the answer.
 2. On the live site, signed in: download a story both ways and open the
    .txt in Word and the .md wherever Rick likes.
 3. **Maybe:** a year's `immutable` cache for `/assets/*` (build log 26c);

@@ -17,10 +17,11 @@ to the guide with the details.
 **Status (2026-10-06):** phase 1 and phase 2 steps 12 to 18 are built (every
 tool in the workshop), and so is phase 3's sign-in for the owner and family
 (step 22), all of it live: Neon is at V10 and `main` has everything up to
-build log step 26. The website at https://booklife-webapp.vercel.app talks
+build log step 27. The website at https://booklife-webapp.vercel.app talks
 to the API on Render (`https://booklife-api.onrender.com`), which talks to
 the Neon database. The code is on GitHub with CI on every push. Beyond this
-list, step 27 (a manuscript downloaded as a .txt or .md file) is on `dev`.
+list, step 27 (a manuscript downloaded as a .txt or .md file) is live
+too (PR #15).
 
 ---
 
