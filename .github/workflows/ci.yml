@@ -206,7 +206,7 @@ jobs:
         # PR's commits (403 "Resource not accessible by integration"), and a
         # version bump has nothing to leak that the push scan would not see.
         if: github.event_name != 'pull_request' || github.actor != 'dependabot[bot]'
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Semgrep (open-source rules for TypeScript, React, Node and secrets)

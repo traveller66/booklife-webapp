@@ -72,18 +72,35 @@ could not do), he said "go ahead".
   by itself at about 08:39. The stuck test container was stopped. The
   runner now uses three workers by default.
 
+## After the step
+
+- Rick merged `dev` into `main` (PR #19). The live site served the new
+  bundle (`index-Bs3VI5Oo.js`, the same as a local build) and health said
+  `schemaVersion` 11.
+- Rick has no iPhone (and no Mac), so Safari on a real device stays
+  unverified.
+- The four Dependabot PRs from 2026-10-04, on Rick's "yes" (he did not
+  know how to close them): `gitleaks-action` 2 → 3 made by hand on `dev`
+  (one line in `ci.yml`, as Dependabot's PR had it); then all four
+  branches deleted on GitHub, which closes their PRs: the two grouped
+  majors that could not install (majors are done by hand, decision log
+  2026-10-04), `upload-artifact` 7 (already on `dev`), and gitleaks.
+  `wip/step-29-status` deleted too (all of it in `dev` and `main`).
+
 ## Open / next
 
-1. **Merge `dev` into `main`** (Rick, a PR): steps 30a to 30c and the
-   format fix, which should turn CI's format check green again.
-2. **On real devices** (Rick): the live home page in Safari on an iPhone or
-   a Mac, and in Firefox: does the forest move smoothly, and does Tesni run
-   in? If the forest stutters, a step to make the mist cheaper to paint
-   (pre-blurred shapes instead of SVG blur filters under the moving mask).
+1. **Merge `dev` into `main`** (Rick, a PR) for the gitleaks bump and
+   these notes; CI's gitleaks job on the `dev` push shows whether v3 runs.
+2. **Firefox on a real desktop** (Rick, if he has it): the live home page:
+   does the forest move smoothly, and does Tesni run in? Safari cannot be
+   checked without Apple hardware. If the forest stutters, a step to make
+   the mist cheaper to paint (pre-blurred shapes instead of SVG blur
+   filters under the moving mask).
 3. From before: step 29 on the live site (a stamp, a chapter read as one);
    download a story both ways (step 27); the corkboard with a real finger
    (step 28).
-4. Four Dependabot branches from 2026-10-04 are still on GitHub (upload-
-   artifact 7, gitleaks-action 3, a backend group, a frontend group).
+4. **Majors, one at a time, when their ecosystems allow** (`npm outdated`
+   in each folder): TypeScript 7, ESLint 10, Vite 8, react-router 8 and
+   the rest of Dependabot's 2026-10-04 list.
 5. **Maybe:** a year's `immutable` cache for `/assets/*`; a .docx download;
    the stamp in the binder; the whole book as one page.
