@@ -25,9 +25,10 @@ too (PR #15), and so is step 28 (the binder and the corkboard, after
 Scrivener; PR #16). Step 29 (a scene's status, V11, already on Neon; a
 chapter read as one) and step 30 are live (PRs #19, #20). Steps 31 and 32
 (characters of their own and the sketch; a deleted story asks about its
-cast; **migrations V12 and V13, not yet on Neon**) are committed on `dev`
-and not pushed: V12 then V13 go to Neon before `main` deploys them. The
-running summary for Rick is [../summary.md](../summary.md).
+cast; **migrations V12 and V13, not yet on Neon**) and step 33 (lighter on
+the database) are on `dev` on GitHub, pushed 2026-10-18, not yet on `main`:
+V12 then V13 go to Neon before `main` deploys them. The running summary for
+Rick is [../summary.md](../summary.md).
 
 ---
 

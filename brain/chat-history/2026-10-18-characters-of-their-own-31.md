@@ -160,3 +160,14 @@ lean queries, graceful behaviour when the database is away; measure first.
 1. Rick's go-ahead to push, migrate Neon (V12, V13) and merge; then read
    Neon's compute hours a week later to see the health-check change land.
 2. Pictures out of Postgres if the storage ever nears 0.5 GB.
+
+## After the three steps
+
+Rick: "so push everything when ready" (relayed). Checked first: CI runs on
+`dev` (ci.yml); `deploy-frontend.yml` and Render deploy from `main` only;
+Vercel makes a preview of any other branch, and a preview is the website
+alone, talking to the live API, so nothing that needs V12 or V13 reached an
+environment on the production database. Pushed `dev` (`d0b1496..0997f33`).
+CI's result on `dev` cannot be read from this machine (no GitHub CLI, a
+private repository): the Actions tab has it. Neon is still at V11; applying
+V12 and V13 and merging to `main` were not asked for and were not done.

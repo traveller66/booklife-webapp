@@ -11,11 +11,11 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | a Prettier touch-up after `bb4252b` (step 33: lighter on the database); before it `a32354b` (step 32) and `7fd5914` (step 31) |
-| **Pushed?** | **No.** `dev` is ahead of GitHub; Rick said not to push yet (2026-10-18) |
+| **Last commit** | `bb4252b` (step 33: lighter on the database) and the notes commits after it; before it `a32354b` (step 32) and `7fd5914` (step 31) |
+| **Pushed?** | **Yes**, on 2026-10-18 after Rick said "so push everything when ready": `dev` is on GitHub. CI on `dev` is running there; its result cannot be read from this machine (no GitHub CLI, private repository), so look at the Actions tab. Not merged to `main`; the live site is unchanged. Vercel makes a preview of `dev`, but it talks to the live API, which lacks the new routes, so its Characters page says "could not read" until `main` catches up |
 | **Live** | `main` through PR #20 (step 30); Neon at **V11** |
-| **Migrations waiting for Neon** | **V12** (characters outside stories, the sketch) and **V13** (deleting a story keeps its cast). Both must be applied to Neon before `main` deploys this code, in order, V12 then V13 |
-| **Open items** | Rick's go-ahead to push, migrate Neon (V12 then V13) and merge; a week later, read Neon's compute hours to see the health-check change land; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop; majors one at a time |
+| **Migrations waiting for Neon** | **V12** (characters outside stories, the sketch) and **V13** (deleting a story keeps its cast). Both must be applied to Neon, V12 then V13, before `main` is merged and deploys this code. Not asked for yet |
+| **Open items** | Rick's word, in so many words, to apply V12 and V13 to Neon and merge `dev` into `main`; a week later, read Neon's compute hours to see the health-check change land; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop; majors one at a time |
 
 ## 2026-10-18 · Lighter on the database
 
