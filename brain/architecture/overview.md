@@ -184,7 +184,7 @@ same origin, through `lib/art.ts`'s `pictureSrc`.
 
 ## The database today
 
-Sixteen tables, at V12. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Sixteen tables, at V13. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
 without losing its status). V3 added `character_relationships`: one row per
@@ -221,7 +221,9 @@ done, or NULL. V12 let `characters.story_id` be NULL (a sketch: a character
 idea outside any story), named the story key `characters_story_fkey`, added
 the seven sketch columns (`tagline` 200, `appearance`, `voice`, `wants`,
 `fears`, `wound`, `secret` 5 000 each, all `DEFAULT ''`) and two indexes
-for the Characters page. The diagram and every constraint are in
+for the Characters page. V13 made that key `ON DELETE SET NULL (story_id)`:
+a deleted story keeps its cast as sketches, and the API deletes them first,
+in the same statement, only when the writer chose that. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
 [step 13b](build-log.md#step-13b--the-relationship-map),
@@ -232,4 +234,5 @@ for the Characters page. The diagram and every constraint are in
 [step 18](build-log.md#step-18--art-grab),
 [step 23](build-log.md#step-23--sign-in-for-the-owner-and-a-few-family-members) and
 [step 29](build-log.md#step-29--a-scenes-status-and-a-chapter-read-as-one) and
-[step 31](build-log.md#step-31--characters-of-their-own-and-the-sketch).
+[step 31](build-log.md#step-31--characters-of-their-own-and-the-sketch) and
+[step 32](build-log.md#step-32--deleting-a-story-asks-about-its-cast).

@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import { getPool } from '@/server/db/pool';
 import { StoryError } from './stories.errors';
-import type { CreateStoryInput, StoryKind, StoryStatus, UpdateStoryInput } from './stories.schemas';
+import type { CastFate, CreateStoryInput, StoryKind, StoryStatus, UpdateStoryInput } from './stories.schemas';
 
 /**
  * The SQL for stories, and nothing else. Every query is static text with
@@ -55,7 +55,12 @@ export interface StoriesRepository {
   /** Returns null when no such story belongs to the account. */
   update(accountId: string, id: string, patch: UpdateStoryInput): Promise<Story | null>;
   /** True when a row was deleted. */
-  remove(accountId: string, id: string): Promise<boolean>;
+  /**
+   * True when a row was deleted. The cast is kept as sketches (V13's key
+   * clears their story) unless `cast` is 'delete', when they go first, in
+   * the same statement.
+   */
+  remove(accountId: string, id: string, cast: CastFate): Promise<boolean>;
 }
 
 /** Postgres error code for a foreign-key violation (the world is not this account's). */
@@ -159,8 +164,18 @@ export function createStoriesRepository(given?: Queryable): StoriesRepository {
       return rows[0] ? toStory(rows[0]) : null;
     },
 
-    async remove(accountId, id) {
-      const result = await db.query('DELETE FROM stories WHERE id = $1 AND account_id = $2', [id, accountId]);
+    async remove(accountId, id, cast) {
+      // One statement. When the writer chose to delete the cast too, the
+      // characters go first (their ties, points of view and pictures let go
+      // of them), then the story; otherwise the story's key (V13) clears
+      // their story and they stay, as sketches. The row count is the story's.
+      const result = await db.query(
+        `WITH cast_gone AS (
+           DELETE FROM characters WHERE story_id = $1 AND account_id = $2 AND $3::boolean
+         )
+         DELETE FROM stories WHERE id = $1 AND account_id = $2`,
+        [id, accountId, cast === 'delete'],
+      );
       return (result.rowCount ?? 0) > 0;
     },
   };

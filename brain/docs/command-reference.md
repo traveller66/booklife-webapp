@@ -24,7 +24,7 @@ press Ctrl+C.
 | `docker compose ps` | Confirms the database container is up and mapped to port **5434**. |
 | `npm run dev:backend` | Starts the Next.js API on port **8457**. |
 | `npm run dev:frontend` | Starts the React/Vite site on port **5174**. |
-| Open `http://localhost:8457/api/health` | Health check. Expect `ok` with `schemaVersion` `12` (the latest migration). |
+| Open `http://localhost:8457/api/health` | Health check. Expect `ok` with `schemaVersion` `13` (the latest migration). |
 | Open `http://localhost:5174` | The site. |
 | `npm run db:down` | Stops the database and keeps the data. `docker compose down -v` instead **erases** it for a fresh start. |
 

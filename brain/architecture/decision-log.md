@@ -825,3 +825,24 @@ takes them out first; flagged for Rick); a sketch picker on the story page
 (one more request on every story page; the profile's story picker does the
 same job); a 409 for a refused move (the API's refusals are 400s with
 issues, and the page shows them the same way).
+
+## 2026-10-18 · A deleted story keeps its cast as sketches, and asks
+
+Step 32, Rick's follow-up to step 31 ("should prompt the user to see which
+but should be an available option"). Migration V13 changes the story key on
+`characters` from `ON DELETE CASCADE` to `ON DELETE SET NULL (story_id)`, so
+the database's own default is to keep: a deleted story's characters become
+sketches, with their profiles and sketch prompts intact, while everything
+that was the story's (chapters, scenes, beats, pictures, ties, points of
+view) goes as before. The delete dialog asks, with "keep them as sketches"
+chosen by default; "delete them too" sends `?characters=delete`, and the
+API deletes the cast first in the same statement. No row changes when V13
+runs, and it is reversible. This reverses the 2026-10-18 entry above that
+kept V1's cascade; Rick decided. **Rejected:** a two-statement transaction
+for the delete path (the codebase has none; one statement with a
+data-modifying CTE does it, proven on a real Postgres with a point of
+view, a tie and a picture in place); a body on the DELETE request (a query
+string is what the list route uses, and the one door in `lib/api.ts` sends
+none for a DELETE); asking only when the story has a cast (the page would
+need the count before the dialog opens; the choice is harmless when there
+is no one, and the words say so).

@@ -240,21 +240,104 @@ describe.skipIf(!url)('the stories repository against a real Postgres', () => {
     expect(await repo.get(LOCAL_ACCOUNT, theirs.rows[0]!.id)).toBeNull();
     expect((await repo.list(LOCAL_ACCOUNT, false)).map((s) => s.id)).not.toContain(theirs.rows[0]!.id);
     expect(await repo.update(LOCAL_ACCOUNT, theirs.rows[0]!.id, { title: 'Hijacked' })).toBeNull();
-    expect(await repo.remove(LOCAL_ACCOUNT, theirs.rows[0]!.id)).toBe(false);
+    expect(await repo.remove(LOCAL_ACCOUNT, theirs.rows[0]!.id, 'keep')).toBe(false);
     const still = await db.query<{ title: string }>('SELECT title FROM stories WHERE id = $1', [
       theirs.rows[0]!.id,
     ]);
     expect(still.rows[0]).toEqual({ title: 'Theirs' });
 
     expect(await repo.get(NOBODY, mine.id)).toBeNull();
-    expect(await repo.remove(NOBODY, mine.id)).toBe(false);
+    expect(await repo.remove(NOBODY, mine.id, 'keep')).toBe(false);
   });
 
   it('deletes, and says so only once', async () => {
     const story = await fresh();
-    expect(await repo.remove(LOCAL_ACCOUNT, story.id)).toBe(true);
-    expect(await repo.remove(LOCAL_ACCOUNT, story.id)).toBe(false);
+    expect(await repo.remove(LOCAL_ACCOUNT, story.id, 'keep')).toBe(true);
+    expect(await repo.remove(LOCAL_ACCOUNT, story.id, 'keep')).toBe(false);
     expect(await repo.get(LOCAL_ACCOUNT, story.id)).toBeNull();
+  });
+
+  describe('what happens to the cast when a story goes (V13)', () => {
+    /** A story with two characters, one a scene's point of view, tied to each other, one in a picture. */
+    async function storyWithCast() {
+      const story = await fresh('Mist');
+      const cast = await db.query<{ id: string }>(
+        "INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'Wren'), ($1, $2, 'Ash') RETURNING id",
+        [LOCAL_ACCOUNT, story.id],
+      );
+      const [wren, ash] = cast.rows.map((r) => r.id) as [string, string];
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [LOCAL_ACCOUNT, story.id],
+      );
+      await db.query(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position, pov_character_id) VALUES ($1, $2, $3, 1, $4)',
+        [LOCAL_ACCOUNT, story.id, chapter.rows[0]!.id, wren],
+      );
+      const [a, b] = [wren, ash].sort();
+      await db.query(
+        'INSERT INTO character_relationships (account_id, story_id, character_a, character_b) VALUES ($1, $2, $3, $4)',
+        [LOCAL_ACCOUNT, story.id, a, b],
+      );
+      await db.query(
+        `INSERT INTO art_assets (account_id, story_id, character_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256)
+         VALUES ($1, $2, $3, 'character', 'Wren', 'image/webp', 10, 4, 3, $4, repeat('a', 64))`,
+        [LOCAL_ACCOUNT, story.id, wren, `k-${wren}`],
+      );
+      return { story, wren, ash };
+    }
+    const rowsIn = async (sql: string, params: unknown[]) => (await db.query(sql, params)).rowCount ?? 0;
+
+    it('keeps the cast as sketches by default: the profiles stay, what tied them to the story goes', async () => {
+      const { story, wren, ash } = await storyWithCast();
+      expect(await repo.remove(LOCAL_ACCOUNT, story.id, 'keep')).toBe(true);
+      const left = await db.query<{ id: string; story_id: string | null; name: string }>(
+        'SELECT id, story_id, name FROM characters WHERE id = ANY($1::uuid[]) ORDER BY name',
+        [[wren, ash]],
+      );
+      expect(left.rows).toEqual([
+        { id: ash, story_id: null, name: 'Ash' },
+        { id: wren, story_id: null, name: 'Wren' },
+      ]);
+      expect(await rowsIn('SELECT 1 FROM scenes WHERE story_id = $1', [story.id])).toBe(0);
+      expect(await rowsIn('SELECT 1 FROM character_relationships WHERE story_id = $1', [story.id])).toBe(0);
+      expect(await rowsIn('SELECT 1 FROM art_assets WHERE story_id = $1', [story.id])).toBe(0);
+    });
+
+    it('deletes the cast too when asked, in the one statement', async () => {
+      const { story, wren, ash } = await storyWithCast();
+      expect(await repo.remove(LOCAL_ACCOUNT, story.id, 'delete')).toBe(true);
+      expect(await rowsIn('SELECT 1 FROM characters WHERE id = ANY($1::uuid[])', [[wren, ash]])).toBe(0);
+      expect(await rowsIn('SELECT 1 FROM scenes WHERE story_id = $1', [story.id])).toBe(0);
+      expect(await repo.get(LOCAL_ACCOUNT, story.id)).toBeNull();
+    });
+
+    it('leaves a sketch, and another account’s story and cast, alone either way', async () => {
+      const { story } = await storyWithCast();
+      const sketch = await db.query<{ id: string }>(
+        "INSERT INTO characters (account_id, name) VALUES ($1, 'Idea') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      const other = await stranger();
+      const theirs = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'Theirs') RETURNING id",
+        [other],
+      );
+      await db.query("INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'Theirs')", [
+        other,
+        theirs.rows[0]!.id,
+      ]);
+      expect(await repo.remove(LOCAL_ACCOUNT, theirs.rows[0]!.id, 'delete')).toBe(false);
+      expect(await repo.remove(LOCAL_ACCOUNT, story.id, 'delete')).toBe(true);
+      const theirCast = await db.query('SELECT name FROM characters WHERE story_id = $1', [
+        theirs.rows[0]!.id,
+      ]);
+      expect(theirCast.rows).toEqual([{ name: 'Theirs' }]);
+      const idea = await db.query('SELECT name, story_id FROM characters WHERE id = $1', [
+        sketch.rows[0]!.id,
+      ]);
+      expect(idea.rows).toEqual([{ name: 'Idea', story_id: null }]);
+    });
   });
 
   it('returns null for an id no story has', async () => {

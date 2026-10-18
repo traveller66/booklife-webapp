@@ -3,6 +3,7 @@ import { StoryError, type Issue } from './stories.errors';
 import { createStoriesRepository, type StoriesRepository, type Story } from './stories.repository';
 import {
   CreateStorySchema,
+  DeleteStoryQuerySchema,
   ListStoriesQuerySchema,
   StoryIdSchema,
   UpdateStorySchema,
@@ -20,7 +21,8 @@ export interface StoriesService {
   get(accountId: string, id: unknown): Promise<Story>;
   create(accountId: string, body: unknown): Promise<Story>;
   update(accountId: string, id: unknown, body: unknown): Promise<Story>;
-  remove(accountId: string, id: unknown): Promise<void>;
+  /** Deletes the story; `query` says what happens to its cast (kept as sketches unless it says 'delete'). */
+  remove(accountId: string, id: unknown, query?: unknown): Promise<void>;
 }
 
 export function createStoriesService(
@@ -52,8 +54,9 @@ export function createStoriesService(
       return story;
     },
 
-    async remove(accountId, id) {
-      if (!(await repository.remove(accountId, storyId(id)))) throw notFound();
+    async remove(accountId, id, query = {}) {
+      const { characters } = parse(DeleteStoryQuerySchema, query, 'That is not a way to delete a story.');
+      if (!(await repository.remove(accountId, storyId(id), characters))) throw notFound();
     },
   };
 }

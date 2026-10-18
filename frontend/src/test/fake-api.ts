@@ -440,8 +440,17 @@ export function fakeApi(
       return json({ story: withCounts(story) });
     }
     if (method === 'DELETE') {
+      const cast = query.get('characters') ?? 'keep';
+      if (cast !== 'keep' && cast !== 'delete')
+        return problem(400, 'That is not a way to delete a story.', [
+          { path: 'characters', message: 'Invalid option' },
+        ]);
       state.stories = state.stories.filter((s) => s.id !== id);
-      state.characters = state.characters.filter((c) => c.storyId !== id);
+      // V13: the cast stays, as sketches, unless the writer chose to delete them too.
+      state.characters =
+        cast === 'delete'
+          ? state.characters.filter((c) => c.storyId !== id)
+          : state.characters.map((c) => (c.storyId === id ? { ...c, storyId: null, storyTitle: null } : c));
       state.relationships = state.relationships.filter((r) => r.storyId !== id);
       state.chapters = state.chapters.filter((c) => c.storyId !== id);
       state.scenes = state.scenes.filter((s) => s.storyId !== id);

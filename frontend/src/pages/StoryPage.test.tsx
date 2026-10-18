@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { art, editor, stories as copy } from '../content/site';
-import { fakeApi, makeChapter, makeScene, makeStory, type FakeApi } from '../test/fake-api';
+import { fakeApi, makeChapter, makeCharacter, makeScene, makeStory, type FakeApi } from '../test/fake-api';
 import { renderAt } from '../test/render';
 
 /**
@@ -149,6 +149,37 @@ describe('StoryPage', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/stories'));
     expect(api.calls.at(-1)).toEqual({ method: 'DELETE', url: `/api/stories/${story.id}` });
     expect(api.stories).toEqual([]);
+  });
+
+  it('keeps the cast as sketches by default, and deletes them too only when that is chosen', async () => {
+    const { story, router } = await open();
+    api.characters.push(makeCharacter(story.id, { name: 'Wren' }));
+    fireEvent.click(screen.getByRole('button', { name: copy.story.delete }));
+    const dialog = screen.getByRole('dialog', { name: copy.story.confirm.heading });
+    const keep = within(dialog).getByRole('radio', { name: copy.story.confirm.keepCast });
+    const remove = within(dialog).getByRole('radio', { name: copy.story.confirm.deleteCast });
+    expect(keep).toBeChecked();
+    expect(remove).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: copy.story.confirm.confirm }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/stories'));
+    expect(api.calls.at(-1)).toEqual({ method: 'DELETE', url: `/api/stories/${story.id}` });
+    expect(api.characters.map((c) => [c.name, c.storyId])).toEqual([['Wren', null]]);
+  });
+
+  it('sends the choice to delete the cast too, when it is made', async () => {
+    const { story, router } = await open();
+    api.characters.push(makeCharacter(story.id, { name: 'Wren' }));
+    fireEvent.click(screen.getByRole('button', { name: copy.story.delete }));
+    const dialog = screen.getByRole('dialog', { name: copy.story.confirm.heading });
+    fireEvent.click(within(dialog).getByRole('radio', { name: copy.story.confirm.deleteCast }));
+    expect(within(dialog).getByRole('radio', { name: copy.story.confirm.deleteCast })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: copy.story.confirm.confirm }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/stories'));
+    expect(api.calls.at(-1)).toEqual({
+      method: 'DELETE',
+      url: `/api/stories/${story.id}?characters=delete`,
+    });
+    expect(api.characters).toEqual([]);
   });
 
   it('shows the problem when a delete fails, and stays on the page', async () => {

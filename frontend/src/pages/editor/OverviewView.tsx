@@ -19,6 +19,7 @@ import {
   TARGET_WORDS_MAX,
   TITLE_MAX,
   updateStory,
+  type CastFate,
   type Story,
   type StoryDraft,
 } from '../../lib/stories';
@@ -68,6 +69,8 @@ function StoryForm({
   const [note, setNote] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const confirm = useRef<HTMLDialogElement>(null);
+  // What happens to the cast when the story goes. Keeping them is the safe choice, so it is the default.
+  const [cast, setCast] = useState<CastFate>('keep');
 
   const set = <K extends keyof StoryDraft>(key: K, value: StoryDraft[K]) => {
     setNote(null);
@@ -99,7 +102,7 @@ function StoryForm({
     setBusy('delete');
     setProblem(null);
     try {
-      await deleteStory(story.id);
+      await deleteStory(story.id, cast);
       confirm.current?.close();
       onDeleted();
     } catch (error) {
@@ -247,6 +250,31 @@ function StoryForm({
       <dialog ref={confirm} className={styles.confirm} aria-labelledby="confirm-heading">
         <h2 id="confirm-heading">{copy.story.confirm.heading}</h2>
         <p>{copy.story.confirm.text}</p>
+        <fieldset className={styles.choice}>
+          <legend>{copy.story.confirm.castLegend}</legend>
+          <label className={styles.option}>
+            <input
+              type="radio"
+              name="cast"
+              value="keep"
+              checked={cast === 'keep'}
+              disabled={busy === 'delete'}
+              onChange={() => setCast('keep')}
+            />
+            <span>{copy.story.confirm.keepCast}</span>
+          </label>
+          <label className={styles.option}>
+            <input
+              type="radio"
+              name="cast"
+              value="delete"
+              checked={cast === 'delete'}
+              disabled={busy === 'delete'}
+              onChange={() => setCast('delete')}
+            />
+            <span>{copy.story.confirm.deleteCast}</span>
+          </label>
+        </fieldset>
         <div className={styles.actions}>
           <button
             type="button"

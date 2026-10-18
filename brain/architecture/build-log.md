@@ -3422,3 +3422,73 @@ Three things the picture settles:
   this session (the servers were not running); the journeys above stand
   in, with the API answered in the browser.
 - Firefox and WebKit (`npm run e2e:browsers`): not run this step.
+
+
+## Step 32 · Deleting a story asks about its cast
+
+Rick's follow-up to step 31, the same day: "Should deleting a story keep
+its characters as sketches instead of deleting them? should prompt the user
+to see which but shoud be an avail option." Same rules: nothing that could
+lose data, the safe choice as the default, tests for both paths, a local
+commit, no push.
+
+**Migration V13** (`V13__story_delete_keeps_cast.sql`): the story key on
+`characters` drops its cascade and becomes `ON DELETE SET NULL (story_id)`.
+No row changes; reversible with the same two statements the other way.
+Applied to the local Docker database; the key reads `SET NULL`; the one
+existing character row unchanged.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V13__story_delete_keeps_cast.sql` | the key's delete action, with the reasons |
+| `backend/src/server/features/stories/stories.schemas.ts` | `DeleteStoryQuerySchema`: `characters` is `keep` (default) or `delete`, nothing else |
+| `…/stories.repository.ts` | `remove(accountId, id, cast)`: one statement, a data-modifying CTE that deletes the cast when asked, then the story; the row count is the story's |
+| `…/stories.service.ts` | `remove` parses the query (a wrong choice is `invalid`, 400) and hands the choice on |
+| `backend/src/app/api/stories/[id]/route.ts` | `DELETE /api/stories/:id[?characters=keep\|delete]` |
+| `frontend/src/lib/stories.ts` | `deleteStory(id, cast = 'keep')`; only `delete` travels, as `?characters=delete` |
+| `frontend/src/pages/editor/OverviewView.tsx`, `.module.css` | two radios in the delete dialog, "keep them as sketches" checked by default |
+| `frontend/src/content/site.ts` | the dialog's words: what goes, and the two choices |
+| `frontend/src/test/fake-api.ts`, `StoryPage.test.tsx`, `lib/stories.test.ts`, `e2e/stories.spec.ts` | both paths; the journey chooses "delete them too" and reads the choice off the request |
+| `brain/summary.md` | **new:** the running summary for Rick (newest first, state at a glance), to be presented on "continue" |
+
+### What a deleted story takes, and what it leaves
+
+```mermaid
+flowchart TD
+  D["Delete This Story for Good?"] --> C{Its characters}
+  C -->|"Keep them as sketches (default)"| K["DELETE /api/stories/:id"]
+  C -->|"Delete them too"| X["DELETE /api/stories/:id?characters=delete"]
+  K --> S[(stories row gone)]
+  X --> CG[(characters of the story gone first)] --> S
+  S -->|"V1, V4, V5, V9 cascades"| G[(chapters, scenes, beats, ties, pictures gone)]
+  S -->|"V13: ON DELETE SET NULL (story_id)"| L[(characters left: story_id NULL = sketches)]
+```
+
+Two things the picture settles:
+
+1. **The safe choice is the database's default.** Whatever the API is sent,
+   a story's deletion cannot take its characters unless they were deleted
+   on purpose first. A client that forgets the choice keeps them.
+2. **Both paths are one statement.** The delete-them-too path deletes the
+   cast in a data-modifying CTE and the story in the main query; Postgres
+   runs every key's action at the end of the statement, so a kept
+   character's point-of-view scenes, ties and pictures (the story's) go
+   with the story and the character's row is left, story cleared. Proven on
+   a real Postgres with all three in place (repository integration test
+   and the schema test's V13 block).
+
+**Verified**
+
+- Backend `npm run check` against the Docker Postgres at V13: 1148 tests (109 files), coverage 99.95 / 99.44 / 100 / 100.
+- Frontend `npm run check`: 963 tests (85 files), coverage 97.75 / 92.3 / 97.66 / 98.79.
+- Chromium journeys: 113 passed, 4 skipped by design, 1 failed: the sign-in page’s 320-pixel layout journey, untouched by this step, ran out of its 30 s under load (the corkboard drag journey ran beside it); rerun alone it passed on phone and desktop (1 passed (8.6s)).
+- V13 applied locally; the key's `delete_rule` reads `SET NULL`; the one
+  existing character row read back unchanged.
+
+**Not verified**
+
+- Neon has neither V12 nor V13; nothing pushed. Both go to Neon, in order,
+  before `main` deploys this.
+- Not clicked through in the browser pane against the dev servers.

@@ -26,8 +26,8 @@ a story, moves a character, or (null) takes them out; while a scene is told
 from their point of view, a tie names them or a picture shows them, the
 keys from those tables refuse the move and the feature says which
 (`in_story`, a 400 on `storyId`). **Delete** is real; there is no put-away
-for a character. Deleting a story deletes its cast (V1 cascade); a sketch
-belongs to no story and stays.
+for a character. Deleting a story keeps its cast as sketches (V13; the
+writer may ask for them to go too); a sketch belongs to no story and stays.
 
 **Status:** phase 2, step 13a; everyone, sketches and the sketch prompts in
 step 31 (V12). The account is whoever signed in

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CreateStorySchema,
+  DeleteStoryQuerySchema,
   ListStoriesQuerySchema,
   STORY_KINDS,
   STORY_STATUSES,
@@ -150,6 +151,22 @@ describe('UpdateStorySchema', () => {
     expect(UpdateStorySchema.safeParse({ archived: 1 }).success).toBe(false);
     expect(UpdateStorySchema.safeParse({ title: 'T', createdAt: '2000-01-01' }).success).toBe(false);
     expect(UpdateStorySchema.safeParse({ title: 'T', accountId: UUID }).success).toBe(false);
+  });
+});
+
+describe('DeleteStoryQuerySchema', () => {
+  it('keeps the cast as sketches unless told to delete them', () => {
+    expect(DeleteStoryQuerySchema.parse({})).toEqual({ characters: 'keep' });
+    expect(DeleteStoryQuerySchema.parse({ characters: 'keep' })).toEqual({ characters: 'keep' });
+    expect(DeleteStoryQuerySchema.parse({ characters: 'delete' })).toEqual({ characters: 'delete' });
+  });
+
+  it('refuses any other choice, and anything else in the query string', () => {
+    for (const bad of ['', 'Delete', 'burn', 'true', '1', "delete'; DROP TABLE characters; --"])
+      expect(DeleteStoryQuerySchema.safeParse({ characters: bad }).success, bad).toBe(false);
+    expect(DeleteStoryQuerySchema.safeParse({ characters: ['delete'] }).success).toBe(false);
+    expect(DeleteStoryQuerySchema.safeParse({ cast: 'delete' }).success).toBe(false);
+    expect(DeleteStoryQuerySchema.safeParse({ characters: 'keep', accountId: UUID }).success).toBe(false);
   });
 });
 

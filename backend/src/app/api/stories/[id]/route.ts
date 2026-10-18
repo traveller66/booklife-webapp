@@ -42,7 +42,11 @@ export async function PATCH(request: NextRequest, { params }: Context) {
   }
 }
 
-/** DELETE /api/stories/:id → 204, or 404. Real deletion; archive is the gentle option. */
+/**
+ * DELETE /api/stories/:id[?characters=keep|delete] → 204, or 404; 400 for a
+ * choice that is not one. Real deletion; archive is the gentle option. The
+ * cast is kept, as sketches, unless the query says to delete them too (V13).
+ */
 export async function DELETE(request: NextRequest, { params }: Context) {
   const signedIn = await authenticate(request);
   if ('refused' in signedIn) return signedIn.refused;
@@ -50,7 +54,8 @@ export async function DELETE(request: NextRequest, { params }: Context) {
   if (refused) return refused;
   try {
     const { id } = await params;
-    await storiesService().remove(signedIn.accountId, id);
+    const query = Object.fromEntries(new URL(request.url).searchParams);
+    await storiesService().remove(signedIn.accountId, id, query);
     return noContent();
   } catch (error) {
     return respondToError(error, 'Could not delete the story.');

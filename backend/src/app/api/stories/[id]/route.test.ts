@@ -127,7 +127,35 @@ describe('/api/stories/:id', () => {
       );
       expect(response.status).toBe(204);
       expect(await response.text()).toBe('');
-      expect(service.remove).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID, ID);
+      expect(service.remove).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID, ID, {});
+    });
+
+    it('hands the cast choice on from the query string, and a refused one is a 400', async () => {
+      service.remove.mockResolvedValue(undefined);
+      const asked = await DELETE(
+        new NextRequest(`http://localhost:8457/api/stories/${ID}?characters=delete`, {
+          method: 'DELETE',
+          headers: { 'sec-fetch-site': 'same-origin' },
+        }),
+        context(),
+      );
+      expect(asked.status).toBe(204);
+      expect(service.remove).toHaveBeenCalledWith(LOCAL_ACCOUNT_ID, ID, { characters: 'delete' });
+
+      service.remove.mockRejectedValue(
+        new StoryError('invalid', 'That is not a way to delete a story.', [
+          { path: 'characters', message: 'Invalid option' },
+        ]),
+      );
+      const refused = await DELETE(
+        new NextRequest(`http://localhost:8457/api/stories/${ID}?characters=burn`, {
+          method: 'DELETE',
+          headers: { 'sec-fetch-site': 'same-origin' },
+        }),
+        context(),
+      );
+      expect(refused.status).toBe(400);
+      expect(await refused.json()).toMatchObject({ error: 'That is not a way to delete a story.' });
     });
 
     it('refuses a stranger without touching the service', async () => {

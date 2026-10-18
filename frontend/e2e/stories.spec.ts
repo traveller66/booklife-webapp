@@ -192,7 +192,14 @@ test.describe('my stories', () => {
     await expect(dialog).toBeHidden();
     expect(store.count()).toBe(1);
     await page.getByRole('button', { name: 'Delete this story' }).click();
-    await dialog.getByRole('button', { name: 'Delete it' }).click();
+    // Keeping the cast as sketches is the default; choosing otherwise is sent in the address (V13).
+    await expect(dialog.getByRole('radio', { name: /keep them as sketches/i })).toBeChecked();
+    await dialog.getByRole('radio', { name: /delete them too/i }).check();
+    const [deletion] = await Promise.all([
+      page.waitForRequest((request) => request.method() === 'DELETE'),
+      dialog.getByRole('button', { name: 'Delete it' }).click(),
+    ]);
+    expect(new URL(deletion.url()).searchParams.get('characters')).toBe('delete');
     await expect(page).toHaveURL(/\/stories$/);
     await expect(page.getByText('The shelf is empty', { exact: false })).toBeVisible();
     expect(store.count()).toBe(0);

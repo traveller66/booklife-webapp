@@ -74,3 +74,47 @@ pass; write a summary of what, where, why and the functional impact.
    (`ON DELETE SET NULL (story_id)`) if he wants it; the dialog's words
    would change too.
 3. From before: Firefox on Rick's desktop; majors one at a time.
+
+
+# Same session, later · Step 32: deleting a story asks about its cast
+
+**Where it started:** Rick's follow-up, relayed by the New Union session:
+"Should deleting a story keep its characters as sketches instead of
+deleting them? should prompt the user to see which but shoud be an avail
+option." And a standing instruction: keep a running summary document in
+the repo and present it whenever he says "continue".
+
+## Done
+
+- Migration V13: the story key on `characters` is `ON DELETE SET NULL`;
+  a deleted story keeps its cast as sketches by default.
+- `DELETE /api/stories/:id?characters=keep|delete` (keep by default), one
+  statement either way; the dialog asks, "keep them as sketches" checked.
+- `brain/summary.md`: the running summary for Rick, newest first, with the
+  state at a glance; a row in brain/README.md; a memory note so a session
+  opening with "continue" presents it first.
+- Build log step 32, decision log, overview, READMEs, checklist.
+
+## Decided
+
+- Keep is the database's default (V13), not only the dialog's: an API call
+  that forgets the choice keeps the characters.
+- One statement for both paths (a data-modifying CTE), no transaction
+  helper added.
+
+## Verified
+
+- Backend: 1148 tests (109 files), coverage 99.95 / 99.44 / 100 / 100.
+- Frontend: 963 tests (85 files), coverage 97.75 / 92.3 / 97.66 / 98.79.
+- Chromium journeys: 113 passed, 4 skipped by design, 1 failed: the sign-in page’s 320-pixel layout journey, untouched by this step, ran out of its 30 s under load (the corkboard drag journey ran beside it); rerun alone it passed on phone and desktop (1 passed (8.6s)).
+
+## Not verified
+
+- Neon has neither V12 nor V13; nothing pushed.
+- Not clicked through in the browser pane.
+
+## Open / next
+
+1. The database-usage audit Rick asked for next (compute hours, storage,
+   data out on Neon's free tier): measure first, then fix.
+2. Rick's go-ahead to push, migrate Neon (V12, V13) and merge.

@@ -23,10 +23,11 @@ the Neon database. The code is on GitHub with CI on every push. Beyond this
 list, step 27 (a manuscript downloaded as a .txt or .md file) is live
 too (PR #15), and so is step 28 (the binder and the corkboard, after
 Scrivener; PR #16). Step 29 (a scene's status, V11, already on Neon; a
-chapter read as one) and step 30 are live (PRs #19, #20). Step 31
-(characters of their own and the sketch, **migration V12, not yet on
-Neon**) is committed on `dev` and not pushed: V12 goes to Neon before
-`main` deploys it.
+chapter read as one) and step 30 are live (PRs #19, #20). Steps 31 and 32
+(characters of their own and the sketch; a deleted story asks about its
+cast; **migrations V12 and V13, not yet on Neon**) are committed on `dev`
+and not pushed: V12 then V13 go to Neon before `main` deploys them. The
+running summary for Rick is [../summary.md](../summary.md).
 
 ---
 

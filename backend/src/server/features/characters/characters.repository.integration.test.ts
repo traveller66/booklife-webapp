@@ -440,13 +440,18 @@ describe.skipIf(!url)('the characters repository against a real Postgres', () =>
     expect(await repo.remove(LOCAL_ACCOUNT, sketch.id)).toBe(true);
   });
 
-  it('goes with its story when the story is deleted; a sketch stays', async () => {
+  it('becomes a sketch when its story is deleted (V13); a sketch is untouched', async () => {
     const storyId = await story();
     const character = await fresh(storyId);
     const sketch = await fresh(null, 'Idea');
     await db.query('DELETE FROM stories WHERE id = $1', [storyId]);
-    expect(await repo.get(LOCAL_ACCOUNT, character.id)).toBeNull();
+    expect(await repo.get(LOCAL_ACCOUNT, character.id)).toMatchObject({
+      name: 'Wren',
+      storyId: null,
+      storyTitle: null,
+    });
     expect((await repo.get(LOCAL_ACCOUNT, sketch.id))?.name).toBe('Idea');
+    expect((await repo.listAll(LOCAL_ACCOUNT)).filter((c) => c.storyId === storyId)).toEqual([]);
   });
 
   it('returns null for an id no character has', async () => {

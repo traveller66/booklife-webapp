@@ -250,7 +250,11 @@ export const stories = {
     delete: 'Delete this story',
     confirm: {
       heading: 'Delete This Story for Good?',
-      text: 'This removes the story and everything kept with it. If you only want it out of the way, put it away instead; that keeps it.',
+      text: 'This removes the story and everything written in it: chapters, scenes, beats and pictures. If you only want it out of the way, put it away instead; that keeps it.',
+      castLegend: 'Its Characters',
+      keepCast:
+        'Keep them as sketches. Their profiles and sketches stay; their ties and points of view in this story go with it.',
+      deleteCast: 'Delete them too.',
       cancel: 'Keep it',
       confirm: 'Delete it',
       deleting: 'Deleting…',
