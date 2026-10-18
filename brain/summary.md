@@ -11,7 +11,7 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `bb4252b` (step 33: lighter on the database); before it `a32354b` (step 32) and `7fd5914` (step 31) |
+| **Last commit** | a Prettier touch-up after `bb4252b` (step 33: lighter on the database); before it `a32354b` (step 32) and `7fd5914` (step 31) |
 | **Pushed?** | **No.** `dev` is ahead of GitHub; Rick said not to push yet (2026-10-18) |
 | **Live** | `main` through PR #20 (step 30); Neon at **V11** |
 | **Migrations waiting for Neon** | **V12** (characters outside stories, the sketch) and **V13** (deleting a story keeps its cast). Both must be applied to Neon before `main` deploys this code, in order, V12 then V13 |

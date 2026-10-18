@@ -17,7 +17,10 @@ describe('drafts kept in the browser', () => {
 
   it('remembers the title and the prose, by scene, with when, and recalls them', () => {
     rememberDraft(SCENE, { body: 'She waited.', title: 'The Lane' }, at);
-    expect(recallDraft(SCENE)).toEqual({ patch: { title: 'The Lane', body: 'She waited.' }, at: at.toISOString() });
+    expect(recallDraft(SCENE)).toEqual({
+      patch: { title: 'The Lane', body: 'She waited.' },
+      at: at.toISOString(),
+    });
     expect(recallDraft(OTHER)).toBeNull();
     expect(localStorage.getItem(`booklife:draft:${SCENE}`)).toContain('She waited.');
   });
@@ -81,7 +84,10 @@ describe('drafts kept in the browser', () => {
     expect(worthRestoring(null, scene)).toBeNull();
     expect(worthRestoring({ patch: { body: 'She waited.' }, at: at.toISOString() }, scene)).toBeNull();
     expect(
-      worthRestoring({ patch: { title: 'The Lane', body: 'She waited. Then left.' }, at: at.toISOString() }, scene),
+      worthRestoring(
+        { patch: { title: 'The Lane', body: 'She waited. Then left.' }, at: at.toISOString() },
+        scene,
+      ),
     ).toEqual({ patch: { body: 'She waited. Then left.' }, at: at.toISOString() });
     expect(worthRestoring({ patch: { title: 'Dawn' }, at: at.toISOString() }, scene)).toEqual({
       patch: { title: 'Dawn' },

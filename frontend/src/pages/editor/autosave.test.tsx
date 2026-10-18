@@ -183,7 +183,12 @@ describe('useSceneAutosave', () => {
     api.updateScene.mockImplementation(async (_id: string, patch: ScenePatch) => ({ ...scene, ...patch }));
     await wait(RETRY_DELAYS_MS[3] + 10);
     expect(api.updateScene).toHaveBeenCalledTimes(7);
-    expect(result.current).toMatchObject({ dirty: false, saveState: 'saved', retrying: false, problem: null });
+    expect(result.current).toMatchObject({
+      dirty: false,
+      saveState: 'saved',
+      retrying: false,
+      problem: null,
+    });
     await wait(RETRY_DELAYS_MS[3] * 2);
     expect(api.updateScene).toHaveBeenCalledTimes(7);
   });
@@ -201,7 +206,9 @@ describe('useSceneAutosave', () => {
   });
 
   it('does not retry a refusal by itself; typing on sends the new words as usual', async () => {
-    api.updateScene.mockRejectedValueOnce(new ApiError('invalid', 'Refused.', [{ path: 'body', message: 'Too long.' }], 400));
+    api.updateScene.mockRejectedValueOnce(
+      new ApiError('invalid', 'Refused.', [{ path: 'body', message: 'Too long.' }], 400),
+    );
     const { result, rerender } = renderHook(({ text }) => useBox(text), {
       initialProps: { text: 'She waited.' },
     });
