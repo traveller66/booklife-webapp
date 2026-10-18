@@ -122,17 +122,21 @@ terminal to stop it.
 
 ### Is everything healthy?
 
-Open http://localhost:8457/api/health. You should see:
+Open http://localhost:8457/api/health?database=true. You should see:
 
 ```json
 {
   "status": "ok",
   "service": "booklife-backend",
-  "checks": { "database": { "status": "up", "latencyMs": 3, "schemaVersion": "10" } }
+  "checks": { "database": { "status": "up", "latencyMs": 3, "schemaVersion": "13" } }
 }
 ```
 
-- `"schemaVersion": "10"` means Flyway applied every migration in `backend/db/migration`, V1 to V10.
+- `"schemaVersion": "13"` means Flyway applied every migration in `backend/db/migration`, V1 to V13.
+- Without `?database=true` the health check answers `ok` without touching the
+  database (`"database": { "status": "not asked" }`): that is what the host
+  probes every few seconds, and a probe that queried Postgres kept the hosted
+  database from ever sleeping (step 33).
 - `"status": "degraded"` with HTTP 503 means the backend can't reach the
   database. The `error` field says why: usually Docker isn't running, or
   `backend/.env.local` is missing.

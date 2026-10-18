@@ -846,3 +846,26 @@ string is what the list route uses, and the one door in `lib/api.ts` sends
 none for a DELETE); asking only when the story has a cast (the page would
 need the count before the dialog opens; the choice is harmless when there
 is no one, and the words say so).
+
+## 2026-10-18 · Lighter on the database: a cheap health check, backoff, drafts in the browser
+
+Step 33, at Rick's request, after measuring. The health check that Render
+probes every few seconds no longer touches Postgres; the deep check moved
+behind `?database=true`. The pool waits 15 s for a connection so a cold
+Neon start is waited for rather than failed. Expired sessions and spent
+invites are pruned at sign-in, never on a clock. The writing page's
+autosave keeps the unsaved title and prose in `localStorage` until the
+server confirms them, retries a passing failure after 5, 15 and 45 seconds
+and then once a minute, never retries a refusal unasked, and offers unsaved
+words back on the next visit. **Rejected:** a keep-alive or warm-up ping
+(the opposite of the goal; Neon sleeping is the free tier working); an
+uptime monitor (same); moving pictures out of Postgres now (a bucket needs
+an account and a migration of the bytes, and the 0.5 GB holds about a
+thousand pictures; flagged, `storage_key` ready); a `beforeunload` prompt
+when words are pending (Playwright dismisses it and stops the navigation,
+and the draft in the browser covers the loss it would warn about); a
+service worker or IndexedDB for the drafts (a title and a body per scene fit
+`localStorage`, which needs no registration and no schema); treating every
+500 on a page as "out of reach" with the auto-retry notice (the longer
+connect timeout removes the common cause, and the pages' tests pin the
+server's words on a 500).

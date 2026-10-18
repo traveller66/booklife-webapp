@@ -1,10 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../lib/api';
 import { describeError } from '../../lib/describe-error';
+import { recallDraft } from '../../lib/drafts';
 import { AUTOSAVE_DELAY_MS, type Scene, type ScenePatch } from '../../lib/manuscript';
 import { makeChapter, makeScene, makeStory } from '../../test/fake-api';
-import { useSceneAutosave } from './autosave';
+import { isPassing, RETRY_DELAYS_MS, useSceneAutosave } from './autosave';
 
 const api = vi.hoisted(() => ({ updateScene: vi.fn() }));
 vi.mock('../../lib/manuscript', async (importOriginal) => ({
@@ -29,6 +31,7 @@ const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 describe('useSceneAutosave', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    localStorage.clear();
     api.updateScene.mockReset();
     api.updateScene.mockImplementation(async (_id: string, patch: ScenePatch) => ({ ...scene, ...patch }));
   });
@@ -147,5 +150,116 @@ describe('useSceneAutosave', () => {
     late.unmount();
     await wait(10);
     expect(api.updateScene).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries again by itself, later and later, when the workshop is away, and stops once it answers', async () => {
+    const away = new ApiError('unreachable', 'The workshop could not be reached.');
+    api.updateScene.mockRejectedValue(away);
+    const { result, rerender } = renderHook(({ text }) => useBox(text), {
+      initialProps: { text: 'She waited.' },
+    });
+    rerender({ text: 'She left.' });
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ dirty: true, saveState: 'failed', retrying: true });
+    expect(result.current.problem).toBe(describeError(away));
+
+    // Not after the usual moment: after the first retry delay.
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(1);
+    await wait(RETRY_DELAYS_MS[0] - AUTOSAVE_DELAY_MS);
+    expect(api.updateScene).toHaveBeenCalledTimes(2);
+    await wait(RETRY_DELAYS_MS[1] + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(3);
+    await wait(RETRY_DELAYS_MS[2] + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(4);
+    // Then every minute, for as long as it takes.
+    await wait(RETRY_DELAYS_MS[3] + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(5);
+    await wait(RETRY_DELAYS_MS[3] + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(6);
+
+    // The workshop is back: the next try lands, and the hook is quiet again.
+    api.updateScene.mockImplementation(async (_id: string, patch: ScenePatch) => ({ ...scene, ...patch }));
+    await wait(RETRY_DELAYS_MS[3] + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(7);
+    expect(result.current).toMatchObject({ dirty: false, saveState: 'saved', retrying: false, problem: null });
+    await wait(RETRY_DELAYS_MS[3] * 2);
+    expect(api.updateScene).toHaveBeenCalledTimes(7);
+  });
+
+  it('treats a server fault and "too fast" as passing, a refusal and a lost session as not', () => {
+    expect(isPassing(new ApiError('unreachable', 'x'))).toBe(true);
+    expect(isPassing(new ApiError('failed', 'x', [], 500))).toBe(true);
+    expect(isPassing(new ApiError('failed', 'x', [], 503))).toBe(true);
+    expect(isPassing(new ApiError('refused', 'x', [], 429))).toBe(true);
+    expect(isPassing(new ApiError('refused', 'x', [], 403))).toBe(false);
+    expect(isPassing(new ApiError('invalid', 'x', [], 400))).toBe(false);
+    expect(isPassing(new ApiError('not_found', 'x', [], 404))).toBe(false);
+    expect(isPassing(new ApiError('signed_out', 'x', [], 401))).toBe(false);
+    expect(isPassing(new Error('a bug'))).toBe(false);
+  });
+
+  it('does not retry a refusal by itself; typing on sends the new words as usual', async () => {
+    api.updateScene.mockRejectedValueOnce(new ApiError('invalid', 'Refused.', [{ path: 'body', message: 'Too long.' }], 400));
+    const { result, rerender } = renderHook(({ text }) => useBox(text), {
+      initialProps: { text: 'She waited.' },
+    });
+    rerender({ text: 'Too long.' });
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(result.current).toMatchObject({ saveState: 'failed', retrying: false, problem: 'Too long.' });
+    await wait(RETRY_DELAYS_MS[3] * 2);
+    expect(api.updateScene).toHaveBeenCalledTimes(1);
+    rerender({ text: 'Short.' });
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(2);
+    expect(result.current).toMatchObject({ saveState: 'saved', retrying: false });
+  });
+
+  it('typing on after a passing failure sends after the usual moment, not the longer wait', async () => {
+    api.updateScene.mockRejectedValueOnce(new ApiError('unreachable', 'x'));
+    const { rerender } = renderHook(({ text }) => useBox(text), { initialProps: { text: 'She waited.' } });
+    rerender({ text: 'She left.' });
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(1);
+    rerender({ text: 'She left at dawn.' });
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(api.updateScene).toHaveBeenCalledTimes(2);
+    expect(api.updateScene).toHaveBeenLastCalledWith(scene.id, { body: 'She left at dawn.' });
+  });
+
+  it('keeps the unsaved words in the browser until the server has them', async () => {
+    const { rerender } = renderHook(({ text }) => useBox(text), { initialProps: { text: 'She waited.' } });
+    expect(recallDraft(scene.id)).toBeNull();
+    rerender({ text: 'She left.' });
+    expect(recallDraft(scene.id)?.patch).toEqual({ body: 'She left.' });
+    rerender({ text: 'She left at dawn.' });
+    expect(recallDraft(scene.id)?.patch).toEqual({ body: 'She left at dawn.' });
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(recallDraft(scene.id)).toBeNull();
+    // Words undone back to what was saved need no keeping either.
+    rerender({ text: 'She left at dawn. And' });
+    expect(recallDraft(scene.id)).not.toBeNull();
+    rerender({ text: 'She left at dawn.' });
+    expect(recallDraft(scene.id)).toBeNull();
+  });
+
+  it('keeps the draft when a save fails, and when the page goes before the words landed', async () => {
+    api.updateScene.mockRejectedValue(new ApiError('unreachable', 'x'));
+    const first = renderHook(({ text }) => useBox(text), { initialProps: { text: 'She waited.' } });
+    first.rerender({ text: 'Kept.' });
+    await wait(AUTOSAVE_DELAY_MS + 10);
+    expect(recallDraft(scene.id)?.patch).toEqual({ body: 'Kept.' });
+    first.unmount();
+    await wait(10);
+    expect(recallDraft(scene.id)?.patch).toEqual({ body: 'Kept.' });
+
+    // When the leaving save lands, the draft goes with it.
+    api.updateScene.mockImplementation(async (_id: string, patch: ScenePatch) => ({ ...scene, ...patch }));
+    const second = renderHook(({ text }) => useBox(text), { initialProps: { text: 'She waited.' } });
+    second.rerender({ text: 'Landed.' });
+    second.unmount();
+    await wait(10);
+    expect(recallDraft(scene.id)).toBeNull();
   });
 });

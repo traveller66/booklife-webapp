@@ -1063,6 +1063,15 @@ export const editor = {
     saving: 'Saving…',
     saved: 'Saved.',
     unsaved: 'Unsaved changes.',
+    /** A save failed because the workshop is away; the hook tries again by itself (step 33). */
+    retrying: 'Not saved yet. Your words are safe here; trying again shortly.',
+    /** Words found in the browser from an earlier visit that the server never got. */
+    recover: {
+      heading: 'Words Never Saved',
+      text: 'Words typed here were never saved to the workshop. They are still here, from',
+      restore: 'Restore them',
+      discard: 'Discard them',
+    },
     previous: 'Previous scene',
     next: 'Next scene',
     about: 'About this scene',

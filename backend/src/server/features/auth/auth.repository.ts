@@ -48,6 +48,8 @@ export interface AuthRepository {
   deleteSession(tokenHash: string): Promise<void>;
   /** Forgets sessions that have ended. Returns how many. */
   deleteExpiredSessions(): Promise<number>;
+  /** Forgets invites spent or run out more than a week ago (step 33). Returns how many. */
+  deleteSpentInvites(): Promise<number>;
   inviteInfo(codeHash: string): Promise<InviteInfo | null>;
   /** Spends a reset link: sets the password and ends every session of that account. Returns the account, or null. */
   reset(codeHash: string, passwordHash: string): Promise<string | null>;
@@ -147,6 +149,16 @@ export function createAuthRepository(given?: Queryable): AuthRepository {
 
     async deleteExpiredSessions() {
       const result = await db.query('DELETE FROM sessions WHERE expires_at <= now()');
+      return result.rowCount ?? 0;
+    },
+
+    async deleteSpentInvites() {
+      // A week's grace, so a link that has just been used or just run out can still be seen to have been.
+      const result = await db.query(
+        `DELETE FROM invites
+          WHERE (used_at IS NOT NULL AND used_at <= now() - interval '7 days')
+             OR expires_at <= now() - interval '7 days'`,
+      );
       return result.rowCount ?? 0;
     },
 

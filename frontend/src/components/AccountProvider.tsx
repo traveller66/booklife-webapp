@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { browserTimeZone, updateTimeZone, type Account } from '../lib/account';
 import { SIGNED_OUT_EVENT } from '../lib/api';
+import { forgetAllDrafts } from '../lib/drafts';
 import { getSession } from '../lib/auth';
 import { AccountContext, type SessionStatus } from './account-context';
 
@@ -62,6 +63,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [accountId]);
 
   const signedOut = useCallback(() => {
+    // The session has ended: the drafts this browser kept were that writer's, and go too (step 33).
+    forgetAllDrafts();
     setAccountState(null);
     setStatus('signed-out');
   }, []);

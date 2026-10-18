@@ -15,7 +15,43 @@ is corrected in place; the entries are only added to.
 | **Pushed?** | **No.** `dev` is ahead of GitHub; Rick said not to push yet (2026-10-18) |
 | **Live** | `main` through PR #20 (step 30); Neon at **V11** |
 | **Migrations waiting for Neon** | **V12** (characters outside stories, the sketch) and **V13** (deleting a story keeps its cast). Both must be applied to Neon before `main` deploys this code, in order, V12 then V13 |
-| **Open items** | Rick's go-ahead to push, migrate Neon and merge; the database-usage pass (in progress); Firefox on a real desktop; majors one at a time |
+| **Open items** | Rick's go-ahead to push, migrate Neon (V12 then V13) and merge; a week later, read Neon's compute hours to see the health-check change land; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop; majors one at a time |
+
+## 2026-10-18 · Lighter on the database
+
+**What changed.** The health check the hosting probes every few seconds no
+longer touches the database. The API waits longer for a sleeping database
+to wake instead of failing. Used and expired invite links are cleaned up
+when someone signs in. The writing page now keeps unsaved words in the
+browser until the server has them, tries again by itself when the workshop
+is away (after 5, 15 and 45 seconds, then once a minute), never re-sends
+words the server refused, and offers never-saved words back on the next
+visit with a Restore or Discard choice. Signing out forgets those copies.
+
+**Where.** `backend/src/app/api/health/route.ts` (`/api/health` is cheap;
+`/api/health?database=true` is the deep check), `backend/src/server/db/pool.ts`,
+the auth feature (invite pruning at sign-in), `frontend/src/lib/drafts.ts`
+(new), `frontend/src/pages/editor/autosave.ts` and the new `DraftNotice`
+on the writing page and the chapter page, the guides.
+
+**Why.** Measured before changing anything: Render's health probe ran two
+Neon queries every few seconds while awake, so Neon never reached its
+five-minute sleep and burned about ten extra compute minutes per visit; a
+failed autosave was retried every 1.5 seconds for as long as the page was
+open, with nothing kept in the browser; invites were never pruned.
+Everything else (queries, indexes, debouncing, page sizes) was already lean.
+Pictures live in Postgres by design; at 0.5 GB that holds about a thousand,
+so it is flagged, not changed.
+
+**Functional impact.** Nothing visible changes while the workshop answers.
+When it does not, the writing page says "Not saved yet. Your words are safe
+here; trying again shortly." and keeps trying; close the tab and come back,
+and a "Words Never Saved" box offers the words back. Anyone checking the
+health address now adds `?database=true` to see the schema version. Neon
+should sleep as the free tier intends, which means the first request after
+a quiet spell may take a few seconds while it wakes.
+
+**Tested.** Backend 1150 tests (109 files), coverage 99.95 / 99.35 / 100 / 100 on a real Postgres at V13 (the health check never queries unless asked; invite pruning keeps the week's grace); frontend 980 tests (86 files), coverage 97.76 / 92.33 / 97.69 / 98.79 (the retry schedule, the drafts, the notice on both writing pages, sign-out forgetting them); Chromium journeys 117 passed, 4 skipped by design, 1 failed (the one failure was the corkboard autoscroll drag journey on the desktop, untouched by this step and timing-bound under load; rerun alone: 2 passed (8.9s)), two of them new for the away workshop; Prettier clean.
 
 ## 2026-10-18 · Deleting a story asks what happens to its characters
 

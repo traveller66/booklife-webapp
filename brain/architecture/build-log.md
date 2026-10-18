@@ -3492,3 +3492,96 @@ Two things the picture settles:
 - Neon has neither V12 nor V13; nothing pushed. Both go to Neon, in order,
   before `main` deploys this.
 - Not clicked through in the browser pane against the dev servers.
+
+
+## Step 33 · Lighter on the database
+
+Rick's request (2026-10-18, relayed): audit and reduce BookLife's database
+usage so normal use stays inside Neon's free tier (compute hours while
+awake, storage, data out): no keep-alive pings, debounced autosave, pruning
+of expired rows, lean queries, and graceful behaviour when the database is
+away. Measure first, change additively, test both paths, commit locally,
+do not push.
+
+### What was measured, before anything changed
+
+| Where | Found |
+| --- | --- |
+| Render's health check | Health Check Path is `/api/health` (step 20), and that route ran `SELECT 1` and the Flyway-version query on every probe. Render probes every few seconds while the service is awake, which is about fifteen minutes after a visitor's last request, so Neon never saw five idle minutes and stayed awake the whole time: roughly ten extra compute minutes per visit cycle. **The largest avoidable cost.** |
+| Other pings | None: no scheduled workflow, no uptime monitor in the repo, no `setInterval` in the website, no pool keep-alive or validation query (`pg` Pool: max 5, idle 30 s, connect timeout 5 s, statement timeout 10 s). The only timer that calls the API by itself is the "out of reach" notice's one retry after 8 s. |
+| Autosave | Debounced 1.5 s after the last keystroke, sends only the fields that differ, one `PATCH` per pause: not on every keystroke. But a failed save re-armed the same 1.5 s timer (the effect depended on the save state), so an away workshop was asked again every 1.5 s for as long as the page stayed open, refusals included; nothing was kept in the browser; the leaving-the-page send failed silently. |
+| Expired rows | Sessions pruned at sign-in. Invites never pruned (used and expired rows stayed forever; small, few). |
+| Queries | Every list selects what its page shows (no scene bodies in trees or cards, excerpts for notes, never picture bytes, summaries for characters); every filtered or sorted column indexed (38 indexes plus the keys); no N+1: one statement a request. |
+| Storage | Local database 11 MB with no pictures. Pictures live in Postgres (`art_files`, step 18's decision): WebP at most 2000 px plus a thumbnail; at 150 to 400 KB each, the 0.5 GB free tier holds on the order of a thousand before anything else counts. `storage_key` exists for a later move. **Flagged, not changed.** Neon's own numbers were not read (access needs Rick's words). |
+| Data out | Pictures `private, max-age=31536000, immutable`; the rest small JSON. |
+| When away | Neon asleep: the 5 s connect timeout could fail a slow cold start with a 500 and a page saying "Could not read …" with no retry. Render asleep: the HTML waking page is non-JSON, so the "out of reach" notice with its retry appears. A refused save (400) is shown in the server's words. |
+
+### What changed
+
+| Path | What |
+| --- | --- |
+| `backend/src/app/api/health/route.ts` | `/api/health` answers `ok` without touching the database (`checks.database.status: 'not asked'`); `/api/health?database=true` is the deep check as before, 503 `degraded` when the database is down, with `schemaVersion`. Render's path stays `/api/health`, now free of Postgres |
+| `backend/src/server/db/pool.ts` | `connectionTimeoutMillis` 5 s → 15 s, so a cold Neon start is waited for rather than failed |
+| `backend/src/server/features/auth/auth.repository.ts`, `auth.service.ts` | `deleteSpentInvites()`: invites used or run out more than a week ago go, at sign-in, beside expired sessions; housekeeping rides on a sign-in, never on a clock |
+| `frontend/src/lib/drafts.ts` | **new:** the unsaved title and prose of a scene kept in `localStorage` (`booklife:draft:<sceneId>`, with when), forgotten once the server has them; `forgetAllDrafts()` on sign-out; a malformed entry is treated as none; storage that is full or forbidden never throws |
+| `frontend/src/pages/editor/autosave.ts` | a save that fails for a passing reason (no answer, a 5xx, a 429) is tried again by itself after 5 s, 15 s, 45 s, then every minute, until it lands or the writer types on; a refusal (400, 404, 401) is not tried again until the words change or the writer asks (before: every 1.5 s, forever); the draft is remembered while dirty and forgotten on success; the leaving-the-page send forgets the draft only when it lands |
+| `frontend/src/pages/editor/DraftNotice.tsx`, `.module.css` | **new:** "Words Never Saved": shown above a scene's box when this browser kept words the server lacks, with Restore them (the autosave then sends them) and Discard them |
+| `WriteView.tsx`, `ChapterView.tsx` | the notice above each box; the status reads "Not saved yet. Your words are safe here; trying again shortly." while retrying |
+| `frontend/src/lib/auth.ts`, `components/AccountProvider.tsx` | sign-out, and a session that ended, forget every draft on the device |
+| `frontend/e2e/autosave.spec.ts` | **new:** two journeys (see Verified) |
+| `README.md`, `brain/docs/*` | every guide points at `/api/health?database=true` for the schema version |
+
+### How a save survives the workshop being away
+
+```mermaid
+flowchart LR
+  T[typing] -->|1.5 s pause| S[PATCH /api/scenes/:id]
+  T -->|every change| D[(localStorage<br/>booklife:draft:scene)]
+  S -->|200| OK["Saved."] --> F[forget the draft]
+  S -->|"no answer, 5xx, 429"| R["Not saved yet… trying again shortly"]
+  R -->|5 s, 15 s, 45 s, then every 60 s| S
+  S -->|"400, 404, 401"| X["the refusal, in words; waits for the writer"]
+  D -.->|next visit, if the server still lacks them| N["Words Never Saved: Restore / Discard"]
+  N -->|Restore| T
+```
+
+Three things the picture settles:
+
+1. **Nothing typed is lost to an away workshop.** The browser holds a copy
+   from the first keystroke until the server confirms, across reloads and
+   closed tabs; a failed send is tried again by itself; a refusal is shown
+   and waits for the writer. The old silent fail on leaving is gone.
+2. **Retrying backs off.** An away workshop is asked again after 5, 15, 45
+   seconds and then once a minute, not every second and a half; a refusal
+   is never retried unasked. Fewer requests, and none that cannot succeed.
+3. **The health check is cheap by default.** What a host probes every few
+   seconds must not reach the database; what a person checks may.
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| Drafts of one writer read by the next person on a shared browser | sign-out and an ended session forget every draft; drafts hold only what the writer typed, on their own device | `drafts.test.ts`, `auth.test.ts`, `AccountProvider.test.tsx` |
+| A malformed or planted `localStorage` entry | parsed defensively: only a string title or body and a valid time are accepted; anything else is forgotten | `drafts.test.ts` |
+| `?database=` used to make the API query Postgres | only the exact value `true` runs the check; anything else (injection strings included) is the cheap answer | `health/route.test.ts` |
+| The deep check leaking internals | unchanged: in production the error is `unavailable`, no hostnames or paths | `health/route.test.ts`, `health.test.ts` |
+
+**Verified**
+
+- Backend `npm run check` against the Docker Postgres at V13: 1150 tests (109 files), coverage 99.95 / 99.35 / 100 / 100.
+- Frontend `npm run check`: 980 tests (86 files), coverage 97.76 / 92.33 / 97.69 / 98.79.
+- Chromium journeys: 117 passed, 4 skipped by design, 1 failed (the one failure was the corkboard autoscroll drag journey on the desktop, untouched by this step and timing-bound under load; rerun alone: 2 passed (8.9s)). The two new journeys: the workshop made
+  to answer 503 to saves, the page says it will try again and the words are
+  in `localStorage`; the page reloaded, "Words Never Saved" offered, restored,
+  the workshop back, the words land by themselves and the copy is let go;
+  and words the server already has are not offered, while discarding forgets.
+- The invite pruning on a real Postgres: used a day ago kept, used eight
+  days ago gone, expired an hour ago kept, expired eight days ago gone.
+
+**Not verified**
+
+- Neon's own usage numbers (compute hours, storage) before and after:
+  reading them needs Rick's words; the effect of the health-check change is
+  reasoned from Render's probe behaviour and Neon's five-minute idle rule,
+  not measured live.
+- Nothing pushed; V12 and V13 still to go to Neon before `main` deploys.

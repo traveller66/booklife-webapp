@@ -89,6 +89,14 @@ faked repository, repositories against a real Postgres.
   stored the same way, sent by hand. No email, no sign-in provider. Every
   route but the health check and sign-in's own is tested signed out
   (`app/api/signed-out.test.ts` walks them all).
+- **Nothing wakes the database by itself** (step 33). `/api/health`, which
+  the host probes every few seconds, answers without touching Postgres;
+  `/api/health?database=true` is the deep check. Expired sessions and spent
+  invites are pruned when someone signs in, not on a clock. The pool waits
+  15 s for a connection, long enough for Neon to wake. The writing page keeps
+  unsaved words in the browser (`lib/drafts.ts`) until the server has them,
+  retries an away workshop with backoff (5 s, 15 s, 45 s, then every minute)
+  and never retries a refusal unasked; a reload offers unsaved words back.
 - **Settings are validated once, lazily.** `server/config/env.ts` parses the
   environment with zod on first use, so `next build` works with no database
   present, and a missing variable fails with a readable message that never

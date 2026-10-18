@@ -41,8 +41,9 @@ running summary for Rick is [../summary.md](../summary.md).
       → [local-development.md](local-development.md)
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
-  - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "10"` (V1 to V10 applied).
+  - http://localhost:8457/api/health?database=true shows `"status": "ok"` and
+    the latest `"schemaVersion"` (every migration applied). Without
+    `?database=true` the check never touches the database.
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.

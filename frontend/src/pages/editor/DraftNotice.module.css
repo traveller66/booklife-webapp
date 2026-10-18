@@ -1,0 +1,24 @@
+.notice {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1.1rem;
+  border-color: var(--leaf-500, var(--line-strong));
+}
+
+.heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--step-0);
+  color: var(--leaf-700);
+}
+
+.text {
+  color: var(--ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

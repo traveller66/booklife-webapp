@@ -118,3 +118,45 @@ the repo and present it whenever he says "continue".
 1. The database-usage audit Rick asked for next (compute hours, storage,
    data out on Neon's free tier): measure first, then fix.
 2. Rick's go-ahead to push, migrate Neon (V12, V13) and merge.
+
+
+# Same session, later still · Step 33: lighter on the database
+
+**Where it started:** Rick's "yes" to an audit of database usage against
+Neon's free tier, relayed: no keep-alive pings, debounced autosave, pruning,
+lean queries, graceful behaviour when the database is away; measure first.
+
+## Done
+
+- Measured (build log step 33 has the table): Render's health probe ran two
+  queries per hit and kept Neon awake about fifteen minutes per visit; no
+  other pings; autosave debounced but re-trying a failed save every 1.5 s
+  forever, keeping nothing in the browser; invites never pruned; queries
+  lean and indexed; pictures in Postgres by design.
+- `/api/health` cheap by default, `?database=true` for the deep check; pool
+  connect timeout 15 s; `deleteSpentInvites` at sign-in; drafts in
+  `localStorage` (`lib/drafts.ts`), autosave retry with backoff and no
+  retry of refusals, the "Words Never Saved" notice with Restore and
+  Discard, drafts forgotten on sign-out; two new journeys; every guide
+  points at the deep check.
+
+## Decided
+
+- See the decision log (2026-10-18, lighter on the database).
+
+## Verified
+
+- Backend: 1150 tests (109 files), coverage 99.95 / 99.35 / 100 / 100.
+- Frontend: 980 tests (86 files), coverage 97.76 / 92.33 / 97.69 / 98.79.
+- Chromium journeys: 117 passed, 4 skipped by design, 1 failed (the one failure was the corkboard autoscroll drag journey on the desktop, untouched by this step and timing-bound under load; rerun alone: 2 passed (8.9s)).
+
+## Not verified
+
+- Neon's usage numbers before and after (access needs Rick's words).
+- Nothing pushed; V12 and V13 still to go to Neon.
+
+## Open / next
+
+1. Rick's go-ahead to push, migrate Neon (V12, V13) and merge; then read
+   Neon's compute hours a week later to see the health-check change land.
+2. Pictures out of Postgres if the storage ever nears 0.5 GB.
