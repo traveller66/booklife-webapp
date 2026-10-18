@@ -800,3 +800,28 @@ WebKit's Windows build (1.5 s a frame even with nothing moving); CI on
 every push (about ten minutes of the private repository's free minutes
 each time, and a 3.5 GB image). Whether a real iPhone, Mac or Firefox moves
 the forest smoothly is for a real device to say.
+
+## 2026-10-18 · Characters belong to the writer; a story is optional; the sketch is seven prompts
+
+Step 31, at Rick's request: characters as a thing of their own, viewable
+apart from their stories, character ideas allowed outside any story, and a
+character sketch section. Migration V12 lets `characters.story_id` be NULL
+(a character with no story is a sketch), adds seven sketch columns with
+empty defaults (`tagline`, `appearance`, `voice`, `wants`, `fears`,
+`wound`, `secret`) and names the story key; no existing row changes, and the
+change is reversible (drop the columns, set NOT NULL back once no row is
+empty). Nothing else moved: a scene's point of view, a tie and a picture
+still reference `(id, story_id, account_id)`, so a sketch can be none of
+them and a character who is one cannot leave their story until untied;
+Postgres refuses the move and the API says which table held them. On the
+website `/characters` lists everyone (sketches first, then each story's cast)
+and a profile has an address of its own. **Rejected:** a separate
+`sketches` table (a sketch is a character before its story, not another
+kind of thing; one table keeps the profile, the ties and the pictures
+working the day a sketch is placed); a JSONB column for the prompts (the
+schema's rule is a checked, bounded column per field); keeping the cast when
+a story is deleted (V1's cascade stays; a writer who wants to keep someone
+takes them out first; flagged for Rick); a sketch picker on the story page
+(one more request on every story page; the profile's story picker does the
+same job); a 409 for a refused move (the API's refusals are 400s with
+issues, and the page shows them the same way).

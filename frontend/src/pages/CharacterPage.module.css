@@ -106,3 +106,51 @@
 .confirm p {
   color: var(--ink-muted);
 }
+
+/* The line about them, under the name. */
+.tagline {
+  color: var(--ink);
+  font-size: var(--step-0);
+  font-style: italic;
+  max-width: 38rem;
+}
+
+/* Where they are: a story, or a sketch. */
+.where {
+  color: var(--ink);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.where a {
+  color: var(--blue-700);
+}
+
+/* The sketch: seven prompts in a box of their own inside the form. */
+.sketch {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: clamp(1rem, 0.75rem + 1vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--sky-50, var(--paper));
+}
+
+.sketchHeading {
+  padding-inline: 0.4rem;
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--blue-800);
+}
+
+.sketchIntro {
+  color: var(--ink-muted);
+  margin-top: -0.5rem;
+}
+
+/* A prompt's answer is a few lines, not a chapter; the global textarea rule is scoped out here. */
+.sketch textarea.prompt {
+  min-height: 5.5rem;
+}

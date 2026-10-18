@@ -17,12 +17,17 @@ import {
   isCharacterRole,
   NAME_MAX,
   NOTES_MAX,
+  SKETCH_MAX,
+  SKETCH_PROMPTS,
+  TAGLINE_MAX,
   TRAITS_MAX,
   updateCharacter,
   type Character,
   type CharacterDraft,
 } from '../lib/characters';
 import { describeError } from '../lib/describe-error';
+import { listStories, type Story } from '../lib/stories';
+import { titleCase } from '../lib/text';
 import { timeAgo } from '../lib/time';
 import styles from './CharacterPage.module.css';
 
@@ -34,18 +39,24 @@ type Loaded =
   | { state: 'failed'; message: string };
 
 /**
- * One character's profile: name, role, traits, backstory, arc and notes.
+ * One character's profile: name, role, the story they are in (or none, for
+ * a sketch), traits, backstory, arc, notes, and the sketch's seven prompts.
  * Save sends only the fields that changed; delete asks first and goes back
- * to the story. The address carries the story too, and a character reached
- * under the wrong story is treated as not there, so a link never lies.
+ * to where the writer came from. The page answers two addresses: the
+ * character's own (/characters/:characterId) and the one under their story.
+ * Under a story, a character who is not in it is treated as not there, so a
+ * link never lies; and a save that moves them leaves for their own address.
  */
 export function CharacterPage() {
-  const { id: storyId = '', characterId = '' } = useParams();
+  const { id: storyParam, characterId = '' } = useParams();
+  const under = storyParam ?? null;
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded>({ state: 'loading' });
+  const [shelf, setShelf] = useState<Story[]>([]);
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  const storyPath = `/stories/${storyId}`;
+  const backTo = under ? `/stories/${under}` : '/characters';
+  const backLabel = under ? copy.profile.back : copy.profile.backToAll;
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +64,7 @@ export function CharacterPage() {
     getCharacter(characterId)
       .then((character) => {
         if (cancelled) return;
-        if (character.storyId !== storyId) setLoaded({ state: 'missing' });
+        if (under && character.storyId !== under) setLoaded({ state: 'missing' });
         else setLoaded({ state: 'ready', character });
       })
       .catch((error: unknown) => {
@@ -62,16 +73,28 @@ export function CharacterPage() {
         else if (error instanceof ApiError && error.kind === 'not_found') setLoaded({ state: 'missing' });
         else setLoaded({ state: 'failed', message: describeError(error) });
       });
+    // The shelf, for the story picker. If it cannot be read the picker still offers "none" and the current story.
+    listStories()
+      .then((stories) => {
+        if (!cancelled) setShelf(stories);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [storyId, characterId, attempt]);
+  }, [under, characterId, attempt]);
+
+  const saved = (character: Character) => {
+    setLoaded({ state: 'ready', character });
+    // Moved out of the story in the address: carry on at the character's own address.
+    if (under && character.storyId !== under) void navigate(`/characters/${character.id}`, { replace: true });
+  };
 
   return (
     <article className={`container ${styles.page}`}>
-      <Link to={storyPath} className={`mist ${styles.back}`}>
+      <Link to={backTo} className={`mist ${styles.back}`}>
         <Icon name="arrowLeft" size={18} />
-        {copy.profile.back}
+        {backLabel}
       </Link>
 
       {loaded.state === 'loading' ? (
@@ -84,9 +107,9 @@ export function CharacterPage() {
         <section className={`mist ${styles.missing}`}>
           <span className="eyebrow">{copy.eyebrow}</span>
           <h1>{copy.profile.notFound}</h1>
-          <Link to={storyPath} className="btn btn-primary">
+          <Link to={backTo} className="btn btn-primary">
             <Icon name="arrowLeft" size={18} />
-            {copy.profile.back}
+            {backLabel}
           </Link>
         </section>
       ) : null}
@@ -100,18 +123,23 @@ export function CharacterPage() {
           <CharacterEditor
             key={loaded.character.id}
             character={loaded.character}
-            onSaved={(character) => setLoaded({ state: 'ready', character })}
-            onDeleted={() => navigate(storyPath)}
+            shelf={shelf}
+            onSaved={saved}
+            onDeleted={() => navigate(backTo)}
           />
-          <RelationshipsSection storyId={storyId} characterId={loaded.character.id} />
-          <PicturesStrip
-            id="character-pictures"
-            heading={art.characterPictures.heading}
-            intro={art.characterPictures.intro}
-            empty={art.characterPictures.empty}
-            filter={{ characterId: loaded.character.id }}
-            query={`story=${encodeURIComponent(storyId)}&character=${encodeURIComponent(loaded.character.id)}`}
-          />
+          {loaded.character.storyId ? (
+            <>
+              <RelationshipsSection storyId={loaded.character.storyId} characterId={loaded.character.id} />
+              <PicturesStrip
+                id="character-pictures"
+                heading={art.characterPictures.heading}
+                intro={art.characterPictures.intro}
+                empty={art.characterPictures.empty}
+                filter={{ characterId: loaded.character.id }}
+                query={`story=${encodeURIComponent(loaded.character.storyId)}&character=${encodeURIComponent(loaded.character.id)}`}
+              />
+            </>
+          ) : null}
         </>
       ) : null}
     </article>
@@ -130,12 +158,21 @@ const TEXTS = [
   { key: 'notes', label: copy.profile.notesLabel, hint: copy.profile.notesHint, max: NOTES_MAX },
 ] as const;
 
+/** The sketch's six longer prompts, with their words from the content. */
+const PROMPTS = SKETCH_PROMPTS.map((key) => ({
+  key,
+  label: copy.profile.sketch[`${key}Label`],
+  hint: copy.profile.sketch[`${key}Hint`],
+}));
+
 function CharacterEditor({
   character,
+  shelf,
   onSaved,
   onDeleted,
 }: {
   character: Character;
+  shelf: Story[];
   onSaved: (character: Character) => void;
   onDeleted: () => void;
 }) {
@@ -144,6 +181,11 @@ function CharacterEditor({
   const [note, setNote] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const confirm = useRef<HTMLDialogElement>(null);
+
+  // The character's story may be put away, and so missing from the shelf's list; it stays a choice.
+  const choices = shelf.map((s) => ({ id: s.id, title: s.title }));
+  if (character.storyId && !shelf.some((s) => s.id === character.storyId))
+    choices.push({ id: character.storyId, title: character.storyTitle ?? '…' });
 
   const set = <K extends keyof CharacterDraft>(key: K, value: CharacterDraft[K]) => {
     setNote(null);
@@ -195,10 +237,21 @@ function CharacterEditor({
       <header className={`mist ${styles.head}`}>
         <span className="eyebrow">{copy.eyebrow}</span>
         <h1>{character.name}</h1>
+        {character.tagline ? <p className={styles.tagline}>{character.tagline}</p> : null}
         <p className={styles.meta}>
           <span className={`pill ${character.role === 'protagonist' ? '' : 'pill--blue'}`}>
             {characterRoles[character.role]}
           </span>
+          {character.storyId ? (
+            <span className={styles.where}>
+              {copy.profile.inStory}{' '}
+              <Link to={`/stories/${encodeURIComponent(character.storyId)}`}>
+                {titleCase(character.storyTitle ?? '…')}
+              </Link>
+            </span>
+          ) : (
+            <span className={styles.where}>{copy.profile.isSketch}</span>
+          )}
           <time dateTime={character.updatedAt} className={styles.edited}>
             Edited {timeAgo(character.updatedAt)}
           </time>
@@ -238,6 +291,26 @@ function CharacterEditor({
             </select>
           </div>
         </div>
+        <div className="field">
+          <label htmlFor="story">{copy.profile.storyLabel}</label>
+          <select
+            id="story"
+            className="input"
+            value={draft.storyId}
+            aria-describedby="story-hint"
+            onChange={(event) => set('storyId', event.target.value)}
+          >
+            <option value="">{copy.profile.noStory}</option>
+            {choices.map((story) => (
+              <option key={story.id} value={story.id}>
+                {titleCase(story.title)}
+              </option>
+            ))}
+          </select>
+          <span id="story-hint" className="hint">
+            {copy.profile.storyHint}
+          </span>
+        </div>
         {TEXTS.map(({ key, label, hint, max }) => (
           <div className="field" key={key}>
             <label htmlFor={key}>{label}</label>
@@ -254,6 +327,43 @@ function CharacterEditor({
             </span>
           </div>
         ))}
+
+        <fieldset className={styles.sketch}>
+          <legend className={styles.sketchHeading}>{copy.profile.sketch.heading}</legend>
+          <p className={styles.sketchIntro}>{copy.profile.sketch.intro}</p>
+          <div className="field">
+            <label htmlFor="tagline">{copy.profile.sketch.taglineLabel}</label>
+            <input
+              id="tagline"
+              className="input"
+              type="text"
+              value={draft.tagline}
+              maxLength={TAGLINE_MAX}
+              autoComplete="off"
+              aria-describedby="tagline-hint"
+              onChange={(event) => set('tagline', event.target.value)}
+            />
+            <span id="tagline-hint" className="hint">
+              {copy.profile.sketch.taglineHint}
+            </span>
+          </div>
+          {PROMPTS.map(({ key, label, hint }) => (
+            <div className="field" key={key}>
+              <label htmlFor={key}>{label}</label>
+              <textarea
+                id={key}
+                className={`input ${styles.prompt}`}
+                value={draft[key]}
+                maxLength={SKETCH_MAX}
+                aria-describedby={`${key}-hint`}
+                onChange={(event) => set(key, event.target.value)}
+              />
+              <span id={`${key}-hint`} className="hint">
+                {hint}
+              </span>
+            </div>
+          ))}
+        </fieldset>
 
         {problem ? (
           <p className="alert" role="alert">

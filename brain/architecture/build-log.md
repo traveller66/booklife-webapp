@@ -3288,3 +3288,137 @@ What the rest of the first run's failures turned out to be:
 PRs from 2026-10-04 were already closed when their branches were to be
 deleted (the grouped majors that could not install, `upload-artifact` 7
 already in, and gitleaks).
+
+
+## Step 31 · Characters of their own, and the sketch
+
+Rick's request (2026-10-18, relayed from another session): review the app
+and its security, pay attention to the character section ("it should be its
+own thing where characters created can be viewed separate from the stories
+they are associated with"), add a character sketch section, allow character
+ideas outside a story, and lose none of the data already in use. The review's
+findings are in the session summary; this step is the build. Rick's
+instruction for the end: commit locally, do not push, and write a summary.
+
+**What was off.** A character could not exist without a story (V1's
+`story_id NOT NULL`); `/characters` was only a shelf of stories headed "Whose
+Story?"; a profile's address carried the story; a character could not move;
+and the profile had no place for appearance, voice, wants or wounds, which
+the Workshop card promised and the notes hint quietly asked for.
+
+**Migration V12** (`V12__characters_outside_stories.sql`), additive and
+reversible: `story_id` may be NULL; seven sketch columns with `DEFAULT ''`
+and length checks (`tagline` 200, the six prompts 5 000); the story key named
+`characters_story_fkey`; two indexes (everyone by name, the sketches). No
+existing row changes. Applied to the local Docker database (the one
+existing character row read back unchanged, still in its story, sketch
+empty). **Not on Neon yet:** it goes there before `main` deploys this code,
+as every migration has.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V12__characters_outside_stories.sql` | the migration above, with its reasons in comments |
+| `backend/src/server/features/characters/characters.schemas.ts` | the seven sketch fields on create and update; `NewCharacterSchema` (a body with an optional `storyId`, null for a sketch) for `POST /api/characters`; `UpdateCharacterSchema` takes `storyId` (a UUID or null) |
+| `…/characters.errors.ts` | two codes more: `story_not_found` (a 400 on `storyId`) and `in_story` (a move refused while a scene, a tie or a picture names them) |
+| `…/characters.repository.ts` | every read LEFT JOINs the story's title; `listAll` (summaries with `storyArchived`); `create` takes a story or null; `update` sets the story through `CASE WHEN $16 THEN $17 ELSE story_id END`; a foreign-key refusal is translated by its constraint (the story key) or by the table that refused (scenes, ties, pictures) into words |
+| `…/characters.service.ts` | `listAll`, `createAnywhere`; the cast route's `create` still answers "No such story." (404) for the address, by turning `story_not_found` into `not_found` |
+| `backend/src/app/api/characters/route.ts` | new: `GET` everyone, `POST` a character in a story or a sketch (201, `Location`) |
+| `frontend/src/lib/characters.ts` | `Character` gains `storyId: string \| null`, `storyTitle` and the sketch; `CharacterSummary`; `listAllCharacters`, `startCharacter`, `isSketch`, `groupByStory` (pure: sketches by name, then stories by title, put-away last); `draftOf`/`diffCharacter` carry the story ('' for none → null) and the sketch |
+| `frontend/src/pages/CharactersPage.tsx` | `/characters` rebuilt: everyone, in one request; "Character Sketches" (cards and a "Start a Sketch" form: name and a line) then "In Their Stories" (each cast under its title, the title a link, "Put away" marked) |
+| `frontend/src/pages/CharacterPage.tsx` | answers `/characters/:characterId` as well as the story address; header says the story (a link) or "A sketch: not in a story yet."; a Story picker (the shelf, plus the current story if put away); "The Sketch" fieldset with the seven prompts; ties and pictures only for a character in a story; a save that moves them out of the address's story carries on at their own address; delete goes back to where the writer came from |
+| `frontend/src/router.tsx` | `characters/:characterId` |
+| `frontend/src/content/site.ts` | the Workshop card's words; `characters.all`, `characters.profile.sketch`, the story picker's words; the roadmap line |
+| `frontend/src/test/fake-api.ts` | `makeCharacter(storyId \| null)`; `GET/POST /api/characters`; the story title joined in; `PATCH storyId` refused as the real keys would (a scene's point of view, a tie, a picture) |
+| `frontend/e2e/characters.spec.ts`, `journeys.spec.ts` | five journeys (see Verified); the Workshop drop-down expects "Characters" |
+| `brain/…`, the two READMEs | overview, features README, the feature's README, the command reference (health at 12), the end-to-end checklist, decision log, this step |
+
+### Where a character lives now
+
+```mermaid
+flowchart LR
+  subgraph Website
+    A["/characters · everyone<br/>sketches, then each story's cast"] -->|a name| P["/characters/:characterId<br/>profile + The Sketch + Story picker"]
+    S["/stories/:id · CastSection"] -->|a name| Q["/stories/:id/characters/:characterId<br/>the same page, under the story"]
+    A -->|Start a Sketch| P
+  end
+  subgraph API
+    A -->|GET, POST| E["/api/characters"]
+    S -->|GET, POST| L["/api/stories/:id/characters"]
+    P -->|GET, PATCH storyId, DELETE| O["/api/characters/:id"]
+    Q --> O
+    E --> SVC[characters.service]
+    L --> SVC
+    O --> SVC
+    SVC --> REPO[characters.repository]
+  end
+  subgraph Postgres
+    REPO --> T[(characters<br/>story_id NULL = a sketch<br/>+ 7 sketch columns)]
+    T -. "characters_story_fkey (story_id, account_id)" .-> ST[(stories)]
+    SC[(scenes.pov)] -. "(id, story_id, account_id)" .-> T
+    RL[(character_relationships)] -. "(id, story_id, account_id)" .-> T
+    AR[(art_assets.character_id)] -. "(id, story_id, account_id)" .-> T
+  end
+```
+
+Three things the picture settles:
+
+1. **A sketch is a character before its story**, not another kind of thing.
+   The same row, profile, prompts and address serve it before and after it
+   is placed; placing it is one `PATCH { storyId }`.
+2. **The story's keys do the holding.** Nothing in code checks whether a
+   character may leave their story: scenes, ties and pictures reference
+   `(id, story_id, account_id)`, so Postgres refuses the move while any of
+   them names the character, and the repository turns the refusing table's
+   name into the sentence the page shows. A sketch (NULL story) matches none
+   of those keys, so it can be none of those things until placed.
+3. **Two addresses, one page.** Under a story the page still treats a
+   character who is not in that story as not there (a link never lies); at
+   the character's own address it needs no story, which is the only address
+   a sketch has.
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A sketch placed in, or a character moved to, another account's story | the composite key `characters_story_fkey (story_id, account_id)`; the repository answers "That story is not on your shelf." | `characters.repository.integration.test.ts`, `schema.integration.test.ts` (V12) |
+| Another account's sketch read, listed, moved or deleted | every query has `AND account_id = $n`; `listAll` is per account | integration test ("never shows, changes or deletes another account's character") |
+| A move that would orphan a scene's point of view, a tie or a picture | the referencing keys refuse the `UPDATE`; translated per table | integration test (three tables, and free once untied), schema test |
+| Injection through the seven new fields or `storyId` | parameter binding only; `storyId` must be a UUID or null before any query | repository (seven hostile strings in every field), schemas, service |
+| Oversized or wrong-typed sketch text, unknown keys | strict zod objects with V12's limits; Postgres's CHECKs behind them | `characters.schemas.test.ts`, schema test |
+| A tagline or name rendered as markup on the new page | React text nodes only | `CharactersPage.test.tsx`, the hostile-name journey (an `<svg onload>` name and a `<script>` tagline stay text) |
+| The new route reachable signed out | `authenticate()` first; the walker picks the new `route.ts` up by itself | `signed-out.test.ts` |
+
+**Verified**
+
+- Backend `npm run check` against the Docker Postgres at V12: 1138 tests
+  (109 files), coverage 99.95 / 99.44 / 100 / 100. The repository's
+  integration tests prove, on a real Postgres, the sketch created and
+  listed, the move in, between and out, the refusals by scene, tie and
+  picture with their exact messages, and freedom once untied; the schema
+  test proves V12's shape (nullable story, the seven CHECKs and their
+  NOT NULL, the named key, the two indexes, and that a sketch cannot be a
+  point of view, a tie or a picture).
+- Frontend `npm run check`: 961 tests (85 files), coverage 97.77 / 92.29 / 97.73 / 98.82; a first run failed only the router test, which lists every route and now names the new one.
+- Chromium journeys (`npm run e2e`): the full run 108 passed, 4 skipped by design, 6 failed, all six in the new characters spec on phone and desktop (its Story label lookup also matched Backstory, and the refused move is a 400 the browser logs); both fixed in the spec, which then passed alone, 10 of 10, on phone and desktop; the 108 others were not touched. The five character
+  journeys: a sketch started on `/characters`, opened at its own address,
+  two prompts filled, placed in the story (the Relationships section
+  appears), met in the story's cast on `/characters` and on the story
+  page; the cast flow as before (add, open, edit, delete with the dialog
+  cancelled first); a point-of-view character refused the move with the
+  reason shown; refusals in the API's words and hostile names kept as
+  text on both pages; axe with real colour contrast on `/characters`, a
+  story, a profile and a sketch.
+- V12 applied to the local database with `npm run db:migrate`; the one
+  existing character row read back unchanged.
+
+**Not verified**
+
+- The live site and Neon: nothing pushed, by Rick's instruction. V12 is
+  not on Neon; it must be before `main` deploys this code (the new queries
+  read the new columns; without it every character request would fail).
+- In Claude's browser pane against the dev servers: not clicked through
+  this session (the servers were not running); the journeys above stand
+  in, with the API answered in the browser.
+- Firefox and WebKit (`npm run e2e:browsers`): not run this step.

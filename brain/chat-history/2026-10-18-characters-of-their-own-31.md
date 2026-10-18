@@ -1,0 +1,76 @@
+# 2026-10-18 · Step 31: Characters of Their Own, and the Sketch
+
+**Where it started:** a side session opened from Rick's New Union website
+session with his words: review BookLife for anything off, pay close
+attention to the character section ("its own thing where characters created
+can be viewed separate from the stories"), do a security check, lose no data
+in use, add a character sketch section, and allow character ideas outside a
+story. Mid-session Rick added: do not push; commit locally when the checks
+pass; write a summary of what, where, why and the functional impact.
+
+## Done
+
+- **The review** (findings in the shared notes folder outside the repo, and
+  in the session summary): a character could not exist without a story;
+  `/characters` was only a shelf of stories; a profile's address carried the
+  story; no character could move; the profile had no place for appearance,
+  voice, wants or wounds though the Workshop card promised them. Security:
+  nothing needing a fix before this step; five observations noted (the
+  origin check's fall-through for clients with no browser headers, the
+  256 KB JSON cap against a 200 000-character scene in a three-byte script,
+  `X-Forwarded-For` trusted from the proxy, the public health check's
+  version numbers, an unused `Authorization` in the CORS allow-list).
+- **Migration V12**: `characters.story_id` nullable, seven sketch columns
+  with empty defaults, the story key named, two indexes. Applied locally;
+  the one existing row unchanged.
+- **Backend**: `GET/POST /api/characters`; `PATCH /api/characters/:id`
+  takes `storyId` and the sketch; refusals from the scene, tie and picture
+  keys translated into words; every read carries the story's title.
+- **Website**: `/characters` rebuilt (sketches first, a Start a Sketch form,
+  then each story's cast); a profile at `/characters/:characterId` and under
+  its story, with The Sketch (seven prompts) and a Story picker.
+- **Notes**: build log step 31 with the diagram, decision log, overview,
+  the features README and the characters README, the command reference
+  (health at 12), the end-to-end checklist, this file.
+- One local commit on `dev`, not pushed.
+
+## Decided
+
+- A sketch is a character with no story, in the same table (decision log
+  2026-10-18): no second table, no JSONB; placing it is `PATCH { storyId }`.
+- The story's own keys decide whether a character may leave it; the code
+  only translates the refusal.
+- Deleting a story still deletes its cast (V1). Flagged for Rick: a writer
+  who wants to keep someone takes them out of the story first.
+- No sketch picker on the story page (one more request on every story page);
+  the profile's Story picker places a sketch.
+
+## Verified
+
+- Backend `npm run check` against the Docker Postgres at V12: 1138 tests
+  (109 files), coverage 99.95 / 99.44 / 100 / 100; the integration tests
+  prove the moves and the three refusals on a real Postgres, with their
+  exact messages, and the schema test proves V12's shape.
+- Frontend `npm run check`: 961 tests (85 files), coverage 97.77 / 92.29 / 97.73 / 98.82; a first run failed only the router test, which lists every route and now names the new one.
+- Chromium journeys: the full run 108 passed, 4 skipped by design, 6 failed, all six in the new characters spec on phone and desktop (its Story label lookup also matched Backstory, and the refused move is a 400 the browser logs); both fixed in the spec, which then passed alone, 10 of 10, on phone and desktop; the 108 others were not touched.
+- V12 applied to the local database; Rick's one character row read back
+  unchanged (in its story, sketch empty).
+
+## Not verified
+
+- **Neon does not have V12.** Nothing was pushed. Before `main` deploys
+  this, V12 must be applied to Neon (as every migration so far), or every
+  character request on the live site fails.
+- Nothing clicked through in the browser pane against the dev servers (they
+  were not running); the browser journeys stand in.
+- Firefox and WebKit not run this step.
+
+## Open / next
+
+1. Rick reads the summary; on his word: push `dev`, apply V12 to Neon,
+   merge to `main`, check health says 12 and the live `/characters` page.
+2. Whether a story's deletion should spare its cast (make them sketches)
+   now that characters can live without a story. A one-line migration
+   (`ON DELETE SET NULL (story_id)`) if he wants it; the dialog's words
+   would change too.
+3. From before: Firefox on Rick's desktop; majors one at a time.

@@ -11,7 +11,7 @@ import {
   type PictureDetail,
 } from '../lib/art';
 import type { StoryBeat } from '../lib/beats';
-import type { Character } from '../lib/characters';
+import type { Character, CharacterSummary } from '../lib/characters';
 import type { Goals, WordsOnDay } from '../lib/goals';
 import { cleanTag, type Note } from '../lib/notes';
 import type { Chapter, ManuscriptChapter, ProseChapter, Scene, SceneSummary } from '../lib/manuscript';
@@ -111,17 +111,26 @@ export function makeStory(overrides: Partial<Story> = {}): Story {
   };
 }
 
-export function makeCharacter(storyId: string, overrides: Partial<Character> = {}): Character {
+/** A character in a story, or (null) a sketch. The story's title is filled in when the fake answers. */
+export function makeCharacter(storyId: string | null, overrides: Partial<Character> = {}): Character {
   const id = nextId();
   return {
     id,
     storyId,
+    storyTitle: null,
     name: `Character ${counter}`,
     role: 'supporting',
     traits: '',
     backstory: '',
     arc: '',
     notes: '',
+    tagline: '',
+    appearance: '',
+    voice: '',
+    wants: '',
+    fears: '',
+    wound: '',
+    secret: '',
     createdAt: stamp,
     updatedAt: stamp,
     ...overrides,
@@ -137,7 +146,7 @@ export function makeRelationship(
   const [first, second] = a.id < b.id ? [a, b] : [b, a];
   return {
     id: nextId(),
-    storyId: a.storyId,
+    storyId: a.storyId ?? '',
     characterA: { id: first.id, name: first.name },
     characterB: { id: second.id, name: second.name },
     kind: 'friend',
@@ -442,11 +451,50 @@ export function fakeApi(
     return problem(405, 'Method not allowed.');
   };
 
+  /** The story's title joined in, as the real reads do (V12: null for a sketch). */
+  const withStory = (character: Character): Character => ({
+    ...character,
+    storyTitle: state.stories.find((s) => s.id === character.storyId)?.title ?? null,
+  });
+  const summaryOfCharacter = (character: Character): CharacterSummary => {
+    const story = state.stories.find((s) => s.id === character.storyId);
+    return {
+      id: character.id,
+      storyId: story?.id ?? null,
+      storyTitle: story?.title ?? null,
+      storyArchived: story?.archivedAt != null,
+      name: character.name,
+      role: character.role,
+      tagline: character.tagline,
+      createdAt: character.createdAt,
+      updatedAt: character.updatedAt,
+    };
+  };
+  const noSuchStory = () =>
+    problem(400, 'That story is not on your shelf.', [
+      { path: 'storyId', message: 'That story is not on your shelf.' },
+    ]);
+  /** What still holds a character in their story (V12: the keys refuse the move), or null when free. */
+  const heldBy = (id: string): string | null => {
+    if (state.scenes.some((s) => s.povCharacterId === id))
+      return 'A scene is told from their point of view. Change that scene first.';
+    if (state.relationships.some((r) => r.characterA.id === id || r.characterB.id === id))
+      return 'They are tied to someone in the cast. Remove the tie first.';
+    if (state.pictures.some((p) => p.characterId === id))
+      return 'A picture shows them. Move the picture, or untie it from them, first.';
+    return null;
+  };
+
   const handleCast = (method: string, storyId: string, body: unknown) => {
     const story = state.stories.find((s) => s.id === storyId);
     if (!story) return problem(404, 'No such story.');
     if (method === 'GET')
-      return json({ characters: state.characters.filter((c) => c.storyId === storyId).sort(byName) });
+      return json({
+        characters: state.characters
+          .filter((c) => c.storyId === storyId)
+          .sort(byName)
+          .map(withStory),
+      });
     if (method === 'POST') {
       const input = body as Partial<Character>;
       const name = typeof input.name === 'string' ? input.name.trim() : '';
@@ -456,7 +504,33 @@ export function fakeApi(
         ]);
       const character = makeCharacter(storyId, { name, role: input.role ?? 'supporting' });
       state.characters.push(character);
-      return json({ character }, 201);
+      return json({ character: withStory(character) }, 201);
+    }
+    return problem(405, 'Method not allowed.');
+  };
+
+  /** GET /api/characters: everyone, by name; POST: a sketch, or someone in the story named. */
+  const handleCharacters = (method: string, body: unknown) => {
+    if (method === 'GET')
+      return json({ characters: [...state.characters].sort(byName).map(summaryOfCharacter) });
+    if (method === 'POST') {
+      const input = body as Partial<Character>;
+      const name = typeof input.name === 'string' ? input.name.trim() : '';
+      if (!name)
+        return problem(400, 'That character cannot be saved as it is.', [
+          { path: 'name', message: 'A character needs a name.' },
+        ]);
+      const storyId = input.storyId ?? null;
+      if (storyId !== null && !state.stories.some((s) => s.id === storyId)) return noSuchStory();
+      const character = makeCharacter(storyId, {
+        name,
+        role: input.role ?? 'supporting',
+        tagline: input.tagline?.trim() ?? '',
+        createdAt: later,
+        updatedAt: later,
+      });
+      state.characters.push(character);
+      return json({ character: withStory(character) }, 201);
     }
     return problem(405, 'Method not allowed.');
   };
@@ -464,7 +538,7 @@ export function fakeApi(
   const handleCharacter = (method: string, id: string, body: unknown) => {
     const character = state.characters.find((c) => c.id === id);
     if (!character) return problem(404, 'No such character.');
-    if (method === 'GET') return json({ character });
+    if (method === 'GET') return json({ character: withStory(character) });
     if (method === 'PATCH') {
       const patch = body as Partial<Character>;
       if (Object.keys(patch).length === 0) return nothingToChange();
@@ -472,8 +546,16 @@ export function fakeApi(
         return problem(400, 'That change cannot be saved as it is.', [
           { path: 'name', message: 'A character needs a name.' },
         ]);
+      if (patch.storyId !== undefined && patch.storyId !== character.storyId) {
+        if (patch.storyId !== null && !state.stories.some((s) => s.id === patch.storyId))
+          return noSuchStory();
+        const held = heldBy(character.id);
+        if (held)
+          return problem(400, 'They are still part of their story.', [{ path: 'storyId', message: held }]);
+      }
       Object.assign(character, patch, { updatedAt: later });
-      return json({ character });
+      if (patch.tagline !== undefined) character.tagline = patch.tagline.trim();
+      return json({ character: withStory(character) });
     }
     if (method === 'DELETE') {
       state.characters = state.characters.filter((c) => c.id !== id);
@@ -1357,6 +1439,7 @@ export function fakeApi(
     if (path === '/api/notes/tags') return handleTags();
     if (path === '/api/notes') return handleNotes(method, parsed.searchParams, body);
     if (path === '/api/art') return handleArt(method, parsed.searchParams, body);
+    if (path === '/api/characters') return handleCharacters(method, body);
     const id = (match: RegExpExecArray) => decodeURIComponent(match[1]!);
     let m: RegExpExecArray | null;
     if ((m = /^\/api\/notes\/([^/]+)$/.exec(path))) return handleNote(method, id(m), body);

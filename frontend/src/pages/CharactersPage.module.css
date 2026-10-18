@@ -43,18 +43,108 @@
   max-width: 38rem;
 }
 
-.shelf {
+/* The two parts of the page: the sketches, and everyone in a story. */
+.block {
   display: grid;
   gap: 1rem;
 }
 
+.blockHead {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.blockHead h2 {
+  font-size: var(--step-2);
+  font-variation-settings: 'opsz' 144;
+}
+
+.blockIntro {
+  color: var(--ink);
+  max-width: 38rem;
+}
+
+/* One story's cast under its title. */
+.story {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.storyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: var(--step-1);
+}
+
+.storyLink {
+  color: var(--blue-800);
+  text-decoration-color: var(--blue-500);
+  overflow-wrap: anywhere;
+}
+
 .grid {
   display: grid;
-  gap: var(--gap);
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.member {
+  list-style: none;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.member:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow), var(--glow-blue);
+}
+
+.link {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1.1rem;
+  min-height: 44px;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: inherit;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 600;
+  color: var(--blue-800);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  color: var(--ink-muted);
+  font-size: var(--step--1);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.arrow {
+  color: var(--blue-600);
+  transition: transform 160ms ease;
+}
+
+.member:hover .arrow {
+  transform: translateX(3px);
 }
 
 .quiet {
@@ -67,6 +157,30 @@
   display: grid;
   gap: 0.75rem;
   justify-items: start;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  padding: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+}
+
+.form h3 {
+  font-size: var(--step-1);
+}
+
+.row {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.note {
+  min-height: 1.5em;
+  color: var(--leaf-700);
+  font-weight: 700;
 }
 
 .promise {

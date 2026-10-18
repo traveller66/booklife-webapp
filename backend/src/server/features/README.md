@@ -25,7 +25,7 @@ asks `authenticate()` whose request it is and hands that account on.
 ## Planned folders
 
 Phase 2, in roughly this order. Those marked ✅ exist; `stories` is the pattern and `characters` shows how a
-feature nests under another. Every feature's error extends
+feature nests under another, and since V12 stands on its own too. Every feature's error extends
 `feature-error.ts` in this folder, so the route layer handles them all alike.
 
 | Folder             | Tables                                    | Routes                                                                                                                                                                                                           |
@@ -34,7 +34,7 @@ feature nests under another. Every feature's error extends
 | `auth` ✅ | `accounts` (email, password), `sessions`, `invites` | `GET /api/auth/session`, `POST /api/auth/register`, `login`, `logout`, `reset`, `invite` (open to anyone; ten attempts a minute) |
 | `family` ✅ | `accounts`, `invites` | `GET /api/family`, `POST /api/family/invites`, `DELETE /api/family/invites/:id` (the owner only) |
 | `stories` ✅       | `stories`                                 | `GET/POST /api/stories`, `GET/PATCH/DELETE /api/stories/:id`                                                                                                                                                     |
-| `characters` ✅    | `characters`                              | `GET/POST /api/stories/:id/characters`, `GET/PATCH/DELETE /api/characters/:id`                                                                                                                                   |
+| `characters` ✅    | `characters`                              | `GET/POST /api/stories/:id/characters` (a story's cast), `GET/POST /api/characters` (everyone; start one in a story or as a sketch), `GET/PATCH/DELETE /api/characters/:id` (`PATCH storyId` places, moves or takes out) |
 | `relationships` ✅ | `character_relationships`                 | `GET/POST /api/stories/:id/relationships`, `GET/PATCH/DELETE /api/relationships/:id`                                                                                                                             |
 | `chapters` ✅      | `chapters`                                | `GET /api/stories/:id/manuscript`, `GET /api/stories/:id/manuscript/prose`, `POST /api/stories/:id/chapters`, `PUT /api/stories/:id/chapters/order`, `GET/PATCH/DELETE /api/chapters/:id`                                                                 |
 | `scenes` ✅        | `scenes`                                  | `POST /api/chapters/:id/scenes`, `PUT /api/chapters/:id/scenes/order`, `GET/PATCH/DELETE /api/scenes/:id`                                                                                                        |

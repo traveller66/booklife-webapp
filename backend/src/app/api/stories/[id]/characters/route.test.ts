@@ -8,8 +8,10 @@ import { SECURITY_HEADERS } from '@/server/http/security-headers';
 
 const service = {
   list: vi.fn<CharactersService['list']>(),
+  listAll: vi.fn<CharactersService['listAll']>(),
   get: vi.fn<CharactersService['get']>(),
   create: vi.fn<CharactersService['create']>(),
+  createAnywhere: vi.fn<CharactersService['createAnywhere']>(),
   update: vi.fn<CharactersService['update']>(),
   remove: vi.fn<CharactersService['remove']>(),
 };
@@ -21,12 +23,20 @@ const STORY = '5b2c9d8e-1a2b-4c3d-9e8f-7a6b5c4d3e2f';
 const character: Character = {
   id: '7a4d3c1e-2f3b-4c5d-8e9f-0a1b2c3d4e5f',
   storyId: STORY,
+  storyTitle: 'Mist',
   name: 'Wren',
   role: 'protagonist',
   traits: '',
   backstory: '',
   arc: '',
   notes: '',
+  tagline: '',
+  appearance: '',
+  voice: '',
+  wants: '',
+  fears: '',
+  wound: '',
+  secret: '',
   createdAt: '2026-10-04T09:00:00.000Z',
   updatedAt: '2026-10-04T09:00:00.000Z',
 };

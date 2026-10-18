@@ -23,7 +23,10 @@ the Neon database. The code is on GitHub with CI on every push. Beyond this
 list, step 27 (a manuscript downloaded as a .txt or .md file) is live
 too (PR #15), and so is step 28 (the binder and the corkboard, after
 Scrivener; PR #16). Step 29 (a scene's status, V11, already on Neon; a
-chapter read as one) is on `dev`.
+chapter read as one) and step 30 are live (PRs #19, #20). Step 31
+(characters of their own and the sketch, **migration V12, not yet on
+Neon**) is committed on `dev` and not pushed: V12 goes to Neon before
+`main` deploys it.
 
 ---
 
@@ -104,7 +107,9 @@ unlocks:
       story page, a profile page, `/characters` as the way in). 13b, the
       relationship map (migration V3 `character_relationships`, ties made on
       a profile, a plain-SVG map on the story page). Build log, steps 13a
-      and 13b.
+      and 13b. Step 31 (2026-10-18, V12) made characters a thing of their
+      own: `/characters` lists everyone, a sketch is a character idea with no
+      story, every profile has the seven sketch prompts and a story picker.
 - [x] **14. The book editor:** done 2026-10-04 in three parts, on Rick's
       direction that the editor is the heart of the app. 14a, migration V4
       (`chapters`, `scenes` with a generated word count, `stories.target_words`)

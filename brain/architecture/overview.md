@@ -107,9 +107,16 @@ faked repository, repositories against a real Postgres.
 ## Feature folders
 
 `backend/src/server/features/<name>/`: `stories` (step 12) is the pattern
-the rest copy; `characters` (step 13a) is the first feature nested under
+the rest copy; `characters` (step 13a) was the first feature nested under
 another, and its parent is checked by the database (the composite foreign
-key), not by a query before every write. `chapters` and `scenes` (step 14a)
+key), not by a query before every write. Since step 31 (V12) a character
+belongs to the writer and may be in a story: one with no story is a sketch,
+`GET/POST /api/characters` reads everyone and starts one anywhere, and a
+`PATCH` with `storyId` places, moves or takes out; the keys from scenes,
+ties and pictures refuse a move while one of them names the character, and
+the repository translates the refusal into words. On the website,
+`/characters` lists everyone (sketches first) and a profile has an address
+of its own, `/characters/:characterId`, beside the one under its story. `chapters` and `scenes` (step 14a)
 hold the manuscript, with one read that returns the whole tree, one that
 returns the same book with its prose for a download (step 27), and one
 statement per reorder; `beats` (step 14c) holds the writer's side of the
@@ -177,7 +184,7 @@ same origin, through `lib/art.ts`'s `pictureSrc`.
 
 ## The database today
 
-Sixteen tables. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
+Sixteen tables, at V12. Seven from V1: `accounts`, `worlds`, `world_entries` (everything inside
 a world, by kind, nested), `stories`, `characters`, `art_assets`,
 `announcements`. V2 added `stories.archived_at` (a story can be put away
 without losing its status). V3 added `character_relationships`: one row per
@@ -210,7 +217,11 @@ no id or timestamps of its own. V10 gave
 and a last-signed-in time, and added `sessions` and `invites` (join, or
 reset for one account), each keeping only a SHA-256 of its secret. V11
 gave `scenes` a `status`: to do, in progress, first draft, revised or
-done, or NULL. The diagram and every constraint are in
+done, or NULL. V12 let `characters.story_id` be NULL (a sketch: a character
+idea outside any story), named the story key `characters_story_fkey`, added
+the seven sketch columns (`tagline` 200, `appearance`, `voice`, `wants`,
+`fears`, `wound`, `secret` 5 000 each, all `DEFAULT ''`) and two indexes
+for the Characters page. The diagram and every constraint are in
 [build-log.md, step 6](build-log.md#step-6--database-migration-v1),
 [step 12](build-log.md#step-12--my-stories-the-first-tool),
 [step 13b](build-log.md#step-13b--the-relationship-map),
@@ -220,4 +231,5 @@ done, or NULL. The diagram and every constraint are in
 [step 17](build-log.md#step-17--notebook),
 [step 18](build-log.md#step-18--art-grab),
 [step 23](build-log.md#step-23--sign-in-for-the-owner-and-a-few-family-members) and
-[step 29](build-log.md#step-29--a-scenes-status-and-a-chapter-read-as-one).
+[step 29](build-log.md#step-29--a-scenes-status-and-a-chapter-read-as-one) and
+[step 31](build-log.md#step-31--characters-of-their-own-and-the-sketch).

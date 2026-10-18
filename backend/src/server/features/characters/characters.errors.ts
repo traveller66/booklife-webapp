@@ -7,7 +7,9 @@ import { FeatureError, type Issue } from '../feature-error';
  */
 export type CharacterErrorCode =
   | 'invalid' // the input failed validation; `issues` says where
-  | 'not_found'; // no character (or no story) with that id belongs to this account
+  | 'not_found' // no character (or no story) with that id belongs to this account
+  | 'story_not_found' // a change names a story that is not on this account's shelf (400, on storyId)
+  | 'in_story'; // the character is still a scene's point of view, in a tie or in a picture of their story (400)
 
 export type { Issue };
 
