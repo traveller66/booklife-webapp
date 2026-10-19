@@ -11,11 +11,46 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `bb4252b` (step 33: lighter on the database) and the notes commits after it; before it `a32354b` (step 32) and `7fd5914` (step 31) |
-| **Pushed?** | **Yes**, on 2026-10-18 after Rick said "so push everything when ready": `dev` is on GitHub. CI on `dev` is running there; its result cannot be read from this machine (no GitHub CLI, private repository), so look at the Actions tab. Not merged to `main`; the live site is unchanged. Vercel makes a preview of `dev`, but it talks to the live API, which lacks the new routes, so its Characters page says "could not read" until `main` catches up |
-| **Live** | `main` through PR #20 (step 30); Neon at **V11** |
-| **Migrations waiting for Neon** | **V12** (characters outside stories, the sketch) and **V13** (deleting a story keeps its cast). Both must be applied to Neon, V12 then V13, before `main` is merged and deploys this code. Not asked for yet |
-| **Open items** | Rick's word, in so many words, to apply V12 and V13 to Neon and merge `dev` into `main`; a week later, read Neon's compute hours to see the health-check change land; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop; majors one at a time |
+| **Last commit** | `21da2ce` on `main` (the merge of `dev`, 2026-10-19); `dev` is at `6774a32` plus the notes commit for this entry |
+| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub. `main` deployed on 2026-10-19: Render and Vercel were both serving the new code within two minutes of the push. The Vercel preview of `dev` now matches the live site, since the API has the routes it asks for |
+| **Live** | `main` through step 33 (the merge `21da2ce`, made on Rick's PC with git on his word, no pull request); Neon at **V13** |
+| **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
+| **Open items** | Rick: click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; the three Dependabot branches of 2026-10-14 (Next 16.4, Vite 7.3.7, Playwright 1.64 and friends; the Playwright bump needs the Docker image tag in `tools/browsers` to match); pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop; majors one at a time |
+
+## 2026-10-19 · Steps 31 to 33 are live
+
+**What changed.** Nothing new was written; what was on `dev` went live.
+The session opened with this summary, Rick said "those steps are fine go
+ahead", and the four steps ran: V12 and V13 to Neon, `dev` merged into
+`main` and pushed, the live site checked, these notes.
+
+**Where.** Neon's `booklife` database (Flyway from the Docker image, with
+the runner rebuilt in the session scratchpad: `info`, `migrate`,
+`validate`); `main` on GitHub (`21da2ce`, a merge commit made here with
+git rather than a pull request); the live API on Render and the website on
+Vercel, which both redeployed from `main`.
+
+**Why.** The code on `dev` reads V12's columns, so the migrations had to
+reach Neon before `main` could deploy it, in that order: Neon first
+(17:55 UTC), the merge pushed about five minutes later (18:01 UTC).
+
+**Functional impact.** Everything in the three 2026-10-18 entries below is
+now on the live site: the Characters page with sketches and the Start a
+Sketch form, every profile's Sketch and Story picker, the question asked
+when a story is deleted, the lighter health check, the longer wait for a
+sleeping Neon, invite pruning at sign-in, and the "Words Never Saved"
+safety net on the writing pages. Neon should now sleep between visits as
+the free tier intends, so the first request after a quiet spell may take a
+few seconds.
+
+**Tested.** Flyway `info` before (1 to 11 Success, 12 and 13 Pending),
+`migrate` (two migrations in 0.8 s, now at v13), `validate` (13
+validated). The live deep health check said 13 before the merge (old code,
+new schema) and after. Two minutes after the push: the cheap health check
+answered "not asked" for the database (step 33's code on Render),
+`/api/characters` answered 401 where it had answered 404, and Vercel served
+`index-BVIURl4O.js`, the same name as a local build of `main`. Not done:
+the live Characters page signed in, which needs Rick's account.
 
 ## 2026-10-18 · Lighter on the database
 
