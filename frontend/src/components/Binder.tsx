@@ -86,8 +86,8 @@ export function Binder(props: BinderProps) {
         <div className={styles.drawerInner}>
           <div className={styles.drawerHead}>
             <h2 className={styles.heading}>{copy.heading}</h2>
-            <button type="button" className={styles.closeButton} onClick={close}>
-              <Icon name="close" size={22} title={copy.close} />
+            <button type="button" className={styles.closeButton} aria-label={copy.close} onClick={close}>
+              <Icon name="close" size={22} />
             </button>
           </div>
           {drawerOpen ? (

@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { auth, primaryNav, site, tesni, tools } from '../content/site';
 import { fakeApi, type FakeApi } from '../test/fake-api';
@@ -54,6 +55,14 @@ describe('AppShell', () => {
     expect(dialog).toHaveAttribute('open');
     fireEvent.click(screen.getByRole('button', { name: /close menu/i }));
     expect(dialog).not.toHaveAttribute('open');
+  });
+
+  it('has no axe violations with the menu sheet open', async () => {
+    const { container } = renderAt('/');
+    fireEvent.click(screen.getByRole('button', { name: /^menu$/i }));
+    expect(container.querySelector('dialog[aria-label="Menu"]')).toHaveAttribute('open');
+    const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
   it('closes the sheet on a tap outside it, but not on a tap inside', () => {
