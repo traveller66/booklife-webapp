@@ -83,14 +83,14 @@ export const tools: Tool[] = [
     slug: 'characters',
     name: 'Characters',
     icon: 'people',
-    tagline: 'Profiles, arcs and the ties between them',
+    tagline: 'Profiles, sketches and the ties between them',
     summary:
-      'Detailed profiles for protagonists, antagonists and the supporting cast: traits, backstory, wants and wounds, and how each of them changes. A relationship map keeps the whole cast consistent.',
+      'Everyone you have made, in one place: detailed profiles for protagonists, antagonists and the supporting cast, a sketch of seven prompts to see each of them whole, and character ideas kept outside any story until one needs them. A relationship map keeps each cast consistent.',
     features: [
-      'Profiles with traits, backstory, goals and voice',
-      'Character arcs tracked across the story',
+      'Profiles with traits, backstory, arc and notes',
+      'A sketch for every character: appearance, voice, wants, fears, wound and secret',
+      'Character ideas started outside any story, and placed in one when ready',
       'A relationship map that shows who matters to whom',
-      'Cross-references so a detail changed once is right everywhere',
     ],
     stage: 'planning',
     status: 'live',
@@ -250,7 +250,11 @@ export const stories = {
     delete: 'Delete this story',
     confirm: {
       heading: 'Delete This Story for Good?',
-      text: 'This removes the story and everything kept with it. If you only want it out of the way, put it away instead; that keeps it.',
+      text: 'This removes the story and everything written in it: chapters, scenes, beats and pictures. If you only want it out of the way, put it away instead; that keeps it.',
+      castLegend: 'Its Characters',
+      keepCast:
+        'Keep them as sketches. Their profiles and sketches stay; their ties and points of view in this story go with it.',
+      deleteCast: 'Delete them too.',
       cancel: 'Keep it',
       confirm: 'Delete it',
       deleting: 'Deleting…',
@@ -268,7 +272,7 @@ export const characterRoles = {
   minor: 'Minor',
 } as const;
 
-/** Every word on the Characters pages: the cast on a story page, a profile, and the way in. */
+/** Every word on the Characters pages: the cast on a story page, the Characters page, and a profile. */
 export const characters = {
   eyebrow: 'Characters',
   /** The cast section on a story page. */
@@ -286,21 +290,45 @@ export const characters = {
       saving: 'Adding…',
     },
   },
-  /** /characters: the way in, since every character belongs to a story. */
-  pick: {
-    heading: 'Whose Story?',
-    intro: 'Characters live with their story. Open one to meet its cast, or to add someone new.',
-    loading: 'Fetching the shelf…',
-    empty: 'There are no stories yet. Start one on the shelf, and its cast can gather there.',
-    toShelf: 'Go to the shelf',
+  /** /characters: everyone the writer has, the sketches first, then each story's cast. */
+  all: {
+    heading: 'Characters',
+    intro:
+      'Everyone you have made, in their stories and out of them. A sketch is a character idea with no story yet; it waits here, and can be placed in a story whenever it is ready.',
+    loading: 'Gathering everyone…',
+    sketchesHeading: 'Character Sketches',
+    sketchesIntro: 'Ideas for people, kept until a story needs them. Open one to sketch them out.',
+    sketchesEmpty: 'No sketches yet. Start one below.',
+    storiesHeading: 'In Their Stories',
+    storiesIntro: 'Each story’s cast. Open a profile here, or open the story to add to its cast.',
+    storiesEmpty: 'No one is in a story yet. Add characters from a story’s page on the shelf.',
+    putAway: 'Put away',
+    castLabel: 'The cast of',
+    start: {
+      heading: 'Start a Sketch',
+      nameLabel: 'Name',
+      nameHint: 'A first name, a nickname, or just “the ferryman” for now.',
+      taglineLabel: 'In a Line',
+      taglineHint: 'Optional. Who they are in one breath: “a retired lighthouse keeper who talks to gulls”.',
+      submit: 'Start the sketch',
+      saving: 'Starting…',
+      started: 'Started. Open the sketch to fill it in.',
+    },
   },
-  /** /stories/:id/characters/:characterId: one profile. */
+  /** /characters/:characterId, and /stories/:id/characters/:characterId: one profile. */
   profile: {
     back: 'The Story',
+    backToAll: 'All Characters',
     loading: 'Opening the profile…',
     notFound: 'There is no character at this address. They may have been deleted.',
+    inStory: 'In',
+    isSketch: 'A sketch: not in a story yet.',
     nameLabel: 'Name',
     roleLabel: 'Role',
+    storyLabel: 'Story',
+    storyHint:
+      'Place them in a story, move them to another, or keep them as a sketch. Someone a scene is told by, who is tied to another character, or who a picture shows, stays in their story until untied.',
+    noStory: 'None: a sketch',
     traitsLabel: 'Traits',
     traitsHint: 'What they are like: habits, manner, the small tells.',
     backstoryLabel: 'Backstory',
@@ -308,7 +336,26 @@ export const characters = {
     arcLabel: 'Arc',
     arcHint: 'How they change across the story, or refuse to.',
     notesLabel: 'Notes',
-    notesHint: 'Anything else: voice, appearance, loose ends.',
+    notesHint: 'Anything else: loose ends, questions, things to check.',
+    sketch: {
+      heading: 'The Sketch',
+      intro: 'Seven prompts to see them whole. Answer the ones that help and leave the rest.',
+      taglineLabel: 'In a Line',
+      taglineHint: 'Who they are in one breath.',
+      appearanceLabel: 'Appearance',
+      appearanceHint: 'What they look like, how they carry themselves, what they wear without thinking.',
+      voiceLabel: 'Voice',
+      voiceHint:
+        'How they speak: the words they reach for, the ones they never use, how they sound angry or glad.',
+      wantsLabel: 'Wants',
+      wantsHint: 'What they are after, in the story and in life, and what they would do to get it.',
+      fearsLabel: 'Fears',
+      fearsHint: 'What they avoid, and what they would never admit to fearing.',
+      woundLabel: 'Wound',
+      woundHint: 'The thing that happened to them that still shapes what they do.',
+      secretLabel: 'Secret',
+      secretHint: 'What they are hiding, from others or from themselves.',
+    },
     save: 'Save changes',
     saving: 'Saving…',
     saved: 'Saved.',
@@ -316,7 +363,7 @@ export const characters = {
     delete: 'Delete this character',
     confirm: {
       heading: 'Delete This Character for Good?',
-      text: 'This removes the profile. The story keeps everything else.',
+      text: 'This removes the profile and the sketch. A story keeps everything else.',
       cancel: 'Keep them',
       confirm: 'Delete them',
       deleting: 'Deleting…',
@@ -1016,6 +1063,15 @@ export const editor = {
     saving: 'Saving…',
     saved: 'Saved.',
     unsaved: 'Unsaved changes.',
+    /** A save failed because the workshop is away; the hook tries again by itself (step 33). */
+    retrying: 'Not saved yet. Your words are safe here; trying again shortly.',
+    /** Words found in the browser from an earlier visit that the server never got. */
+    recover: {
+      heading: 'Words Never Saved',
+      text: 'Words typed here were never saved to the workshop. They are still here, from',
+      restore: 'Restore them',
+      discard: 'Discard them',
+    },
     previous: 'Previous scene',
     next: 'Next scene',
     about: 'About this scene',
@@ -1175,7 +1231,7 @@ export const roadmap: RoadmapStage[] = [
     stage: 'planning',
     intro: 'Shape before sentences.',
     items: [
-      { name: 'Characters', blurb: 'Profiles, arcs and a relationship map.', slug: 'characters' },
+      { name: 'Characters', blurb: 'Profiles, sketches and a relationship map.', slug: 'characters' },
       {
         name: 'Plot Outline Planner',
         blurb: 'Three-act, Hero’s Journey and Snowflake templates for arcs, pacing and climaxes.',

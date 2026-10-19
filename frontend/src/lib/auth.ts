@@ -1,5 +1,6 @@
 import type { Account } from './account';
 import { api, type ApiPath } from './api';
+import { forgetAllDrafts } from './drafts';
 
 /**
  * Signing in and the owner's Family page, as functions, and the pure helpers
@@ -79,7 +80,9 @@ export function signIn(email: string, password: string): Promise<Account> {
   );
 }
 
+/** Ends the session. The drafts kept in this browser go too: they are the signed-in writer's. */
 export function signOut(): Promise<void> {
+  forgetAllDrafts();
   return api<void>('/api/auth/logout', { method: 'POST' });
 }
 

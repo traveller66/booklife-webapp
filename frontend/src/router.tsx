@@ -37,7 +37,8 @@ import { WorldsPage } from './pages/WorldsPage';
  *
  * /stories/:id is the book editor: one shell that loads the story and the
  * manuscript, with the views nested under it (step 14b). A character's
- * profile keeps its own page beside it. Worlds (step 15) belong to the
+ * profile keeps its own page beside it, and since V12 an address of its
+ * own too (/characters/:characterId), since a sketch has no story. Worlds (step 15) belong to the
  * writer rather than to a story, so they have addresses of their own, as
  * do the writer's goals (step 16), the notebook (step 17) and Art Grab
  * (step 18).
@@ -77,6 +78,8 @@ export const routes: RouteObject[] = [
           },
           { path: 'stories/:id/characters/:characterId', Component: CharacterPage },
           { path: 'characters', Component: CharactersPage },
+          // A character's own address (V12): a sketch has no story to live under; the story address above still works.
+          { path: 'characters/:characterId', Component: CharacterPage },
           { path: 'worlds', Component: WorldsPage },
           { path: 'worlds/:id', Component: WorldPage },
           { path: 'worlds/:id/entries/:entryId', Component: EntryPage },

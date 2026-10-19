@@ -31,6 +31,7 @@ function fakes() {
     accountForSession: vi.fn<AuthRepository['accountForSession']>(),
     deleteSession: vi.fn<AuthRepository['deleteSession']>().mockResolvedValue(),
     deleteExpiredSessions: vi.fn<AuthRepository['deleteExpiredSessions']>().mockResolvedValue(0),
+    deleteSpentInvites: vi.fn<AuthRepository['deleteSpentInvites']>().mockResolvedValue(0),
     inviteInfo: vi.fn<AuthRepository['inviteInfo']>(),
     reset: vi.fn<AuthRepository['reset']>(),
   };
@@ -125,6 +126,7 @@ describe('auth service', () => {
       expect(f.repository.findSignIn).toHaveBeenCalledWith('mum@example.com');
       expect(f.repository.markSignedIn).toHaveBeenCalledWith(MUM);
       expect(f.repository.deleteExpiredSessions).toHaveBeenCalled();
+      expect(f.repository.deleteSpentInvites).toHaveBeenCalled();
       expect(f.repository.createSession).toHaveBeenCalledWith(MUM, digest(signed.token));
     });
 

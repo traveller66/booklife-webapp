@@ -30,7 +30,7 @@ describe('getPool', () => {
       connectionString: 'postgresql://u:p@localhost:5434/booklife',
       max: 5,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      connectionTimeoutMillis: 15_000,
       statement_timeout: 10_000,
     });
   });

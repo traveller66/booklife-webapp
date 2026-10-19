@@ -3288,3 +3288,300 @@ What the rest of the first run's failures turned out to be:
 PRs from 2026-10-04 were already closed when their branches were to be
 deleted (the grouped majors that could not install, `upload-artifact` 7
 already in, and gitleaks).
+
+
+## Step 31 · Characters of their own, and the sketch
+
+Rick's request (2026-10-18, relayed from another session): review the app
+and its security, pay attention to the character section ("it should be its
+own thing where characters created can be viewed separate from the stories
+they are associated with"), add a character sketch section, allow character
+ideas outside a story, and lose none of the data already in use. The review's
+findings are in the session summary; this step is the build. Rick's
+instruction for the end: commit locally, do not push, and write a summary.
+
+**What was off.** A character could not exist without a story (V1's
+`story_id NOT NULL`); `/characters` was only a shelf of stories headed "Whose
+Story?"; a profile's address carried the story; a character could not move;
+and the profile had no place for appearance, voice, wants or wounds, which
+the Workshop card promised and the notes hint quietly asked for.
+
+**Migration V12** (`V12__characters_outside_stories.sql`), additive and
+reversible: `story_id` may be NULL; seven sketch columns with `DEFAULT ''`
+and length checks (`tagline` 200, the six prompts 5 000); the story key named
+`characters_story_fkey`; two indexes (everyone by name, the sketches). No
+existing row changes. Applied to the local Docker database (the one
+existing character row read back unchanged, still in its story, sketch
+empty). **Not on Neon yet:** it goes there before `main` deploys this code,
+as every migration has.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V12__characters_outside_stories.sql` | the migration above, with its reasons in comments |
+| `backend/src/server/features/characters/characters.schemas.ts` | the seven sketch fields on create and update; `NewCharacterSchema` (a body with an optional `storyId`, null for a sketch) for `POST /api/characters`; `UpdateCharacterSchema` takes `storyId` (a UUID or null) |
+| `…/characters.errors.ts` | two codes more: `story_not_found` (a 400 on `storyId`) and `in_story` (a move refused while a scene, a tie or a picture names them) |
+| `…/characters.repository.ts` | every read LEFT JOINs the story's title; `listAll` (summaries with `storyArchived`); `create` takes a story or null; `update` sets the story through `CASE WHEN $16 THEN $17 ELSE story_id END`; a foreign-key refusal is translated by its constraint (the story key) or by the table that refused (scenes, ties, pictures) into words |
+| `…/characters.service.ts` | `listAll`, `createAnywhere`; the cast route's `create` still answers "No such story." (404) for the address, by turning `story_not_found` into `not_found` |
+| `backend/src/app/api/characters/route.ts` | new: `GET` everyone, `POST` a character in a story or a sketch (201, `Location`) |
+| `frontend/src/lib/characters.ts` | `Character` gains `storyId: string \| null`, `storyTitle` and the sketch; `CharacterSummary`; `listAllCharacters`, `startCharacter`, `isSketch`, `groupByStory` (pure: sketches by name, then stories by title, put-away last); `draftOf`/`diffCharacter` carry the story ('' for none → null) and the sketch |
+| `frontend/src/pages/CharactersPage.tsx` | `/characters` rebuilt: everyone, in one request; "Character Sketches" (cards and a "Start a Sketch" form: name and a line) then "In Their Stories" (each cast under its title, the title a link, "Put away" marked) |
+| `frontend/src/pages/CharacterPage.tsx` | answers `/characters/:characterId` as well as the story address; header says the story (a link) or "A sketch: not in a story yet."; a Story picker (the shelf, plus the current story if put away); "The Sketch" fieldset with the seven prompts; ties and pictures only for a character in a story; a save that moves them out of the address's story carries on at their own address; delete goes back to where the writer came from |
+| `frontend/src/router.tsx` | `characters/:characterId` |
+| `frontend/src/content/site.ts` | the Workshop card's words; `characters.all`, `characters.profile.sketch`, the story picker's words; the roadmap line |
+| `frontend/src/test/fake-api.ts` | `makeCharacter(storyId \| null)`; `GET/POST /api/characters`; the story title joined in; `PATCH storyId` refused as the real keys would (a scene's point of view, a tie, a picture) |
+| `frontend/e2e/characters.spec.ts`, `journeys.spec.ts` | five journeys (see Verified); the Workshop drop-down expects "Characters" |
+| `brain/…`, the two READMEs | overview, features README, the feature's README, the command reference (health at 12), the end-to-end checklist, decision log, this step |
+
+### Where a character lives now
+
+```mermaid
+flowchart LR
+  subgraph Website
+    A["/characters · everyone<br/>sketches, then each story's cast"] -->|a name| P["/characters/:characterId<br/>profile + The Sketch + Story picker"]
+    S["/stories/:id · CastSection"] -->|a name| Q["/stories/:id/characters/:characterId<br/>the same page, under the story"]
+    A -->|Start a Sketch| P
+  end
+  subgraph API
+    A -->|GET, POST| E["/api/characters"]
+    S -->|GET, POST| L["/api/stories/:id/characters"]
+    P -->|GET, PATCH storyId, DELETE| O["/api/characters/:id"]
+    Q --> O
+    E --> SVC[characters.service]
+    L --> SVC
+    O --> SVC
+    SVC --> REPO[characters.repository]
+  end
+  subgraph Postgres
+    REPO --> T[(characters<br/>story_id NULL = a sketch<br/>+ 7 sketch columns)]
+    T -. "characters_story_fkey (story_id, account_id)" .-> ST[(stories)]
+    SC[(scenes.pov)] -. "(id, story_id, account_id)" .-> T
+    RL[(character_relationships)] -. "(id, story_id, account_id)" .-> T
+    AR[(art_assets.character_id)] -. "(id, story_id, account_id)" .-> T
+  end
+```
+
+Three things the picture settles:
+
+1. **A sketch is a character before its story**, not another kind of thing.
+   The same row, profile, prompts and address serve it before and after it
+   is placed; placing it is one `PATCH { storyId }`.
+2. **The story's keys do the holding.** Nothing in code checks whether a
+   character may leave their story: scenes, ties and pictures reference
+   `(id, story_id, account_id)`, so Postgres refuses the move while any of
+   them names the character, and the repository turns the refusing table's
+   name into the sentence the page shows. A sketch (NULL story) matches none
+   of those keys, so it can be none of those things until placed.
+3. **Two addresses, one page.** Under a story the page still treats a
+   character who is not in that story as not there (a link never lies); at
+   the character's own address it needs no story, which is the only address
+   a sketch has.
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A sketch placed in, or a character moved to, another account's story | the composite key `characters_story_fkey (story_id, account_id)`; the repository answers "That story is not on your shelf." | `characters.repository.integration.test.ts`, `schema.integration.test.ts` (V12) |
+| Another account's sketch read, listed, moved or deleted | every query has `AND account_id = $n`; `listAll` is per account | integration test ("never shows, changes or deletes another account's character") |
+| A move that would orphan a scene's point of view, a tie or a picture | the referencing keys refuse the `UPDATE`; translated per table | integration test (three tables, and free once untied), schema test |
+| Injection through the seven new fields or `storyId` | parameter binding only; `storyId` must be a UUID or null before any query | repository (seven hostile strings in every field), schemas, service |
+| Oversized or wrong-typed sketch text, unknown keys | strict zod objects with V12's limits; Postgres's CHECKs behind them | `characters.schemas.test.ts`, schema test |
+| A tagline or name rendered as markup on the new page | React text nodes only | `CharactersPage.test.tsx`, the hostile-name journey (an `<svg onload>` name and a `<script>` tagline stay text) |
+| The new route reachable signed out | `authenticate()` first; the walker picks the new `route.ts` up by itself | `signed-out.test.ts` |
+
+**Verified**
+
+- Backend `npm run check` against the Docker Postgres at V12: 1138 tests
+  (109 files), coverage 99.95 / 99.44 / 100 / 100. The repository's
+  integration tests prove, on a real Postgres, the sketch created and
+  listed, the move in, between and out, the refusals by scene, tie and
+  picture with their exact messages, and freedom once untied; the schema
+  test proves V12's shape (nullable story, the seven CHECKs and their
+  NOT NULL, the named key, the two indexes, and that a sketch cannot be a
+  point of view, a tie or a picture).
+- Frontend `npm run check`: 961 tests (85 files), coverage 97.77 / 92.29 / 97.73 / 98.82; a first run failed only the router test, which lists every route and now names the new one.
+- Chromium journeys (`npm run e2e`): the full run 108 passed, 4 skipped by design, 6 failed, all six in the new characters spec on phone and desktop (its Story label lookup also matched Backstory, and the refused move is a 400 the browser logs); both fixed in the spec, which then passed alone, 10 of 10, on phone and desktop; the 108 others were not touched. The five character
+  journeys: a sketch started on `/characters`, opened at its own address,
+  two prompts filled, placed in the story (the Relationships section
+  appears), met in the story's cast on `/characters` and on the story
+  page; the cast flow as before (add, open, edit, delete with the dialog
+  cancelled first); a point-of-view character refused the move with the
+  reason shown; refusals in the API's words and hostile names kept as
+  text on both pages; axe with real colour contrast on `/characters`, a
+  story, a profile and a sketch.
+- V12 applied to the local database with `npm run db:migrate`; the one
+  existing character row read back unchanged.
+
+**Not verified**
+
+- The live site and Neon: nothing pushed, by Rick's instruction. V12 is
+  not on Neon; it must be before `main` deploys this code (the new queries
+  read the new columns; without it every character request would fail).
+- In Claude's browser pane against the dev servers: not clicked through
+  this session (the servers were not running); the journeys above stand
+  in, with the API answered in the browser.
+- Firefox and WebKit (`npm run e2e:browsers`): not run this step.
+
+
+## Step 32 · Deleting a story asks about its cast
+
+Rick's follow-up to step 31, the same day: "Should deleting a story keep
+its characters as sketches instead of deleting them? should prompt the user
+to see which but shoud be an avail option." Same rules: nothing that could
+lose data, the safe choice as the default, tests for both paths, a local
+commit, no push.
+
+**Migration V13** (`V13__story_delete_keeps_cast.sql`): the story key on
+`characters` drops its cascade and becomes `ON DELETE SET NULL (story_id)`.
+No row changes; reversible with the same two statements the other way.
+Applied to the local Docker database; the key reads `SET NULL`; the one
+existing character row unchanged.
+
+**Created and changed**
+
+| Path | What |
+| --- | --- |
+| `backend/db/migration/V13__story_delete_keeps_cast.sql` | the key's delete action, with the reasons |
+| `backend/src/server/features/stories/stories.schemas.ts` | `DeleteStoryQuerySchema`: `characters` is `keep` (default) or `delete`, nothing else |
+| `…/stories.repository.ts` | `remove(accountId, id, cast)`: one statement, a data-modifying CTE that deletes the cast when asked, then the story; the row count is the story's |
+| `…/stories.service.ts` | `remove` parses the query (a wrong choice is `invalid`, 400) and hands the choice on |
+| `backend/src/app/api/stories/[id]/route.ts` | `DELETE /api/stories/:id[?characters=keep\|delete]` |
+| `frontend/src/lib/stories.ts` | `deleteStory(id, cast = 'keep')`; only `delete` travels, as `?characters=delete` |
+| `frontend/src/pages/editor/OverviewView.tsx`, `.module.css` | two radios in the delete dialog, "keep them as sketches" checked by default |
+| `frontend/src/content/site.ts` | the dialog's words: what goes, and the two choices |
+| `frontend/src/test/fake-api.ts`, `StoryPage.test.tsx`, `lib/stories.test.ts`, `e2e/stories.spec.ts` | both paths; the journey chooses "delete them too" and reads the choice off the request |
+| `brain/summary.md` | **new:** the running summary for Rick (newest first, state at a glance), to be presented on "continue" |
+
+### What a deleted story takes, and what it leaves
+
+```mermaid
+flowchart TD
+  D["Delete This Story for Good?"] --> C{Its characters}
+  C -->|"Keep them as sketches (default)"| K["DELETE /api/stories/:id"]
+  C -->|"Delete them too"| X["DELETE /api/stories/:id?characters=delete"]
+  K --> S[(stories row gone)]
+  X --> CG[(characters of the story gone first)] --> S
+  S -->|"V1, V4, V5, V9 cascades"| G[(chapters, scenes, beats, ties, pictures gone)]
+  S -->|"V13: ON DELETE SET NULL (story_id)"| L[(characters left: story_id NULL = sketches)]
+```
+
+Two things the picture settles:
+
+1. **The safe choice is the database's default.** Whatever the API is sent,
+   a story's deletion cannot take its characters unless they were deleted
+   on purpose first. A client that forgets the choice keeps them.
+2. **Both paths are one statement.** The delete-them-too path deletes the
+   cast in a data-modifying CTE and the story in the main query; Postgres
+   runs every key's action at the end of the statement, so a kept
+   character's point-of-view scenes, ties and pictures (the story's) go
+   with the story and the character's row is left, story cleared. Proven on
+   a real Postgres with all three in place (repository integration test
+   and the schema test's V13 block).
+
+**Verified**
+
+- Backend `npm run check` against the Docker Postgres at V13: 1148 tests (109 files), coverage 99.95 / 99.44 / 100 / 100.
+- Frontend `npm run check`: 963 tests (85 files), coverage 97.75 / 92.3 / 97.66 / 98.79.
+- Chromium journeys: 113 passed, 4 skipped by design, 1 failed: the sign-in page’s 320-pixel layout journey, untouched by this step, ran out of its 30 s under load (the corkboard drag journey ran beside it); rerun alone it passed on phone and desktop (1 passed (8.6s)).
+- V13 applied locally; the key's `delete_rule` reads `SET NULL`; the one
+  existing character row read back unchanged.
+
+**Not verified**
+
+- Neon has neither V12 nor V13; nothing pushed. Both go to Neon, in order,
+  before `main` deploys this.
+- Not clicked through in the browser pane against the dev servers.
+
+
+## Step 33 · Lighter on the database
+
+Rick's request (2026-10-18, relayed): audit and reduce BookLife's database
+usage so normal use stays inside Neon's free tier (compute hours while
+awake, storage, data out): no keep-alive pings, debounced autosave, pruning
+of expired rows, lean queries, and graceful behaviour when the database is
+away. Measure first, change additively, test both paths, commit locally,
+do not push.
+
+### What was measured, before anything changed
+
+| Where | Found |
+| --- | --- |
+| Render's health check | Health Check Path is `/api/health` (step 20), and that route ran `SELECT 1` and the Flyway-version query on every probe. Render probes every few seconds while the service is awake, which is about fifteen minutes after a visitor's last request, so Neon never saw five idle minutes and stayed awake the whole time: roughly ten extra compute minutes per visit cycle. **The largest avoidable cost.** |
+| Other pings | None: no scheduled workflow, no uptime monitor in the repo, no `setInterval` in the website, no pool keep-alive or validation query (`pg` Pool: max 5, idle 30 s, connect timeout 5 s, statement timeout 10 s). The only timer that calls the API by itself is the "out of reach" notice's one retry after 8 s. |
+| Autosave | Debounced 1.5 s after the last keystroke, sends only the fields that differ, one `PATCH` per pause: not on every keystroke. But a failed save re-armed the same 1.5 s timer (the effect depended on the save state), so an away workshop was asked again every 1.5 s for as long as the page stayed open, refusals included; nothing was kept in the browser; the leaving-the-page send failed silently. |
+| Expired rows | Sessions pruned at sign-in. Invites never pruned (used and expired rows stayed forever; small, few). |
+| Queries | Every list selects what its page shows (no scene bodies in trees or cards, excerpts for notes, never picture bytes, summaries for characters); every filtered or sorted column indexed (38 indexes plus the keys); no N+1: one statement a request. |
+| Storage | Local database 11 MB with no pictures. Pictures live in Postgres (`art_files`, step 18's decision): WebP at most 2000 px plus a thumbnail; at 150 to 400 KB each, the 0.5 GB free tier holds on the order of a thousand before anything else counts. `storage_key` exists for a later move. **Flagged, not changed.** Neon's own numbers were not read (access needs Rick's words). |
+| Data out | Pictures `private, max-age=31536000, immutable`; the rest small JSON. |
+| When away | Neon asleep: the 5 s connect timeout could fail a slow cold start with a 500 and a page saying "Could not read …" with no retry. Render asleep: the HTML waking page is non-JSON, so the "out of reach" notice with its retry appears. A refused save (400) is shown in the server's words. |
+
+### What changed
+
+| Path | What |
+| --- | --- |
+| `backend/src/app/api/health/route.ts` | `/api/health` answers `ok` without touching the database (`checks.database.status: 'not asked'`); `/api/health?database=true` is the deep check as before, 503 `degraded` when the database is down, with `schemaVersion`. Render's path stays `/api/health`, now free of Postgres |
+| `backend/src/server/db/pool.ts` | `connectionTimeoutMillis` 5 s → 15 s, so a cold Neon start is waited for rather than failed |
+| `backend/src/server/features/auth/auth.repository.ts`, `auth.service.ts` | `deleteSpentInvites()`: invites used or run out more than a week ago go, at sign-in, beside expired sessions; housekeeping rides on a sign-in, never on a clock |
+| `frontend/src/lib/drafts.ts` | **new:** the unsaved title and prose of a scene kept in `localStorage` (`booklife:draft:<sceneId>`, with when), forgotten once the server has them; `forgetAllDrafts()` on sign-out; a malformed entry is treated as none; storage that is full or forbidden never throws |
+| `frontend/src/pages/editor/autosave.ts` | a save that fails for a passing reason (no answer, a 5xx, a 429) is tried again by itself after 5 s, 15 s, 45 s, then every minute, until it lands or the writer types on; a refusal (400, 404, 401) is not tried again until the words change or the writer asks (before: every 1.5 s, forever); the draft is remembered while dirty and forgotten on success; the leaving-the-page send forgets the draft only when it lands |
+| `frontend/src/pages/editor/DraftNotice.tsx`, `.module.css` | **new:** "Words Never Saved": shown above a scene's box when this browser kept words the server lacks, with Restore them (the autosave then sends them) and Discard them |
+| `WriteView.tsx`, `ChapterView.tsx` | the notice above each box; the status reads "Not saved yet. Your words are safe here; trying again shortly." while retrying |
+| `frontend/src/lib/auth.ts`, `components/AccountProvider.tsx` | sign-out, and a session that ended, forget every draft on the device |
+| `frontend/e2e/autosave.spec.ts` | **new:** two journeys (see Verified) |
+| `README.md`, `brain/docs/*` | every guide points at `/api/health?database=true` for the schema version |
+
+### How a save survives the workshop being away
+
+```mermaid
+flowchart LR
+  T[typing] -->|1.5 s pause| S[PATCH /api/scenes/:id]
+  T -->|every change| D[(localStorage<br/>booklife:draft:scene)]
+  S -->|200| OK["Saved."] --> F[forget the draft]
+  S -->|"no answer, 5xx, 429"| R["Not saved yet… trying again shortly"]
+  R -->|5 s, 15 s, 45 s, then every 60 s| S
+  S -->|"400, 404, 401"| X["the refusal, in words; waits for the writer"]
+  D -.->|next visit, if the server still lacks them| N["Words Never Saved: Restore / Discard"]
+  N -->|Restore| T
+```
+
+Three things the picture settles:
+
+1. **Nothing typed is lost to an away workshop.** The browser holds a copy
+   from the first keystroke until the server confirms, across reloads and
+   closed tabs; a failed send is tried again by itself; a refusal is shown
+   and waits for the writer. The old silent fail on leaving is gone.
+2. **Retrying backs off.** An away workshop is asked again after 5, 15, 45
+   seconds and then once a minute, not every second and a half; a refusal
+   is never retried unasked. Fewer requests, and none that cannot succeed.
+3. **The health check is cheap by default.** What a host probes every few
+   seconds must not reach the database; what a person checks may.
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| Drafts of one writer read by the next person on a shared browser | sign-out and an ended session forget every draft; drafts hold only what the writer typed, on their own device | `drafts.test.ts`, `auth.test.ts`, `AccountProvider.test.tsx` |
+| A malformed or planted `localStorage` entry | parsed defensively: only a string title or body and a valid time are accepted; anything else is forgotten | `drafts.test.ts` |
+| `?database=` used to make the API query Postgres | only the exact value `true` runs the check; anything else (injection strings included) is the cheap answer | `health/route.test.ts` |
+| The deep check leaking internals | unchanged: in production the error is `unavailable`, no hostnames or paths | `health/route.test.ts`, `health.test.ts` |
+
+**Verified**
+
+- Backend `npm run check` against the Docker Postgres at V13: 1150 tests (109 files), coverage 99.95 / 99.35 / 100 / 100.
+- Frontend `npm run check`: 980 tests (86 files), coverage 97.76 / 92.33 / 97.69 / 98.79.
+- Chromium journeys: 117 passed, 4 skipped by design, 1 failed (the one failure was the corkboard autoscroll drag journey on the desktop, untouched by this step and timing-bound under load; rerun alone: 2 passed (8.9s)). The two new journeys: the workshop made
+  to answer 503 to saves, the page says it will try again and the words are
+  in `localStorage`; the page reloaded, "Words Never Saved" offered, restored,
+  the workshop back, the words land by themselves and the copy is let go;
+  and words the server already has are not offered, while discarding forgets.
+- The invite pruning on a real Postgres: used a day ago kept, used eight
+  days ago gone, expired an hour ago kept, expired eight days ago gone.
+
+**Not verified**
+
+- Neon's own usage numbers (compute hours, storage) before and after:
+  reading them needs Rick's words; the effect of the health-check change is
+  reasoned from Render's probe behaviour and Neon's five-minute idle rule,
+  not measured live.
+- Nothing pushed; V12 and V13 still to go to Neon before `main` deploys.

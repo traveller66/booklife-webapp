@@ -76,11 +76,11 @@ describe.skipIf(!url)('the schema', () => {
     return rows[0]!.id;
   }
 
-  it('is at Flyway version 11', async () => {
+  it('is at Flyway version 13', async () => {
     const { rows } = await db.query<{ version: string }>(
       'SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1',
     );
-    expect(rows[0]?.version).toBe('11');
+    expect(rows[0]?.version).toBe('13');
   });
 
   it('has the thirteen tables and nothing else', async () => {
@@ -1718,6 +1718,230 @@ describe.skipIf(!url)('the schema', () => {
       }
       for (const bad of ['Done', 'draft', '', "done'; DROP TABLE scenes; --"])
         await rejects('UPDATE scenes SET status = $2 WHERE id = $1', [rows[0]!.id, bad], /check/i);
+    });
+  });
+
+  describe('V12: characters outside stories, and the sketch', () => {
+    const SKETCH = ['appearance', 'voice', 'wants', 'fears', 'wound', 'secret'];
+
+    async function storyWith(name: string) {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      const character = await db.query<{ id: string }>(
+        'INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, $3) RETURNING id',
+        [LOCAL_ACCOUNT, story.rows[0]!.id, name],
+      );
+      return { storyId: story.rows[0]!.id, characterId: character.rows[0]!.id };
+    }
+
+    it('lets a character exist with no story, the sketch empty until written', async () => {
+      const { rows } = await db.query<Record<string, string | null>>(
+        "INSERT INTO characters (account_id, name) VALUES ($1, 'Idea') RETURNING story_id, role, tagline, appearance, voice, wants, fears, wound, secret",
+        [LOCAL_ACCOUNT],
+      );
+      expect(rows[0]).toEqual({
+        story_id: null,
+        role: 'supporting',
+        tagline: '',
+        appearance: '',
+        voice: '',
+        wants: '',
+        fears: '',
+        wound: '',
+        secret: '',
+      });
+      const column = await db.query<{ is_nullable: string }>(
+        "SELECT is_nullable FROM information_schema.columns WHERE table_name = 'characters' AND column_name = 'story_id'",
+      );
+      expect(column.rows[0]?.is_nullable).toBe('YES');
+    });
+
+    it('holds the sketch to its limits, and never NULL', async () => {
+      await rejects(
+        'INSERT INTO characters (account_id, name, tagline) VALUES ($1, $2, $3)',
+        [LOCAL_ACCOUNT, 'C', 'x'.repeat(201)],
+        /characters_tagline_check/,
+      );
+      const ok = await db.query('INSERT INTO characters (account_id, name, tagline) VALUES ($1, $2, $3)', [
+        LOCAL_ACCOUNT,
+        'C',
+        'x'.repeat(200),
+      ]);
+      expect(ok.rowCount).toBe(1);
+      for (const prompt of SKETCH) {
+        await rejects(
+          `INSERT INTO characters (account_id, name, ${prompt}) VALUES ($1, $2, $3)`,
+          [LOCAL_ACCOUNT, 'C', 'x'.repeat(5001)],
+          /characters_(appearance|voice|wants|fears|wound|secret)_check/,
+        );
+        await rejects(
+          `INSERT INTO characters (account_id, name, ${prompt}) VALUES ($1, $2, NULL)`,
+          [LOCAL_ACCOUNT, 'C'],
+          /not-null/i,
+        );
+      }
+    });
+
+    it('named the story key, so the code can translate it', async () => {
+      const { rows } = await db.query<{ constraint_name: string }>(
+        `SELECT constraint_name FROM information_schema.table_constraints
+          WHERE table_name = 'characters' AND constraint_type = 'FOREIGN KEY' ORDER BY 1`,
+      );
+      expect(rows.map((r) => r.constraint_name)).toEqual([
+        'characters_account_id_fkey',
+        'characters_story_fkey',
+      ]);
+    });
+
+    it('still holds a placed character to a story of the same account; a deleted story lets go of them (V13), not of their row', async () => {
+      const stranger = await other();
+      const theirs = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'Theirs') RETURNING id",
+        [stranger],
+      );
+      await rejects(
+        "INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'Mine')",
+        [LOCAL_ACCOUNT, theirs.rows[0]!.id],
+        /characters_story_fkey/,
+      );
+      const { storyId, characterId } = await storyWith('Wren');
+      const sketch = await db.query<{ id: string }>(
+        "INSERT INTO characters (account_id, name) VALUES ($1, 'Idea') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      await rejects('UPDATE characters SET story_id = $2 WHERE id = $1', [
+        sketch.rows[0]!.id,
+        theirs.rows[0]!.id,
+      ]);
+      await db.query('DELETE FROM stories WHERE id = $1', [storyId]);
+      const left = await db.query<{ id: string; story_id: string | null }>(
+        'SELECT id, story_id FROM characters WHERE id = ANY($1::uuid[]) ORDER BY id',
+        [[characterId, sketch.rows[0]!.id]],
+      );
+      expect(left.rows).toEqual(
+        [characterId, sketch.rows[0]!.id].sort().map((id) => ({ id, story_id: null })),
+      );
+    });
+
+    it('lets a sketch be nobody’s point of view, tie or picture: those keys need a story', async () => {
+      const { storyId, characterId } = await storyWith('Wren');
+      const sketch = await db.query<{ id: string }>(
+        "INSERT INTO characters (account_id, name) VALUES ($1, 'Idea') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [LOCAL_ACCOUNT, storyId],
+      );
+      await rejects(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position, pov_character_id) VALUES ($1, $2, $3, 1, $4)',
+        [LOCAL_ACCOUNT, storyId, chapter.rows[0]!.id, sketch.rows[0]!.id],
+        /scenes_pov_fkey/,
+      );
+      const [a, b] = [characterId, sketch.rows[0]!.id].sort();
+      await rejects(
+        'INSERT INTO character_relationships (account_id, story_id, character_a, character_b) VALUES ($1, $2, $3, $4)',
+        [LOCAL_ACCOUNT, storyId, a, b],
+        /character_relationships_character_/,
+      );
+      await rejects(
+        `INSERT INTO art_assets (account_id, story_id, character_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256)
+         VALUES ($1, $2, $3, 'character', 'A', 'image/webp', 10, 4, 3, 'k-sketch', repeat('a', 64))`,
+        [LOCAL_ACCOUNT, storyId, sketch.rows[0]!.id],
+        /art_assets_character_fkey/,
+      );
+    });
+
+    it('refuses to move a character out of a story while a scene, a tie or a picture of it names them', async () => {
+      const { storyId, characterId } = await storyWith('Wren');
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [LOCAL_ACCOUNT, storyId],
+      );
+      const scene = await db.query<{ id: string }>(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position, pov_character_id) VALUES ($1, $2, $3, 1, $4) RETURNING id',
+        [LOCAL_ACCOUNT, storyId, chapter.rows[0]!.id, characterId],
+      );
+      await rejects('UPDATE characters SET story_id = NULL WHERE id = $1', [characterId], /scenes_pov_fkey/);
+      const elsewhere = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'Elsewhere') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      await rejects(
+        'UPDATE characters SET story_id = $2 WHERE id = $1',
+        [characterId, elsewhere.rows[0]!.id],
+        /scenes_pov_fkey/,
+      );
+      await db.query('UPDATE scenes SET pov_character_id = NULL WHERE id = $1', [scene.rows[0]!.id]);
+      const freed = await db.query<{ story_id: string | null }>(
+        'UPDATE characters SET story_id = NULL WHERE id = $1 RETURNING story_id',
+        [characterId],
+      );
+      expect(freed.rows[0]!.story_id).toBeNull();
+    });
+
+    it('indexes the Characters page’s reads: everyone by name, and the sketches', async () => {
+      const { rows } = await db.query<{ indexname: string }>(
+        "SELECT indexname FROM pg_indexes WHERE tablename = 'characters' ORDER BY 1",
+      );
+      expect(rows.map((r) => r.indexname)).toEqual(
+        expect.arrayContaining(['characters_account_name_idx', 'characters_sketches_idx']),
+      );
+    });
+  });
+
+  describe('V13: deleting a story keeps its cast as sketches', () => {
+    it('says so in the key itself', async () => {
+      const { rows } = await db.query<{ delete_rule: string }>(
+        "SELECT delete_rule FROM information_schema.referential_constraints WHERE constraint_name = 'characters_story_fkey'",
+      );
+      expect(rows).toEqual([{ delete_rule: 'SET NULL' }]);
+    });
+
+    it('clears the story on its characters instead of deleting them, however they were tied in', async () => {
+      const story = await db.query<{ id: string }>(
+        "INSERT INTO stories (account_id, title) VALUES ($1, 'S') RETURNING id",
+        [LOCAL_ACCOUNT],
+      );
+      const storyId = story.rows[0]!.id;
+      const cast = await db.query<{ id: string }>(
+        "INSERT INTO characters (account_id, story_id, name) VALUES ($1, $2, 'Wren'), ($1, $2, 'Ash') RETURNING id",
+        [LOCAL_ACCOUNT, storyId],
+      );
+      const [wren, ash] = cast.rows.map((r) => r.id) as [string, string];
+      const chapter = await db.query<{ id: string }>(
+        'INSERT INTO chapters (account_id, story_id, position) VALUES ($1, $2, 1) RETURNING id',
+        [LOCAL_ACCOUNT, storyId],
+      );
+      await db.query(
+        'INSERT INTO scenes (account_id, story_id, chapter_id, position, pov_character_id) VALUES ($1, $2, $3, 1, $4)',
+        [LOCAL_ACCOUNT, storyId, chapter.rows[0]!.id, wren],
+      );
+      const [a, b] = [wren, ash].sort();
+      await db.query(
+        'INSERT INTO character_relationships (account_id, story_id, character_a, character_b) VALUES ($1, $2, $3, $4)',
+        [LOCAL_ACCOUNT, storyId, a, b],
+      );
+      await db.query(
+        `INSERT INTO art_assets (account_id, story_id, character_id, kind, title, mime_type, byte_size, width, height, storage_key, sha256)
+         VALUES ($1, $2, $3, 'character', 'A', 'image/webp', 10, 4, 3, 'k-v13', repeat('a', 64))`,
+        [LOCAL_ACCOUNT, storyId, wren],
+      );
+      await db.query('DELETE FROM stories WHERE id = $1', [storyId]);
+      const left = await db.query<{ name: string; story_id: string | null }>(
+        'SELECT name, story_id FROM characters WHERE id = ANY($1::uuid[]) ORDER BY name',
+        [[wren, ash]],
+      );
+      expect(left.rows).toEqual([
+        { name: 'Ash', story_id: null },
+        { name: 'Wren', story_id: null },
+      ]);
+      for (const table of ['chapters', 'scenes', 'character_relationships', 'art_assets'] as const) {
+        const gone = await db.query(`SELECT 1 FROM ${table} WHERE story_id = $1`, [storyId]);
+        expect(gone.rowCount, table).toBe(0);
+      }
     });
   });
 

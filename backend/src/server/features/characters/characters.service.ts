@@ -4,8 +4,14 @@ import {
   createCharactersRepository,
   type Character,
   type CharactersRepository,
+  type CharacterSummary,
 } from './characters.repository';
-import { CharacterIdSchema, CreateCharacterSchema, UpdateCharacterSchema } from './characters.schemas';
+import {
+  CharacterIdSchema,
+  CreateCharacterSchema,
+  NewCharacterSchema,
+  UpdateCharacterSchema,
+} from './characters.schemas';
 
 /**
  * The work of the characters feature: validate what came in, call the
@@ -17,8 +23,13 @@ import { CharacterIdSchema, CreateCharacterSchema, UpdateCharacterSchema } from 
 export interface CharactersService {
   /** The cast of a story; `not_found` when the story is not this account's. */
   list(accountId: string, storyId: unknown): Promise<Character[]>;
+  /** Everyone the account has, sketches included. */
+  listAll(accountId: string): Promise<CharacterSummary[]>;
   get(accountId: string, id: unknown): Promise<Character>;
+  /** A character in the story the address names; `not_found` when that story is not this account's. */
   create(accountId: string, storyId: unknown, body: unknown): Promise<Character>;
+  /** A character in the story the body names, or a sketch when it names none. */
+  createAnywhere(accountId: string, body: unknown): Promise<Character>;
   update(accountId: string, id: unknown, body: unknown): Promise<Character>;
   remove(accountId: string, id: unknown): Promise<void>;
 }
@@ -36,6 +47,10 @@ export function createCharactersService(
       return cast;
     },
 
+    async listAll(accountId) {
+      return repository.listAll(accountId);
+    },
+
     async get(accountId, id) {
       const character = await repository.get(accountId, uuid(id, notFound));
       if (!character) throw notFound();
@@ -45,7 +60,22 @@ export function createCharactersService(
     async create(accountId, storyId, body) {
       const story = uuid(storyId, noStory);
       const input = parse(CreateCharacterSchema, body, 'That character cannot be saved as it is.');
-      return repository.create(accountId, story, input);
+      try {
+        return await repository.create(accountId, story, input);
+      } catch (error) {
+        // The story is the address here, so a story that is not this account's is a place that does not exist.
+        if (error instanceof CharacterError && error.code === 'story_not_found') throw noStory();
+        throw error;
+      }
+    },
+
+    async createAnywhere(accountId, body) {
+      const { storyId, ...input } = parse(
+        NewCharacterSchema,
+        body,
+        'That character cannot be saved as it is.',
+      );
+      return repository.create(accountId, storyId, input);
     },
 
     async update(accountId, id, body) {

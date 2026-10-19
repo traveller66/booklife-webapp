@@ -16,6 +16,7 @@ import {
 } from '../../lib/manuscript';
 import { countWords, describePages, describeWords } from '../../lib/words';
 import { useSceneAutosave } from './autosave';
+import { DraftNotice } from './DraftNotice';
 import { useEditor } from './context';
 import styles from './ChapterView.module.css';
 
@@ -203,7 +204,7 @@ function SceneText({
 }) {
   const [body, setBody] = useState(scene.body);
   const patch = diffProse(scene, scene.title, body);
-  const { dirty, saveState, problem, save } = useSceneAutosave(scene.id, patch, onSaved);
+  const { dirty, saveState, problem, retrying, save } = useSceneAutosave(scene.id, patch, onSaved);
   const words = countWords(body);
   const box = useRef<HTMLTextAreaElement>(null);
   const heading = `scene-${scene.id}`;
@@ -231,7 +232,9 @@ function SceneText({
   const status = dirty
     ? saveState === 'saving'
       ? write.saving
-      : write.unsaved
+      : retrying
+        ? write.retrying
+        : write.unsaved
     : saveState === 'saved'
       ? write.saved
       : '';
@@ -260,6 +263,12 @@ function SceneText({
         aria-labelledby={heading}
         onKeyDown={keys}
         onChange={(event) => setBody(event.target.value)}
+      />
+      <DraftNotice
+        scene={scene}
+        onRestore={(draft) => {
+          if (draft.body !== undefined) setBody(draft.body);
+        }}
       />
       {problem ? (
         <p className="alert" role="alert">

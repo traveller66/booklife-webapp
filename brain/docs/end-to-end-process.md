@@ -23,7 +23,12 @@ the Neon database. The code is on GitHub with CI on every push. Beyond this
 list, step 27 (a manuscript downloaded as a .txt or .md file) is live
 too (PR #15), and so is step 28 (the binder and the corkboard, after
 Scrivener; PR #16). Step 29 (a scene's status, V11, already on Neon; a
-chapter read as one) is on `dev`.
+chapter read as one) and step 30 are live (PRs #19, #20). Steps 31 and 32
+(characters of their own and the sketch; a deleted story asks about its
+cast; **migrations V12 and V13, not yet on Neon**) and step 33 (lighter on
+the database) are on `dev` on GitHub, pushed 2026-10-18, not yet on `main`:
+V12 then V13 go to Neon before `main` deploys them. The running summary for
+Rick is [../summary.md](../summary.md).
 
 ---
 
@@ -37,8 +42,9 @@ chapter read as one) is on `dev`.
       → [local-development.md](local-development.md)
 - [x] **3. Check it:**
   - http://localhost:5174 shows the site.
-  - http://localhost:8457/api/health shows `"status": "ok"` and
-    `"schemaVersion": "10"` (V1 to V10 applied).
+  - http://localhost:8457/api/health?database=true shows `"status": "ok"` and
+    the latest `"schemaVersion"` (every migration applied). Without
+    `?database=true` the check never touches the database.
   - `npm run check` passes in both apps.
 - [x] **4. Commit on `dev`.** Done through step 6 (the frontend, the
       backend, migration V1), each step verified before its commit.
@@ -104,7 +110,9 @@ unlocks:
       story page, a profile page, `/characters` as the way in). 13b, the
       relationship map (migration V3 `character_relationships`, ties made on
       a profile, a plain-SVG map on the story page). Build log, steps 13a
-      and 13b.
+      and 13b. Step 31 (2026-10-18, V12) made characters a thing of their
+      own: `/characters` lists everyone, a sketch is a character idea with no
+      story, every profile has the seven sketch prompts and a story picker.
 - [x] **14. The book editor:** done 2026-10-04 in three parts, on Rick's
       direction that the editor is the heart of the app. 14a, migration V4
       (`chapters`, `scenes` with a generated word count, `stories.target_words`)

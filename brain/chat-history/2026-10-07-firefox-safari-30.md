@@ -91,8 +91,11 @@ could not do), he said "go ahead".
 
 ## Open / next
 
-1. **Merge `dev` into `main`** (Rick, a PR) for the gitleaks bump and
-   these notes; CI's gitleaks job on the `dev` push shows whether v3 runs.
+1. **Settled:** PR #20's checks, from Rick's screenshot: all seven CI jobs
+   green (format, frontend, browser journeys, backend, migrations,
+   dependency audit, secrets and code scanning with gitleaks v3) and
+   Vercel's. CI showed 7 annotations, not seen here; worth a look next
+   time (likely deprecation warnings from other actions).
 2. **Firefox on a real desktop** (Rick, if he has it): the live home page:
    does the forest move smoothly, and does Tesni run in? Safari needs an
    iPhone or a Mac. If the forest stutters, a step to make

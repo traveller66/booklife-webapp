@@ -58,7 +58,7 @@ Before committing: `npm run check` (typecheck, lint, tests) and `npm run format`
 | Address | What |
 | --- | --- |
 | http://localhost:5174 | the website |
-| http://localhost:8457/api/health | backend health check (should say `"ok"`) |
+| http://localhost:8457/api/health | backend health check (should say `"ok"`; add `?database=true` to check the database and see its schema version) |
 | `localhost:5434` | Postgres (user `booklife`, password `booklife_local`, local only) |
 
 Ports are offset from the usual defaults so BookLife and SpaceLife can run

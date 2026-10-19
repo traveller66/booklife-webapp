@@ -10,6 +10,7 @@ first, then the folder you need.
 | [references/](references/) | External facts we depend on: free-tier limits, photo licences; each one dated | Before relying on "I think the limit is…" |
 | [docs/](docs/) | Step-by-step guides: run it locally, migrate the database, ship it | You want to *do* something |
 | [chat-history/](chat-history/) | One dated summary per working session | You want to know what happened last time and what was left open |
+| [summary.md](summary.md) | The running summary for Rick: newest entry first, what, where, why and impact, with the state at a glance | Rick says "continue": read it first and present it, then keep it current |
 
 ## Start here
 

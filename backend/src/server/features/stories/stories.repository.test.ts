@@ -117,7 +117,17 @@ describe('the repository with a fake database', () => {
 
   it('reports a delete that found nothing, even when pg gives no row count', async () => {
     const { db } = fakeDb({ rowCount: null, rows: [] });
-    expect(await createStoriesRepository(db).remove(ACCOUNT, ID)).toBe(false);
+    expect(await createStoriesRepository(db).remove(ACCOUNT, ID, 'keep')).toBe(false);
+  });
+
+  it('deletes the cast first only when asked, in the one statement', async () => {
+    const { db, query } = fakeDb({ rowCount: 1, rows: [] });
+    const repo = createStoriesRepository(db);
+    expect(await repo.remove(ACCOUNT, ID, 'keep')).toBe(true);
+    expect(query.mock.calls[0]![1]).toEqual([ID, ACCOUNT, false]);
+    expect(String(query.mock.calls[0]![0])).toMatch(/DELETE FROM characters[\s\S]*DELETE FROM stories/);
+    await repo.remove(ACCOUNT, ID, 'delete');
+    expect(query.mock.calls[1]![1]).toEqual([ID, ACCOUNT, true]);
   });
 
   it('returns null from get and update when there is no row', async () => {

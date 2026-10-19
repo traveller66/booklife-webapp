@@ -1,21 +1,45 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CharacterError } from './characters.errors';
-import type { Character, CharactersRepository } from './characters.repository';
+import type { Character, CharactersRepository, CharacterSummary } from './characters.repository';
 import { charactersService, createCharactersService } from './characters.service';
 
 const ACCOUNT = '00000000-0000-4000-8000-000000000001';
 const STORY = '5b2c9d8e-1a2b-4c3d-9e8f-7a6b5c4d3e2f';
 const ID = '7a4d3c1e-2f3b-4c5d-8e9f-0a1b2c3d4e5f';
 
-const character: Character = {
-  id: ID,
-  storyId: STORY,
-  name: 'Wren',
-  role: 'protagonist',
+const BLANK = {
   traits: '',
   backstory: '',
   arc: '',
   notes: '',
+  tagline: '',
+  appearance: '',
+  voice: '',
+  wants: '',
+  fears: '',
+  wound: '',
+  secret: '',
+};
+
+const character: Character = {
+  id: ID,
+  storyId: STORY,
+  storyTitle: 'Mist',
+  name: 'Wren',
+  role: 'protagonist',
+  ...BLANK,
+  createdAt: '2026-10-04T09:00:00.000Z',
+  updatedAt: '2026-10-04T09:00:00.000Z',
+};
+
+const summary: CharacterSummary = {
+  id: ID,
+  storyId: STORY,
+  storyTitle: 'Mist',
+  storyArchived: false,
+  name: 'Wren',
+  role: 'protagonist',
+  tagline: '',
   createdAt: '2026-10-04T09:00:00.000Z',
   updatedAt: '2026-10-04T09:00:00.000Z',
 };
@@ -23,6 +47,7 @@ const character: Character = {
 function fakeRepository() {
   return {
     list: vi.fn<CharactersRepository['list']>(),
+    listAll: vi.fn<CharactersRepository['listAll']>(),
     storyExists: vi.fn<CharactersRepository['storyExists']>(),
     get: vi.fn<CharactersRepository['get']>(),
     create: vi.fn<CharactersRepository['create']>(),
@@ -83,6 +108,14 @@ describe('characters service', () => {
     });
   });
 
+  describe('listAll', () => {
+    it('hands back everyone the account has, as the repository lists them', async () => {
+      repo.listAll.mockResolvedValue([summary]);
+      expect(await service.listAll(ACCOUNT)).toEqual([summary]);
+      expect(repo.listAll).toHaveBeenCalledWith(ACCOUNT);
+    });
+  });
+
   describe('get', () => {
     it('returns the character', async () => {
       repo.get.mockResolvedValue(character);
@@ -106,7 +139,7 @@ describe('characters service', () => {
     });
   });
 
-  describe('create', () => {
+  describe('create (under a story)', () => {
     it('validates, fills defaults, and saves under the story', async () => {
       repo.create.mockResolvedValue(character);
       expect(await service.create(ACCOUNT, STORY, { name: '  Wren ', role: 'protagonist' })).toEqual(
@@ -115,10 +148,7 @@ describe('characters service', () => {
       expect(repo.create).toHaveBeenCalledWith(ACCOUNT, STORY, {
         name: 'Wren',
         role: 'protagonist',
-        traits: '',
-        backstory: '',
-        arc: '',
-        notes: '',
+        ...BLANK,
       });
     });
 
@@ -131,6 +161,12 @@ describe('characters service', () => {
       expect(repo.create).not.toHaveBeenCalled();
     });
 
+    it('refuses a story named in the body: under a story, the address says which', async () => {
+      const error = await failure(service.create(ACCOUNT, STORY, { name: 'W', storyId: STORY }));
+      expect(error.code).toBe('invalid');
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
     it('says no such story for a malformed story id, before validating the body', async () => {
       const error = await failure(service.create(ACCOUNT, 'nope', { name: '' }));
       expect(error.code).toBe('not_found');
@@ -138,12 +174,65 @@ describe('characters service', () => {
       expect(repo.create).not.toHaveBeenCalled();
     });
 
-    it('lets the repository’s own errors through unchanged', async () => {
-      repo.create.mockRejectedValue(new CharacterError('not_found', 'No such story.'));
+    it('turns the repository’s story_not_found into no such story: the address names a place that is not there', async () => {
+      repo.create.mockRejectedValue(
+        new CharacterError('story_not_found', 'That story is not on your shelf.'),
+      );
       const error = await failure(service.create(ACCOUNT, STORY, { name: 'W' }));
+      expect(error.code).toBe('not_found');
       expect(error.message).toBe('No such story.');
+    });
+
+    it('lets the repository’s other errors through unchanged', async () => {
+      repo.create.mockRejectedValue(new CharacterError('in_story', 'They are still part of their story.'));
+      const error = await failure(service.create(ACCOUNT, STORY, { name: 'W' }));
+      expect(error.code).toBe('in_story');
       repo.create.mockRejectedValue(new Error('connection refused'));
       await expect(service.create(ACCOUNT, STORY, { name: 'W' })).rejects.toThrow('connection refused');
+    });
+  });
+
+  describe('createAnywhere', () => {
+    it('makes a sketch when no story is named', async () => {
+      const sketch = { ...character, storyId: null, storyTitle: null };
+      repo.create.mockResolvedValue(sketch);
+      expect(await service.createAnywhere(ACCOUNT, { name: ' Idea ', tagline: ' A line ' })).toEqual(sketch);
+      expect(repo.create).toHaveBeenCalledWith(ACCOUNT, null, {
+        name: 'Idea',
+        role: 'supporting',
+        ...BLANK,
+        tagline: 'A line',
+      });
+    });
+
+    it('puts the character in the story the body names', async () => {
+      repo.create.mockResolvedValue(character);
+      await service.createAnywhere(ACCOUNT, { name: 'Wren', storyId: STORY, role: 'protagonist' });
+      expect(repo.create).toHaveBeenCalledWith(ACCOUNT, STORY, {
+        name: 'Wren',
+        role: 'protagonist',
+        ...BLANK,
+      });
+    });
+
+    it('refuses a story that is not a UUID, and a bad body, before the database', async () => {
+      const error = await failure(service.createAnywhere(ACCOUNT, { name: 'W', storyId: 'nope' }));
+      expect(error.code).toBe('invalid');
+      expect(error.issues[0]?.path).toBe('storyId');
+      expect((await failure(service.createAnywhere(ACCOUNT, { name: '' }))).code).toBe('invalid');
+      expect((await failure(service.createAnywhere(ACCOUNT, null))).code).toBe('invalid');
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it('lets a story that is not on the shelf through as the repository says it: a 400 on storyId', async () => {
+      repo.create.mockRejectedValue(
+        new CharacterError('story_not_found', 'That story is not on your shelf.', [
+          { path: 'storyId', message: 'That story is not on your shelf.' },
+        ]),
+      );
+      const error = await failure(service.createAnywhere(ACCOUNT, { name: 'W', storyId: STORY }));
+      expect(error.code).toBe('story_not_found');
+      expect(error.issues[0]?.path).toBe('storyId');
     });
   });
 
@@ -155,9 +244,27 @@ describe('characters service', () => {
       expect(repo.update).toHaveBeenCalledWith(ACCOUNT, ID, { name: 'Wren of the Glade' });
     });
 
+    it('places a sketch in a story, or takes a character out, through the same change', async () => {
+      repo.update.mockResolvedValue(character);
+      await service.update(ACCOUNT, ID, { storyId: STORY });
+      expect(repo.update).toHaveBeenLastCalledWith(ACCOUNT, ID, { storyId: STORY });
+      await service.update(ACCOUNT, ID, { storyId: null, wants: 'Home.' });
+      expect(repo.update).toHaveBeenLastCalledWith(ACCOUNT, ID, { storyId: null, wants: 'Home.' });
+    });
+
+    it('lets the repository’s refusals through: a story not on the shelf, or someone still in their story', async () => {
+      repo.update.mockRejectedValue(new CharacterError('in_story', 'They are still part of their story.'));
+      expect((await failure(service.update(ACCOUNT, ID, { storyId: null }))).code).toBe('in_story');
+      repo.update.mockRejectedValue(
+        new CharacterError('story_not_found', 'That story is not on your shelf.'),
+      );
+      expect((await failure(service.update(ACCOUNT, ID, { storyId: STORY }))).code).toBe('story_not_found');
+    });
+
     it('refuses an empty or bad change before looking anything up', async () => {
       expect((await failure(service.update(ACCOUNT, ID, {}))).issues[0]?.message).toBe('Nothing to change.');
       expect((await failure(service.update(ACCOUNT, ID, { role: 'hero' }))).code).toBe('invalid');
+      expect((await failure(service.update(ACCOUNT, ID, { storyId: 'nope' }))).code).toBe('invalid');
       expect((await failure(service.update(ACCOUNT, ID, null))).code).toBe('invalid');
       expect(repo.update).not.toHaveBeenCalled();
     });
@@ -191,5 +298,6 @@ describe('charactersService (the shared instance)', () => {
     const first = charactersService();
     expect(first).toBe(charactersService());
     expect(typeof first.list).toBe('function');
+    expect(typeof first.listAll).toBe('function');
   });
 });

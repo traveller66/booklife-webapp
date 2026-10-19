@@ -98,6 +98,11 @@ describe('the stories client', () => {
     fetchMock.mockImplementation(json(undefined, 204));
     await expect(deleteStory(story.id)).resolves.toBeUndefined();
     expect(lastCall()).toMatchObject({ url: `/api/stories/${story.id}`, method: 'DELETE' });
+    // The cast is kept as sketches unless the writer chose otherwise; only that choice travels (V13).
+    await deleteStory(story.id, 'keep');
+    expect(lastCall()).toMatchObject({ url: `/api/stories/${story.id}`, method: 'DELETE' });
+    await deleteStory(story.id, 'delete');
+    expect(lastCall()).toMatchObject({ url: `/api/stories/${story.id}?characters=delete`, method: 'DELETE' });
   });
 });
 

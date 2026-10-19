@@ -19,6 +19,7 @@ import {
 } from '../../lib/manuscript';
 import { countWords, describePages, describeWords } from '../../lib/words';
 import { useSceneAutosave } from './autosave';
+import { DraftNotice } from './DraftNotice';
 import { useEditor } from './context';
 import styles from './WriteView.module.css';
 
@@ -177,7 +178,7 @@ function SceneEditor({
   const [title, setTitle] = useState(scene.title);
   const [body, setBody] = useState(scene.body);
   const patch = diffProse(scene, title, body);
-  const { dirty, saveState, problem, save } = useSceneAutosave(scene.id, patch, onSaved);
+  const { dirty, saveState, problem, retrying, save } = useSceneAutosave(scene.id, patch, onSaved);
   const words = countWords(body);
   const pages = describePages(words);
 
@@ -191,7 +192,9 @@ function SceneEditor({
   const status = dirty
     ? saveState === 'saving'
       ? copy.saving
-      : copy.unsaved
+      : retrying
+        ? copy.retrying
+        : copy.unsaved
     : saveState === 'saved'
       ? copy.saved
       : '';
@@ -242,6 +245,13 @@ function SceneEditor({
           {copy.bodyHint}
         </span>
       </div>
+      <DraftNotice
+        scene={scene}
+        onRestore={(draft) => {
+          if (draft.title !== undefined) setTitle(draft.title);
+          if (draft.body !== undefined) setBody(draft.body);
+        }}
+      />
       {problem ? (
         <p className="alert" role="alert">
           {problem}

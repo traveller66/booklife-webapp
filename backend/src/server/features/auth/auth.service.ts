@@ -85,7 +85,9 @@ export function createAuthService(
       if (!found || !matches)
         throw new AuthError('invalid', WRONG_LOGIN, [{ path: 'password', message: WRONG_LOGIN }]);
       await repository.markSignedIn(found.id);
+      // Housekeeping rides on a sign-in rather than on a clock, so nothing wakes the database by itself (step 33).
       await repository.deleteExpiredSessions();
+      await repository.deleteSpentInvites();
       return sessionFor(found.id);
     },
 

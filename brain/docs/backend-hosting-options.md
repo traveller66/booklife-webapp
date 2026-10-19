@@ -38,7 +38,9 @@ your server running is the better fit.
 - Lets you set **environment variables** in its dashboard.
 - Gives the app a `PORT` to listen on. `next start` reads `PORT`
   automatically (`npm start` passes 8457 for local use; hosts override it).
-- Calls a **health-check path** (`/api/health`) to know the app is up.
+- Calls a **health-check path** (`/api/health`) to know the app is up. Since
+  step 33 that path answers without touching the database, so the probes do
+  not keep Neon awake; `/api/health?database=true` is the deep check for people.
 - Sends the caller's real address in `X-Forwarded-For`, which the rate
   limiter reads. Every reverse proxy does.
 
@@ -168,6 +170,6 @@ some browsers block. Prefer A.
 - [ ] No secrets in git: `git grep -iE "password|secret|token" -- ':!*.md'` shows only code that handles them, never values.
 - [ ] `NODE_ENV=production` is set on the host (the tests prove error details are hidden under it).
 - [ ] `CORS_ALLOWED_ORIGINS` lists only your own addresses.
-- [ ] The health check answers `ok` with the expected `schemaVersion` from the host's address.
+- [ ] The health check answers `ok` from the host's address, and `/api/health?database=true` adds the expected `schemaVersion`.
 - [ ] The host's address is in the Vercel rewrite, and the site's `/api/health` answers through it.
 - [ ] Rate limiting observed from outside: a burst gets 429s.

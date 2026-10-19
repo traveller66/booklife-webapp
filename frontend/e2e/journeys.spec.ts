@@ -70,8 +70,8 @@ test.describe('navigation', () => {
     await nav.getByText('Workshop').click();
     await expect(nav.getByRole('link', { name: 'Characters' })).toBeVisible();
     await nav.getByRole('link', { name: 'Characters' }).click();
-    // Characters is live (step 13a): its page is the way in to a story's cast.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Whose Story?');
+    // Characters is live (step 13a; since V12 everyone the writer has, sketches first).
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Characters');
   });
 
   test('the menu sheet closes on Escape and on a tap outside', async ({ page }, info) => {

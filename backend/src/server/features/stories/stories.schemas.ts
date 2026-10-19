@@ -67,6 +67,19 @@ export const ListStoriesQuerySchema = z.strictObject({
     .transform((value) => value === 'true'),
 });
 
+/**
+ * DELETE /api/stories/:id query string: what happens to the story's cast.
+ * Keeping them, as sketches (V13: the database's own default), is the safe
+ * choice and the default; 'delete' takes them with the story.
+ */
+export const CAST_FATES = ['keep', 'delete'] as const;
+export type CastFate = (typeof CAST_FATES)[number];
+
+export const DeleteStoryQuerySchema = z.strictObject({
+  characters: z.enum(CAST_FATES).default('keep'),
+});
+
 export type CreateStoryInput = z.infer<typeof CreateStorySchema>;
 export type UpdateStoryInput = z.infer<typeof UpdateStorySchema>;
 export type ListStoriesQuery = z.infer<typeof ListStoriesQuerySchema>;
+export type DeleteStoryQuery = z.infer<typeof DeleteStoryQuerySchema>;

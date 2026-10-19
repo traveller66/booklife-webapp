@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editor } from '../../content/site';
+import { recallDraft, rememberDraft } from '../../lib/drafts';
 import { AUTOSAVE_DELAY_MS } from '../../lib/manuscript';
 import { fakeApi, makeChapter, makeScene, makeStory, type FakeApi } from '../../test/fake-api';
 import { renderAt } from '../../test/render';
@@ -22,6 +23,7 @@ describe('ChapterView', () => {
   });
 
   function book() {
+    localStorage.clear();
     const story = makeStory({ title: 'Mist' });
     const one = makeChapter(story.id, { position: 1, title: 'one', summary: 'Wren waits.' });
     const two = makeChapter(story.id, { position: 2 });
@@ -229,5 +231,25 @@ describe('ChapterView', () => {
     const { container } = await open(story.id, one.id);
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
+
+  it('offers kept words back for the one scene that has them, to restore or discard', async () => {
+    const { story, one, a, c } = book();
+    rememberDraft(a.id, { body: 'She waited. Then the mist came.' });
+    rememberDraft(c.id, { body: 'Night fell.' });
+    await open(story.id, one.id);
+    const notices = screen.getAllByRole('region', { name: editor.write.recover.heading });
+    expect(notices).toHaveLength(2);
+    const lane = scene('The Lane');
+    fireEvent.click(within(lane).getByRole('button', { name: editor.write.recover.restore }));
+    expect(box('The Lane')).toHaveValue('She waited. Then the mist came.');
+    expect(
+      within(lane).queryByRole('region', { name: editor.write.recover.heading }),
+    ).not.toBeInTheDocument();
+    const dusk = scene('Dusk');
+    fireEvent.click(within(dusk).getByRole('button', { name: editor.write.recover.discard }));
+    expect(box('Dusk')).toHaveValue('Night.');
+    expect(recallDraft(c.id)).toBeNull();
+    expect(screen.queryAllByRole('region', { name: editor.write.recover.heading })).toHaveLength(0);
   });
 });

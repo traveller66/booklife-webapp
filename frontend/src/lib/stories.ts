@@ -74,8 +74,13 @@ export function updateStory(id: string, patch: StoryPatch): Promise<Story> {
   }).then((data) => data.story);
 }
 
-export function deleteStory(id: string): Promise<void> {
-  return api<void>(`/api/stories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/** What happens to a story's cast when the story goes: kept as sketches (the default), or deleted with it. */
+export type CastFate = 'keep' | 'delete';
+
+export function deleteStory(id: string, cast: CastFate = 'keep'): Promise<void> {
+  return api<void>(`/api/stories/${encodeURIComponent(id)}${cast === 'delete' ? '?characters=delete' : ''}`, {
+    method: 'DELETE',
+  });
 }
 
 /** The editable fields of a story, as the form holds them. */

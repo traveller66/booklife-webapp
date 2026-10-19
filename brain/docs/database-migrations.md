@@ -66,8 +66,8 @@ Flyway's official **Docker image**, which includes its own Java.
 - GitHub checks (`.github/workflows/ci.yml`) apply every migration to a
   brand new Postgres on every push, and run the schema tests against it. A
   broken migration fails there before it can reach a real database.
-- The backend's health check (`/api/health`) reports the latest applied
-  version as `schemaVersion`.
+- The backend's deep health check (`/api/health?database=true`) reports the
+  latest applied version as `schemaVersion`.
 
 ## The rules
 

@@ -179,6 +179,40 @@ describe.skipIf(!url)('the auth and family repositories against a real Postgres'
     expect(await auth.accountForSession(digest(live))).toBeNull();
   });
 
+  it('forgets invites spent or run out more than a week ago, and keeps the rest (step 33)', async () => {
+    const owner = (await auth.claim(seeded, 'Rick', 'rick@example.com', HASH))!;
+    const hashes = {
+      live: digest(newToken()),
+      justUsed: digest(newToken()),
+      usedLongAgo: digest(newToken()),
+      justExpired: digest(newToken()),
+      expiredLongAgo: digest(newToken()),
+    };
+    for (const hash of Object.values(hashes))
+      await family.createInvite(owner, { purpose: 'join', note: '', forAccountId: null }, hash);
+    await db.query('UPDATE invites SET used_at = now() WHERE code_hash = $1', [hashes.justUsed]);
+    await db.query("UPDATE invites SET used_at = now() - interval '8 days' WHERE code_hash = $1", [
+      hashes.usedLongAgo,
+    ]);
+    await db.query(
+      "UPDATE invites SET created_at = now() - interval '8 days', expires_at = now() - interval '1 hour' WHERE code_hash = $1",
+      [hashes.justExpired],
+    );
+    await db.query(
+      "UPDATE invites SET created_at = now() - interval '30 days', expires_at = now() - interval '8 days' WHERE code_hash = $1",
+      [hashes.expiredLongAgo],
+    );
+    expect(await auth.deleteSpentInvites()).toBe(2);
+    const { rows } = await db.query<{ code_hash: string }>(
+      'SELECT code_hash FROM invites WHERE code_hash = ANY($1::text[]) ORDER BY code_hash',
+      [Object.values(hashes)],
+    );
+    expect(rows.map((r) => r.code_hash).sort()).toEqual(
+      [hashes.live, hashes.justUsed, hashes.justExpired].sort(),
+    );
+    expect(await auth.deleteSpentInvites()).toBe(0);
+  });
+
   it('sets a new password from a reset link, ends every session of that person only, and spends the link', async () => {
     const owner = (await auth.claim(seeded, 'Rick', 'rick@example.com', HASH))!;
     const mum = (await auth.join(digest(await joinLink(owner)), 'Mum', 'mum@example.com', HASH))!;

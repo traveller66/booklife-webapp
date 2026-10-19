@@ -146,10 +146,28 @@ describe('stories service', () => {
   });
 
   describe('remove', () => {
-    it('deletes', async () => {
+    it('deletes, keeping the cast as sketches unless told otherwise', async () => {
       repo.remove.mockResolvedValue(true);
       await expect(service.remove(ACCOUNT, ID)).resolves.toBeUndefined();
-      expect(repo.remove).toHaveBeenCalledWith(ACCOUNT, ID);
+      expect(repo.remove).toHaveBeenCalledWith(ACCOUNT, ID, 'keep');
+      await service.remove(ACCOUNT, ID, {});
+      expect(repo.remove).toHaveBeenLastCalledWith(ACCOUNT, ID, 'keep');
+      await service.remove(ACCOUNT, ID, { characters: 'delete' });
+      expect(repo.remove).toHaveBeenLastCalledWith(ACCOUNT, ID, 'delete');
+    });
+
+    it('refuses a choice it does not know, before touching the database', async () => {
+      for (const bad of [
+        { characters: 'burn' },
+        { characters: '' },
+        { cast: 'keep' },
+        { characters: ['keep'] },
+      ]) {
+        const error = await failure(service.remove(ACCOUNT, ID, bad));
+        expect(error.code, JSON.stringify(bad)).toBe('invalid');
+        expect(error.message).toBe('That is not a way to delete a story.');
+      }
+      expect(repo.remove).not.toHaveBeenCalled();
     });
 
     it('says not found when nothing was there, or the id is malformed', async () => {

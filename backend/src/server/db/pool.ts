@@ -24,7 +24,8 @@ export function getPool(): Pool {
       connectionString: DATABASE_URL,
       max: 5, // plenty for one writer; hosted free tiers limit connections
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      // Long enough for Neon to wake a suspended compute (a few seconds) rather than fail the first request after a quiet spell (step 33).
+      connectionTimeoutMillis: 15_000,
       // A query that runs this long is a bug, not a wait.
       statement_timeout: 10_000,
     });

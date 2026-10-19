@@ -2,9 +2,11 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { editor } from '../../content/site';
+import { recallDraft, rememberDraft } from '../../lib/drafts';
 import { AUTOSAVE_DELAY_MS, diffProse } from '../../lib/manuscript';
 import { fakeApi, makeChapter, makeCharacter, makeScene, makeStory, type FakeApi } from '../../test/fake-api';
 import { renderAt } from '../../test/render';
+import { RETRY_DELAYS_MS } from './autosave';
 
 const copy = editor.write;
 
@@ -13,6 +15,7 @@ describe('WriteView', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
+    localStorage.clear();
   });
 
   afterEach(() => {
@@ -40,6 +43,57 @@ describe('WriteView', () => {
 
   /** The prose form, told apart from the outline form under it by its name. */
   const prose = (name: string) => within(screen.getByRole('form', { name }));
+
+  it('offers back words this browser kept that the workshop never got, and saves them once restored', async () => {
+    const { story, a } = book();
+    rememberDraft(a.id, { body: 'She waited. Then the mist came.' });
+    await open(story.id, a.id);
+    const notice = screen.getByRole('region', { name: copy.recover.heading });
+    expect(within(notice).getByText(copy.recover.text, { exact: false })).toBeInTheDocument();
+    expect(screen.getByLabelText(copy.bodyLabel)).toHaveValue('She waited.');
+    fireEvent.click(within(notice).getByRole('button', { name: copy.recover.restore }));
+    expect(screen.queryByRole('region', { name: copy.recover.heading })).not.toBeInTheDocument();
+    expect(screen.getByLabelText(copy.bodyLabel)).toHaveValue('She waited. Then the mist came.');
+    await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS + 50));
+    await waitFor(() => expect(prose('The Lane').getByRole('status')).toHaveTextContent(copy.saved));
+    expect(api.scenes.find((s) => s.id === a.id)?.body).toBe('She waited. Then the mist came.');
+    expect(recallDraft(a.id)).toBeNull();
+  });
+
+  it('lets the writer discard kept words, and offers nothing when the server has them already', async () => {
+    const { story, a, b } = book();
+    rememberDraft(a.id, { body: 'Discarded.' });
+    rememberDraft(b.id, { body: 'one two' });
+    await open(story.id, a.id);
+    const notice = screen.getByRole('region', { name: copy.recover.heading });
+    fireEvent.click(within(notice).getByRole('button', { name: copy.recover.discard }));
+    expect(screen.queryByRole('region', { name: copy.recover.heading })).not.toBeInTheDocument();
+    expect(recallDraft(a.id)).toBeNull();
+    expect(screen.getByLabelText(copy.bodyLabel)).toHaveValue('She waited.');
+    // Scene 2's kept words are the server's words already: nothing to offer there.
+    fireEvent.click(screen.getByRole('link', { name: copy.next }));
+    await screen.findByRole('form', { name: 'Scene 2' });
+    expect(screen.queryByRole('region', { name: copy.recover.heading })).not.toBeInTheDocument();
+  });
+
+  it('says it is trying again when the workshop is away, keeps the words here, and lands them when it is back', async () => {
+    const { story, a } = book();
+    await open(story.id, a.id);
+    api.failAt(`/api/scenes/${a.id}`, 'unreachable');
+    fireEvent.change(screen.getByLabelText(copy.bodyLabel), { target: { value: 'She waited. Away.' } });
+    await act(() => vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS + 50));
+    await waitFor(() => expect(prose('The Lane').getByRole('status')).toHaveTextContent(copy.retrying));
+    expect(prose('The Lane').getByRole('alert')).toBeInTheDocument();
+    expect(recallDraft(a.id)?.patch.body).toBe('She waited. Away.');
+    expect(api.scenes.find((s) => s.id === a.id)?.body).toBe('She waited.');
+
+    api.failAt(`/api/scenes/${a.id}`, 'ok');
+    await act(() => vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0] + 50));
+    await waitFor(() => expect(prose('The Lane').getByRole('status')).toHaveTextContent(copy.saved));
+    expect(api.scenes.find((s) => s.id === a.id)?.body).toBe('She waited. Away.');
+    expect(recallDraft(a.id)).toBeNull();
+    expect(prose('The Lane').queryByRole('alert')).not.toBeInTheDocument();
+  });
 
   it('opens the scene with its prose, its place in the book, and the scenes either side', async () => {
     const { story, a, b } = book();
