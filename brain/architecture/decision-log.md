@@ -869,3 +869,22 @@ service worker or IndexedDB for the drafts (a title and a body per scene fit
 500 on a page as "out of reach" with the auto-retry notice (the longer
 connect timeout removes the common cause, and the pages' tests pin the
 server's words on a 500).
+
+## 2026-10-19 · An icon-only button is named on the button, and grouped bumps land one merge each
+
+A button whose only content is an icon carries `aria-label` on the button;
+the icon is decorative (no `title`). Until axe-core 4.14 the name was read
+from the SVG's `<title>` and every tool agreed; 4.14 stopped reading it, and
+a name that depends on how a tool walks an SVG is not a name to rely on.
+`Icon.tsx` says so for the next one. **Rejected:** keeping the title and
+adding `aria-label` beside it (two names to keep in step); switching
+`button-name` off in the tests (the finding is real for a screen reader that
+reads as axe does).
+
+Dependabot's grouped branches are merged into `dev` as merge commits, one
+per branch, each with `--no-commit` and committed only when `npm run check`
+is green, the frontend's also after the Chromium journeys; a fix a bump
+needs goes in its own commit before the merge. Where a rule cannot mean
+anything in jsdom (no layout: colour contrast, or two landmarks the
+stylesheet never shows together), that one test leaves the rule out with
+the reason beside it; the browser journeys run axe for real.

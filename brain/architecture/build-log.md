@@ -3612,3 +3612,41 @@ move between stories), which needs Rick's account; Neon's compute hours
 after the health-check change, to read around 2026-10-25; CI's result for
 the push to `main` (the Actions tab).
 
+
+### Dependabot's 2026-10-14 Bumps · Merged
+
+Three grouped update branches (minor and patch only, as `dependabot.yml`
+asks), each into `dev` after the full check, on 2026-10-19.
+
+| Bump | What | Checked | Landed |
+| --- | --- | --- | --- |
+| Tools | Prettier 3.9.9 → 3.9.10 | `prettier --check .` unchanged; full `npm run check` of both apps | Rick's merge of PR #21 (`02d1321`), then `main` by PR #24 |
+| Backend | Next 16.3.8 → 16.4.0, @types/node 24.19.2, typescript-eslint 8.71.1 | `next build` (Turbopack); full check, 1150 tests, coverage unchanged | Rick's merge of PR #22 (`8e330c1`), then `main` by PR #24 |
+| Frontend | @playwright/test 1.64.0, Vite 7.3.7, axe-core 4.14.0, jsdom 30.1.2, @types/node, typescript-eslint | full check, 982 tests, 97.74 / 92.37 / 97.69 / 98.79; Chromium journeys 116 passed, 4 skipped, 2 drag journeys load-bound and green alone | `3e4df4f` on `dev`, after the fix below |
+
+**What axe-core 4.14 found.** Its `button-name` rule no longer takes a
+button's name from the `<title>` of the SVG inside it. Three buttons were
+named that way, all icon-only Close buttons: the Jot dialog's, the menu
+sheet's, the binder drawer's. Only Jot's test caught it; the other two sit
+in dialogs no test had opened before running axe. The cause was pinned by
+running the same test with axe 4.13 aliased in under the new jsdom, where it
+passes. The fix (`b52905e`, before the merge, so the merge stays a pure
+bump): `aria-label` on the button, the icon decorative, the rule written
+into `Icon.tsx`'s doc comment; an axe check with the menu sheet open and
+with the binder open as a drawer. The drawer check leaves `landmark-unique`
+out: jsdom has no layout, so the rail's panel and the drawer are both "in
+view" there, two navigation landmarks named alike, while the stylesheet
+shows one or the other (`.panel` is `display: none` under 60rem, the opener
+above it) and the phone journey asserts it.
+
+axe 4.14 also enables `label-content-name-mismatch`, whose icon-ligature
+check draws on a canvas; jsdom has none and logged "not implemented" 46
+times per run. `src/test/setup.ts` now answers `getContext()` with null
+quietly, which is what jsdom returned anyway.
+
+**Verified / not verified:** the session note,
+`chat-history/2026-10-19-dependabot-bumps.md`. Not run: Firefox and WebKit
+in Docker (no journey changed; `tools/browsers/run.mjs` reads the Playwright
+version from the installed package, and `v1.64.0-noble` exists). Noted for
+later: npm warns that ESLint 9 is no longer supported; ESLint 10 is a major,
+one at a time, by hand.

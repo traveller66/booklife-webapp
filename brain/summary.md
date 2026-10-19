@@ -11,11 +11,54 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `21da2ce` on `main` (the merge of `dev`, 2026-10-19); `dev` is at `6774a32` plus the notes commit for this entry |
-| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub. `main` deployed on 2026-10-19: Render and Vercel were both serving the new code within two minutes of the push. The Vercel preview of `dev` now matches the live site, since the API has the routes it asks for |
-| **Live** | `main` through step 33 (the merge `21da2ce`, made on Rick's PC with git on his word, no pull request); Neon at **V13** |
+| **Last commit** | `3e4df4f` on `dev` (the frontend bump's merge) plus the notes commit for this entry; `main` is at `03bc779` (Rick's merge of `dev`, pull request #24, 2026-10-19) |
+| **Pushed?** | **`dev` not yet.** Three commits wait for Rick's push: the close-button fix `b52905e`, the frontend bump's merge `3e4df4f`, and these notes. `main` is pushed and deployed: Prettier 3.9.10 and Next 16.4 have been live since Rick's merge, the live API's cheap health check answering as before |
+| **Live** | `main` through step 33 plus the tools and backend bumps (`03bc779`, PR #24 by Rick); Neon at **V13** |
 | **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | Rick: click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; the three Dependabot branches of 2026-10-14 (Next 16.4, Vite 7.3.7, Playwright 1.64 and friends; the Playwright bump needs the Docker image tag in `tools/browsers` to match); pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop; majors one at a time |
+| **Open items** | Rick: push `dev` (GitHub then marks PR #23 merged; the three Dependabot branches can go once their PRs show merged), and merge `dev` into `main` when he wants the close-button names and the frontend toolchain live; click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-10-19 · Dependabot's Three Bumps of 2026-10-14
+
+**What changed.** The packages the app is built and tested with moved up a
+notch, nothing the writer sees: Prettier 3.9.10 (the formatter), Next 16.4
+(the API's framework), and in the website's toolbox Playwright 1.64, Vite
+7.3.7, axe-core 4.14 and jsdom 30.1.2, with small type and lint updates on
+both sides. One real find came with axe-core 4.14: its accessibility check
+no longer takes a button's name from the picture inside it, so the three
+icon-only Close buttons (the Jot dialog, the menu sheet, the binder's
+drawer) had no name for it. They now carry their name on the button itself.
+
+**Where.** Root, `backend/` and `frontend/` package files (Dependabot's
+branches, merged one at a time); `JotButton.tsx`, `AppShell.tsx`,
+`Binder.tsx` and `Icon.tsx` (the names); `AppShell.test.tsx` and
+`Binder.test.tsx` (an axe check with the sheet and the drawer open);
+`src/test/setup.ts` (jsdom answers "no canvas" quietly, which axe 4.14 now
+asks about on every run).
+
+**Why.** Dependabot opened the three on 2026-10-14; each was to land only
+after the full check. The tools and backend bumps passed here, and Rick
+merged their pull requests on GitHub while the frontend one ran (#21, #22,
+then `dev` into `main` as #24). The frontend bump failed one test in CI and
+here alike; the cause was pinned to axe-core 4.14 by running the same test
+with 4.13 swapped in, and fixed in the app rather than in the test, since a
+screen reader that reads the way axe does would hear "button" and nothing
+else.
+
+**Functional impact.** None visible. The live API runs on Next 16.4 since
+Rick's merge (its health check answers as before, every security header in
+place). On `dev`, waiting for a push: the three Close buttons announce
+"Close", "Close menu" and "Close the book" to whatever assistive technology
+reads them, and the test runs are quieter.
+
+**Tested.** Each bump: `npm run check` of both apps against the Docker
+Postgres at V13 (frontend 982 tests in 86 files, coverage 97.74 / 92.37 /
+97.69 / 98.79; backend 1150 tests in 109 files, 99.95 / 99.35 / 100 / 100),
+Prettier's check over the repo, the Next 16.4 production build. The frontend
+bump also ran the Chromium journeys on Playwright 1.64: 116 passed, 4
+skipped by design, 2 desktop corkboard drag journeys failed under fourteen
+workers and passed rerun alone, as in the step 33 run. Not done: the Firefox
+and WebKit run in Docker (no journey changed; the image for 1.64 exists and
+`tools/browsers` picks it by itself).
 
 ## 2026-10-19 · Steps 31 to 33 are live
 

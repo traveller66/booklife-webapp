@@ -26,7 +26,10 @@ Scrivener; PR #16). Step 29 (a scene's status, V11) and step 30 are live
 (PRs #19, #20). Steps 31 and 32 (characters of their own and the sketch; a
 deleted story asks about its cast; migrations V12 and V13) and step 33
 (lighter on the database) went live on 2026-10-19: V12 then V13 on Neon
-first, then `dev` merged into `main` from Rick's PC (`21da2ce`). The
+first, then `dev` merged into `main` from Rick's PC (`21da2ce`). Dependabot's
+bumps of 2026-10-14 followed on 2026-10-19: Prettier 3.9.10 and Next 16.4 are
+live (PRs #21, #22, #24); the frontend's (Playwright 1.64, Vite 7.3.7,
+axe-core 4.14) is on `dev` with the close buttons it made axe name properly. The
 running summary for Rick is [../summary.md](../summary.md).
 
 ---
