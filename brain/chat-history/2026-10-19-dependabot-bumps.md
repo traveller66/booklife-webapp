@@ -30,6 +30,15 @@ two of the three pull requests on GitHub himself while the checks ran here.
   stubbed to answer null quietly. Then the bump merged as `3e4df4f`.
 - **Chromium 156 for Playwright 1.64** installed (118 MB); the 1.63 build
   went with it.
+- **Later the same evening:** Dependabot ran again (21:17 UTC) and Rick
+  merged its fresh backend group as PR #25 (Next 16.4.2, React 19.3.1, Zod
+  4.6.7, Vitest and coverage 5.0.5, typescript-eslint 8.71.2) into `dev` at
+  17:46 CDT, on CI's word. This checkout merged his `dev` in (`290b551`) and
+  ran the backend's build and check on the tip: green (`next build` on 16.4.2, 1150 tests in 109 files, coverage 99.95 / 99.35 / 100 / 100, unchanged).
+  Dependabot also closed PR #23 and opened a twelve-update frontend group Dependabot opened in place of #23 (React 19.3.1, @axe-core/playwright 4.14, Playwright 1.64.1, Vitest and coverage 5.0.5, jsdom 30.1.3, marked 18.1.1 and the rest; branch `frontend-2f632abdad`); the
+  six updates merged here as `3e4df4f` stay on `dev`, so that pull request
+  should shrink to the other six once Dependabot rebases it on the pushed
+  `dev`.
 - **Notes:** this file, the summary's entry and state block, the build log's
   "Dependabot's 2026-10-14 bumps" subsection, a decision-log entry on naming
   icon-only buttons, the end-to-end status paragraph, the memory.
@@ -85,6 +94,9 @@ two of the three pull requests on GitHub himself while the checks ran here.
 
 ## Not verified
 
+- Rick's PR #25 (the backend's seven updates) was merged on CI's word; here
+  only the backend's build and check ran on the merged tip, not the
+  journeys (the frontend is untouched by it).
 - The Firefox and WebKit journeys on Playwright 1.64 (the Docker run, about
   13 minutes); and the Chromium journeys on a quiet machine with every
   worker, which would show whether the two drag journeys still need load to
@@ -103,14 +115,16 @@ two of the three pull requests on GitHub himself while the checks ran here.
 
 ## Open / next
 
-1. Rick: `git push origin dev` (three commits: `b52905e`, `3e4df4f`, the
-   notes). PR #23 then shows merged; delete the Dependabot branches if
-   GitHub has not.
+1. Rick: `git push origin dev` (five commits: `b52905e`, `3e4df4f`, the
+   notes, `290b551`, the notes' correction). PR #23 is already closed,
+   superseded; its branch is gone.
 2. Rick: merge `dev` into `main` when he wants the close-button names and
    the frontend toolchain live (no migration involved).
-3. From the last session: the live Characters page signed in; Neon's compute
+3. The twelve-update frontend group Dependabot opened in place of #23 (React 19.3.1, @axe-core/playwright 4.14, Playwright 1.64.1, Vitest and coverage 5.0.5, jsdom 30.1.3, marked 18.1.1 and the rest; branch `frontend-2f632abdad`): the full check and the Chromium journeys, in a session of its own,
+   after the push.
+4. From the last session: the live Characters page signed in; Neon's compute
    hours around 2026-10-25 (needs Rick's words).
-4. ESLint 10 and the other majors, one at a time, by hand (`npm outdated`
+5. ESLint 10 and the other majors, one at a time, by hand (`npm outdated`
    in each folder lists them).
-5. From before: Firefox on Rick's desktop; pictures out of Postgres near
+6. From before: Firefox on Rick's desktop; pictures out of Postgres near
    0.5 GB.

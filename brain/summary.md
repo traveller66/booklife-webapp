@@ -11,11 +11,11 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `3e4df4f` on `dev` (the frontend bump's merge) plus the notes commit for this entry; `main` is at `03bc779` (Rick's merge of `dev`, pull request #24, 2026-10-19) |
-| **Pushed?** | **`dev` not yet.** Three commits wait for Rick's push: the close-button fix `b52905e`, the frontend bump's merge `3e4df4f`, and these notes. `main` is pushed and deployed: Prettier 3.9.10 and Next 16.4 have been live since Rick's merge, the live API's cheap health check answering as before |
+| **Last commit** | `290b551` on `dev` (the merge of GitHub's `dev`, which carries Rick's PR #25) plus the notes commit for this entry; `main` is at `03bc779` (Rick's merge of `dev`, pull request #24, 2026-10-19) |
+| **Pushed?** | **`dev` not yet.** Five commits wait for Rick's push: the close-button fix `b52905e`, the frontend bump's merge `3e4df4f`, the notes `667ebce`, the merge of GitHub's `dev` `290b551` and the notes' correction. `main` is pushed and deployed: Prettier 3.9.10 and Next 16.4 have been live since Rick's merge, the live API's cheap health check answering as before |
 | **Live** | `main` through step 33 plus the tools and backend bumps (`03bc779`, PR #24 by Rick); Neon at **V13** |
 | **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | Rick: push `dev` (GitHub then marks PR #23 merged; the three Dependabot branches can go once their PRs show merged), and merge `dev` into `main` when he wants the close-button names and the frontend toolchain live; click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Open items** | Rick: push `dev` and merge it into `main` when he wants the close-button names and the frontend toolchain live (no migration); then the twelve-update frontend group Dependabot opened in place of #23 (React 19.3.1, @axe-core/playwright 4.14, Playwright 1.64.1, Vitest and coverage 5.0.5, jsdom 30.1.3, marked 18.1.1 and the rest; branch `frontend-2f632abdad`), with the full check and the journeys, in a session of its own; click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
 
 ## 2026-10-19 · Dependabot's Three Bumps of 2026-10-14
 
@@ -59,6 +59,14 @@ skipped by design, 2 desktop corkboard drag journeys failed under fourteen
 workers and passed rerun alone, as in the step 33 run. Not done: the Firefox
 and WebKit run in Docker (no journey changed; the image for 1.64 exists and
 `tools/browsers` picks it by itself).
+
+**Later the same evening.** Dependabot ran again at 21:17 UTC with a fresh
+backend group (Next 16.4.2, React 19.3.1, Zod 4.6.7, Vitest and its coverage
+5.0.5, typescript-eslint 8.71.2), which Rick merged into `dev` as PR #25, and
+a twelve-update frontend group in place of #23, which it closed. This
+checkout took his `dev` in (`290b551`) and ran the backend's build and check
+on that tip: green (`next build` on 16.4.2, 1150 tests in 109 files, coverage 99.95 / 99.35 / 100 / 100, unchanged). The six frontend updates already merged here stay on `dev`; the new
+pull request is the next bump to take, with React 19.3.1 among its twelve.
 
 ## 2026-10-19 · Steps 31 to 33 are live
 

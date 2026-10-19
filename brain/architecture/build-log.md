@@ -3650,3 +3650,11 @@ in Docker (no journey changed; `tools/browsers/run.mjs` reads the Playwright
 version from the installed package, and `v1.64.0-noble` exists). Noted for
 later: npm warns that ESLint 9 is no longer supported; ESLint 10 is a major,
 one at a time, by hand.
+
+**Afterwards, the same evening:** Dependabot ran again (21:17 UTC); Rick
+merged its fresh backend group as PR #25 (Next 16.4.2, React 19.3.1, Zod
+4.6.7, Vitest and coverage 5.0.5, typescript-eslint 8.71.2) into `dev`, and
+it closed PR #23 for a twelve-update frontend group (React 19.3.1,
+@axe-core/playwright 4.14, Playwright 1.64.1 and the rest), the next bump to
+take. The checkout merged his `dev` in (`290b551`); the backend's build and
+check on that tip: green (`next build` on 16.4.2, 1150 tests in 109 files, coverage 99.95 / 99.35 / 100 / 100, unchanged).
