@@ -14,21 +14,20 @@ to the guide with the details.
 - **Go-live** steps (hosted database, hosted backend) happen whenever you're
   ready to put data features online, usually alongside phase 3.
 
-**Status (2026-10-06):** phase 1 and phase 2 steps 12 to 18 are built (every
+**Status (2026-10-19):** phase 1 and phase 2 steps 12 to 18 are built (every
 tool in the workshop), and so is phase 3's sign-in for the owner and family
-(step 22), all of it live: Neon is at V11 and `main` has everything up to
-build log step 28. The website at https://booklife-webapp.vercel.app talks
+(step 22), all of it live: Neon is at V13 and `main` has everything up to
+build log step 33. The website at https://booklife-webapp.vercel.app talks
 to the API on Render (`https://booklife-api.onrender.com`), which talks to
 the Neon database. The code is on GitHub with CI on every push. Beyond this
 list, step 27 (a manuscript downloaded as a .txt or .md file) is live
 too (PR #15), and so is step 28 (the binder and the corkboard, after
-Scrivener; PR #16). Step 29 (a scene's status, V11, already on Neon; a
-chapter read as one) and step 30 are live (PRs #19, #20). Steps 31 and 32
-(characters of their own and the sketch; a deleted story asks about its
-cast; **migrations V12 and V13, not yet on Neon**) and step 33 (lighter on
-the database) are on `dev` on GitHub, pushed 2026-10-18, not yet on `main`:
-V12 then V13 go to Neon before `main` deploys them. The running summary for
-Rick is [../summary.md](../summary.md).
+Scrivener; PR #16). Step 29 (a scene's status, V11) and step 30 are live
+(PRs #19, #20). Steps 31 and 32 (characters of their own and the sketch; a
+deleted story asks about its cast; migrations V12 and V13) and step 33
+(lighter on the database) went live on 2026-10-19: V12 then V13 on Neon
+first, then `dev` merged into `main` from Rick's PC (`21da2ce`). The
+running summary for Rick is [../summary.md](../summary.md).
 
 ---
 

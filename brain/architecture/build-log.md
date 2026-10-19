@@ -3585,3 +3585,30 @@ Three things the picture settles:
   reasoned from Render's probe behaviour and Neon's five-minute idle rule,
   not measured live.
 - Nothing pushed; V12 and V13 still to go to Neon before `main` deploys.
+
+### Steps 31 to 33 · Live
+
+On 2026-10-19 Rick answered the session's opening summary with "those steps
+are fine go ahead". Neon first, then `main`, as the notes above asked.
+
+| Place | What |
+| --- | --- |
+| Neon `booklife` | V12 `characters outside stories` and V13 `story delete keeps cast` applied 2026-10-19 at 17:55 UTC from the `flyway/flyway:11` image (the runner rebuilt in the session scratchpad from 23c's recipe; Docker Desktop was not running and was started for it); `info` before: 1 to 11 Success, 12 and 13 Pending; `migrate` 0.8 s; `validate` 13 validated |
+| `main` | `dev` merged from Rick's PC with git (`21da2ce`, no pull request) and pushed at 18:01 UTC; `dev` itself unchanged |
+| Render | redeployed within two minutes: the cheap `/api/health` answers `"database": {"status": "not asked"}` (step 33's code), `?database=true` says `schemaVersion` 13, `GET /api/characters` answers 401 where the old code answered 404 |
+| Vercel | serves `index-BVIURl4O.js`, the same name as a local `vite build` of `main` |
+
+The push needed the GitHub account named: Git Credential Manager on this PC
+now holds more than one GitHub account and opens a "Select an account"
+window that a session cannot see, so the command hangs.
+`git -c credential.username=traveller66` picks Rick's account without it.
+
+**Verified:** Flyway's own output; the live health checks and the
+characters route before and after the deploy; the bundle name against a
+local build.
+
+**Not verified:** the live Characters page signed in (sketches listed, a
+move between stories), which needs Rick's account; Neon's compute hours
+after the health-check change, to read around 2026-10-25; CI's result for
+the push to `main` (the Actions tab).
+
