@@ -100,8 +100,13 @@ export function JotButton() {
         <form className={styles.form} onSubmit={submit} noValidate>
           <div className={styles.head}>
             <h2 id={heading}>{copy.heading}</h2>
-            <button type="button" className={styles.close} onClick={() => dialog.current?.close()}>
-              <Icon name="close" size={22} title={copy.close} />
+            <button
+              type="button"
+              className={styles.close}
+              aria-label={copy.close}
+              onClick={() => dialog.current?.close()}
+            >
+              <Icon name="close" size={22} />
             </button>
           </div>
           <div className="field">

@@ -7,7 +7,11 @@ interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName;
   /** Pixel size; the icon is square. */
   size?: number;
-  /** Set when the icon carries meaning on its own; otherwise it is decorative. */
+  /**
+   * Set when the icon carries meaning on its own; otherwise it is decorative. A button whose
+   * only content is the icon names itself with aria-label instead: axe-core 4.14 reads no
+   * button name from an SVG title (2026-10-19).
+   */
   title?: string;
 }
 

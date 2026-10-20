@@ -208,4 +208,16 @@ describe('Binder', () => {
     const results = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
+
+  it('has no axe violations with the book open as a drawer', async () => {
+    const { container } = renderBinder(`/stories/${story.id}/manuscript`);
+    fireEvent.click(screen.getByRole('button', { name: copy.open }));
+    expect(screen.getByRole('dialog', { name: copy.heading })).toHaveAttribute('open');
+    // jsdom has no layout, so the rail and the drawer are both in view here, two landmarks named
+    // alike; the stylesheet shows one or the other, and the browser journeys check that for real.
+    const results = await axe.run(container, {
+      rules: { 'color-contrast': { enabled: false }, 'landmark-unique': { enabled: false } },
+    });
+    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+  });
 });

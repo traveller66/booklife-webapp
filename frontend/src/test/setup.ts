@@ -16,6 +16,12 @@ if (typeof HTMLDialogElement !== 'undefined') {
 // jsdom's scrollTo only logs "not implemented"; AppShell calls it on navigation.
 Object.defineProperty(window, 'scrollTo', { value: () => {}, writable: true });
 
+// jsdom has no canvas: getContext() answers null and logs "not implemented" every time.
+// axe-core 4.14's icon-ligature check asks for one on every run; answer null quietly.
+if (typeof HTMLCanvasElement !== 'undefined') {
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null, writable: true });
+}
+
 afterEach(() => {
   cleanup();
 });

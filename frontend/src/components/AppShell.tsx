@@ -168,8 +168,13 @@ function Shell() {
               <BrandMark size={28} />
               <span className={styles.brandName}>{site.name}</span>
             </span>
-            <button type="button" className={styles.closeButton} onClick={() => sheet.current?.close()}>
-              <Icon name="close" size={22} title="Close menu" />
+            <button
+              type="button"
+              className={styles.closeButton}
+              aria-label="Close menu"
+              onClick={() => sheet.current?.close()}
+            >
+              <Icon name="close" size={22} />
             </button>
           </div>
           {tesniHere ? (
