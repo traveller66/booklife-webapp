@@ -60,9 +60,10 @@ two of the three pull requests on GitHub himself while the checks ran here.
   `tools/browsers/run.mjs` reads the Playwright version from the installed
   package, so no tag needed raising; `mcr.microsoft.com/playwright:v1.64.0-noble`
   exists (`docker manifest inspect`).
-- `dev` was not pushed from here: Rick took the push in the plan. A push
-  attempted on his "go ahead and push" was refused, because his GitHub
-  merges had moved `dev` already; that is how they came to light.
+- Rick took the push in the plan, then said "push" at the end, so it went
+  from here. An earlier push on his "go ahead and push" was refused,
+  because his GitHub merges had moved `dev` already; that is how they came
+  to light.
 
 ## Verified
 
@@ -115,9 +116,9 @@ two of the three pull requests on GitHub himself while the checks ran here.
 
 ## Open / next
 
-1. Rick: `git push origin dev` (five commits: `b52905e`, `3e4df4f`, the
-   notes, `290b551`, the notes' correction). PR #23 is already closed,
-   superseded; its branch is gone.
+1. Done at the end of the session: `dev` pushed at `93596b3` on Rick's
+   "push" (six commits), with the account named; CI runs on it, result
+   unseen. PR #23 is already closed, superseded; its branch is gone.
 2. Rick: merge `dev` into `main` when he wants the close-button names and
    the frontend toolchain live (no migration involved).
 3. The twelve-update frontend group Dependabot opened in place of #23 (React 19.3.1, @axe-core/playwright 4.14, Playwright 1.64.1, Vitest and coverage 5.0.5, jsdom 30.1.3, marked 18.1.1 and the rest; branch `frontend-2f632abdad`): the full check and the Chromium journeys, in a session of its own,
