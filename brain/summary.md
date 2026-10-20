@@ -11,11 +11,56 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `d44494a` on `dev` (Rick's merge of PR #28, Dependabot's nine frontend updates) plus the notes commit for this entry; `main` is at `6c78a95` (Rick's merge of `dev`, pull request #27, 2026-10-19 22:26) |
-| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub; `main` deployed on Rick's merge: Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. `dev` is two commits ahead of `main` (PR #28's nine frontend updates, merged by Rick on CI's word), not yet checked here |
+| **Last commit** | `86f11be` on `dev` (the notes of Rick's two merges) plus the notes commit for this entry; the bump itself is Rick's merge of PR #28, `d44494a`; `main` is at `6c78a95` (Rick's merge of `dev`, pull request #27, 2026-10-19 22:26) |
+| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub, the notes commit for this entry pushed on Rick's "save for the night"; `main` deployed on Rick's merge: Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. `dev` is three commits ahead of `main` (PR #28's nine frontend updates and two notes commits); the frontend's check and the Chromium journeys are green on that tree |
 | **Live** | `main` through step 33, the three Dependabot bumps of 2026-10-14, the close-button names, and Rick's PR #25 (`6c78a95`, PR #27); Neon at **V13** |
 | **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | PR #28's nine frontend updates (React and react-dom 19.3.1, @axe-core/playwright 4.14.0, Playwright 1.64.1, Vitest and its coverage 5.0.5, jsdom 30.1.3, marked 18.1.1, typescript-eslint 8.71.2), merged by Rick into `dev` on CI's word: the full check and the Chromium journeys on that tip here, then notes, in the session already open for it; merge `dev` into `main` after that when Rick wants (no migration); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Open items** | Merge `dev` into `main` when Rick wants (no migration; `dev` carries PR #28's nine frontend updates, checked here, and two notes commits); Rick's call on giving the unit tests more room on this PC, since the full-width run misses three or four fetch-then-render tests at Testing Library's one-second wait when memory is tight, on the old versions as on the new (`asyncUtilTimeout` in `src/test/setup.ts`, or a `maxWorkers` in `vite.config.ts`, or rerun on fewer workers as tonight); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-10-19 · The Nine Frontend Updates, Checked
+
+**What changed.** Nothing in the app. Rick merged Dependabot's PR #28 into
+`dev` on GitHub at 22:26 (`d44494a`): React and react-dom 19.3.1,
+@axe-core/playwright 4.14.0, Playwright 1.64.1, Vitest and its coverage
+5.0.5, jsdom 30.1.3, marked 18.1.1, typescript-eslint 8.71.2. The session
+opened for that bump ran the frontend's full check and the Chromium
+journeys on his tip and found the app sound; what it did find was a tired
+PC.
+
+**Where.** `frontend/package.json` and its lockfile (Rick's merge);
+`frontend/node_modules` (`npm ci`, 378 packages, no vulnerabilities;
+Chromium 156 serves Playwright 1.64.1 as it did 1.64.0). No file of the app
+or its tests changed. Notes: this entry,
+`chat-history/2026-10-19-nine-frontend-updates-checked.md`, the build log,
+the decision log.
+
+**Why.** Dependabot's twelve-update pull request (#26) could not follow the
+push of `dev`, which already carried six of the twelve: three minutes after
+the push it closed #26 and opened #28 with the other nine, cut from the new
+tip, a clean merge. Rick merged it on CI's word, as he had #25; the check
+here is the second opinion the working agreement asks for, with two things
+worth watching: React 19.3.1 in the unit tests, and axe-core 4.14's rules
+reaching the journeys through @axe-core/playwright, where axe runs with
+real CSS.
+
+**Functional impact.** None visible. The website on `dev` renders on React
+19.3.1, whose only change is to Server Components' transport, which
+BookLife does not use. Nothing is live from this: `dev` is three commits
+ahead of `main`, the bump and two notes.
+
+**Tested.** Typecheck and lint green. The unit suite at full width (27
+forked jsdom workers on a PC with 4.7 GB of 16 GB free) missed three, then
+four, tests at Testing Library's one-second wait for an empty state after a
+fake fetch, a different set each run; the same suite with the previous
+versions put back (Vitest 5.0.3, React 19.3.0, jsdom 30.1.2) missed four
+the same way, so the machine, not the bump, was at fault. On eight workers:
+982 tests in 86 files, coverage 97.74 / 92.33 / 97.69 / 98.79, no test over
+a second. The journeys on fourteen workers took 18 minutes and lost 80 of
+122 to timeouts and browser contexts the machine could not keep alive, with
+no accessibility violation reported anywhere; on four workers, against the
+same build: 118 passed, 4 skipped by design, 3.0 minutes, both corkboard
+drag journeys and every axe check (axe 4.14, colour contrast included)
+among them. Not done: Firefox and WebKit in Docker (no journey changed).
 
 ## 2026-10-19 · Dependabot's Three Bumps of 2026-10-14
 

@@ -888,3 +888,15 @@ needs goes in its own commit before the merge. Where a rule cannot mean
 anything in jsdom (no layout: colour contrast, or two landmarks the
 stylesheet never shows together), that one test leaves the rule out with
 the reason beside it; the browser journeys run axe for real.
+
+A test that fails only when the whole suite runs at full width on this PC
+is judged three ways before a bump is blamed (the nine frontend updates,
+later the same day): the failing files alone, the same suite with the
+previous versions put back (`npm install --no-save`, then `npm ci`), and
+the suite on fewer workers. The bump is cleared when the previous versions
+fail the same way; the tests are not changed for it in the same breath.
+Giving the tests more room (Testing Library's one-second
+`asyncUtilTimeout`, Vitest's `maxWorkers`) is a change of its own, decided
+by Rick, as `testTimeout` was raised to 15 s for the same reason.
+**Rejected:** rerunning until green (says nothing); marking the tests slow
+one by one (the set changes each run).
