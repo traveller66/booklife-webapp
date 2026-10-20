@@ -6,7 +6,7 @@ the same thing for BookLife, in a new session.
 
 ## Done
 
-- **`brain/docs/setup-guide.md`** (new): twelve sections, the same shape as
+- **`brain/docs/setup-guide.md`** (new, commit `b9895ff`): twelve sections, the same shape as
   SpaceLife's `brain/docs/setup-guide.md`, every fact adapted to BookLife.
   What you are setting up (with a Mermaid diagram of the three pieces on the
   PC and the four services on the internet); the accounts, with each one's
