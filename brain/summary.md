@@ -11,11 +11,11 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `93596b3` on `dev` (the notes after Rick's PR #25 came in) plus the notes commit that records the push; `main` is at `03bc779` (Rick's merge of `dev`, pull request #24, 2026-10-19) |
-| **Pushed?** | **Yes.** `dev` went to GitHub at `93596b3` on Rick's "push" (six commits: the close-button fix `b52905e`, the frontend bump's merge `3e4df4f`, the notes, the merge of his `dev` `290b551`, the notes' correction); CI runs on it. `main` is pushed and deployed: Prettier 3.9.10 and Next 16.4 have been live since Rick's merge, the live API's cheap health check answering as before. The close-button names and the frontend toolchain reach `main` with the next merge of `dev` |
-| **Live** | `main` through step 33 plus the tools and backend bumps (`03bc779`, PR #24 by Rick); Neon at **V13** |
+| **Last commit** | `d44494a` on `dev` (Rick's merge of PR #28, Dependabot's nine frontend updates) plus the notes commit for this entry; `main` is at `6c78a95` (Rick's merge of `dev`, pull request #27, 2026-10-19 22:26) |
+| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub; `main` deployed on Rick's merge: Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. `dev` is two commits ahead of `main` (PR #28's nine frontend updates, merged by Rick on CI's word), not yet checked here |
+| **Live** | `main` through step 33, the three Dependabot bumps of 2026-10-14, the close-button names, and Rick's PR #25 (`6c78a95`, PR #27); Neon at **V13** |
 | **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | Rick: merge `dev` into `main` when he wants the close-button names and the frontend toolchain live (no migration); then the twelve-update frontend group Dependabot opened in place of #23 (React 19.3.1, @axe-core/playwright 4.14, Playwright 1.64.1, Vitest and coverage 5.0.5, jsdom 30.1.3, marked 18.1.1 and the rest; branch `frontend-2f632abdad`), with the full check and the journeys, in a session of its own; click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Open items** | PR #28's nine frontend updates (React and react-dom 19.3.1, @axe-core/playwright 4.14.0, Playwright 1.64.1, Vitest and its coverage 5.0.5, jsdom 30.1.3, marked 18.1.1, typescript-eslint 8.71.2), merged by Rick into `dev` on CI's word: the full check and the Chromium journeys on that tip here, then notes, in the session already open for it; merge `dev` into `main` after that when Rick wants (no migration); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
 
 ## 2026-10-19 · Dependabot's Three Bumps of 2026-10-14
 
@@ -65,8 +65,9 @@ backend group (Next 16.4.2, React 19.3.1, Zod 4.6.7, Vitest and its coverage
 5.0.5, typescript-eslint 8.71.2), which Rick merged into `dev` as PR #25, and
 a twelve-update frontend group in place of #23, which it closed. This
 checkout took his `dev` in (`290b551`) and ran the backend's build and check
-on that tip: green (`next build` on 16.4.2, 1150 tests in 109 files, coverage 99.95 / 99.35 / 100 / 100, unchanged). The six frontend updates already merged here stay on `dev`; the new
-pull request is the next bump to take, with React 19.3.1 among its twelve.
+on that tip: green (`next build` on 16.4.2, 1150 tests in 109 files, coverage 99.95 / 99.35 / 100 / 100, unchanged). Then, at 22:26, Rick merged `dev` into `main` (PR #27, `6c78a95`) and
+Dependabot's frontend group, by then nine updates (PR #28, `d44494a`: React and react-dom 19.3.1, @axe-core/playwright 4.14.0, Playwright 1.64.1, Vitest and its coverage 5.0.5, jsdom 30.1.3, marked 18.1.1, typescript-eslint 8.71.2), into `dev`, both on CI's word. Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. The nine updates are on `dev` unchecked here; the session open for them
+runs the full check and the journeys on that tip.
 
 ## 2026-10-19 · Steps 31 to 33 are live
 

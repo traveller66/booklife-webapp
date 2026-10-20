@@ -39,6 +39,11 @@ two of the three pull requests on GitHub himself while the checks ran here.
   six updates merged here as `3e4df4f` stay on `dev`, so that pull request
   should shrink to the other six once Dependabot rebases it on the pushed
   `dev`.
+- **At 22:26, Rick again:** `dev` into `main` (PR #27, `6c78a95`) and
+  Dependabot's frontend group, by then nine updates (PR #28, `d44494a`:
+  React and react-dom 19.3.1, @axe-core/playwright 4.14.0, Playwright 1.64.1, Vitest and its coverage 5.0.5, jsdom 30.1.3, marked 18.1.1, typescript-eslint 8.71.2), into `dev`, both on CI's word; its branch is gone. Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s.
+  Local `dev` fast-forwarded to his. The nine updates were not checked
+  here; the session open for the frontend bump takes that.
 - **Notes:** this file, the summary's entry and state block, the build log's
   "Dependabot's 2026-10-14 bumps" subsection, a decision-log entry on naming
   icon-only buttons, the end-to-end status paragraph, the memory.
@@ -119,9 +124,11 @@ two of the three pull requests on GitHub himself while the checks ran here.
 1. Done at the end of the session: `dev` pushed at `93596b3` on Rick's
    "push" (six commits), with the account named; CI runs on it, result
    unseen. PR #23 is already closed, superseded; its branch is gone.
-2. Rick: merge `dev` into `main` when he wants the close-button names and
-   the frontend toolchain live (no migration involved).
-3. The twelve-update frontend group Dependabot opened in place of #23 (React 19.3.1, @axe-core/playwright 4.14, Playwright 1.64.1, Vitest and coverage 5.0.5, jsdom 30.1.3, marked 18.1.1 and the rest; branch `frontend-2f632abdad`): the full check and the Chromium journeys, in a session of its own,
+2. Done by Rick at 22:26 (PR #27): the close-button names and the frontend
+   toolchain are live.
+3. Done by Rick on GitHub, see above. What remains: the full check and the
+   Chromium journeys on `dev` with PR #28's nine updates, and notes, in the
+   session already open. The twelve-update frontend group Dependabot opened in place of #23 (React 19.3.1, @axe-core/playwright 4.14, Playwright 1.64.1, Vitest and coverage 5.0.5, jsdom 30.1.3, marked 18.1.1 and the rest; branch `frontend-2f632abdad`): the full check and the Chromium journeys, in a session of its own,
    after the push.
 4. From the last session: the live Characters page signed in; Neon's compute
    hours around 2026-10-25 (needs Rick's words).
