@@ -900,3 +900,26 @@ Giving the tests more room (Testing Library's one-second
 by Rick, as `testTimeout` was raised to 15 s for the same reason.
 **Rejected:** rerunning until green (says nothing); marking the tests slow
 one by one (the set changes each run).
+
+## 2026-10-20 · A setup guide for a second person: fork, then clone the fork
+
+`brain/docs/setup-guide.md` (and the Claude doc "BookLife Setup Guide") is
+the long, start-from-nothing version of `local-development.md`, written for
+Rick's daughter running BookLife on her own PC with her own accounts. It
+recommends a fork of the private repository (after a collaborator
+invitation), cloned to `C:\workspace\booklife-webapp` with the original as
+`upstream`: her pushes stay in her repository, and Render, Vercel and GitHub
+Actions can only attach to a repository she owns. Every command and setting
+is read from the code as it stands, and every outside fact (an age rule, a
+licence, a free-tier limit) names its source and the date it was read; the
+two files a fork must change before hosting are named (`frontend/vercel.json`
+and the test that pins its Render address in
+`frontend/src/test/security.test.ts`). The guide is kept in two places on
+purpose, as the command reference is: when one changes, change the other.
+**Rejected:** a plain clone of Rick's repository (her pushes would land in
+his, and no host of hers could attach to it); a `VITE_API_BASE_URL` route to
+her backend (option B in `backend-hosting-options.md`; the rewrite keeps one
+origin and the CSP unchanged); a script that edits the two files for her
+(two lines in an editor, and `npm run check` proves them); a repository
+`docs/` folder for the guide (the brief's name for it; `brain/docs/` is
+where BookLife's guides live, decision of 2026-10-03).

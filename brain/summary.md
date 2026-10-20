@@ -11,11 +11,49 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `86f11be` on `dev` (the notes of Rick's two merges) plus the notes commit for this entry; the bump itself is Rick's merge of PR #28, `d44494a`; `main` is at `6c78a95` (Rick's merge of `dev`, pull request #27, 2026-10-19 22:26) |
-| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub, the notes commit for this entry pushed on Rick's "save for the night"; `main` deployed on Rick's merge: Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. `dev` is three commits ahead of `main` (PR #28's nine frontend updates and two notes commits); the frontend's check and the Chromium journeys are green on that tree |
+| **Last commit** | the setup-guide commit on `dev` (this entry), after `f04a4ee` (the notes of the nine frontend updates); `main` is at `6c78a95` (Rick's merge of `dev`, pull request #27, 2026-10-19 22:26) |
+| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub, the setup-guide commit pushed by its session on 2026-10-20; `main` deployed on Rick's merge: Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. `dev` is four commits ahead of `main` (PR #28's nine frontend updates, two notes commits and the setup guide); the frontend's check and the Chromium journeys were green on the bump's tree, and the guide changes no code |
 | **Live** | `main` through step 33, the three Dependabot bumps of 2026-10-14, the close-button names, and Rick's PR #25 (`6c78a95`, PR #27); Neon at **V13** |
 | **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | Merge `dev` into `main` when Rick wants (no migration; `dev` carries PR #28's nine frontend updates, checked here, and two notes commits); Rick's call on giving the unit tests more room on this PC, since the full-width run misses three or four fetch-then-render tests at Testing Library's one-second wait when memory is tight, on the old versions as on the new (`asyncUtilTimeout` in `src/test/setup.ts`, or a `maxWorkers` in `vite.config.ts`, or rerun on fewer workers as tonight); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Open items** | Merge `dev` into `main` when Rick wants (no migration; `dev` carries PR #28's nine frontend updates, checked here, two notes commits and the setup guide); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; Rick's call on giving the unit tests more room on this PC, since the full-width run misses three or four fetch-then-render tests at Testing Library's one-second wait when memory is tight, on the old versions as on the new (`asyncUtilTimeout` in `src/test/setup.ts`, or a `maxWorkers` in `vite.config.ts`, or rerun on fewer workers as tonight); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-10-20 · A Setup Guide for a Second Person
+
+**What changed.** Nothing in the app. A new guide,
+`brain/docs/setup-guide.md` (also a Claude doc, "BookLife Setup Guide"),
+takes someone new to terminals from an empty PC to BookLife running at home
+with accounts of their own, and optionally to a copy on the internet: twelve
+sections, with the accounts (and each service's age rule), the four
+programs, fork then clone, the database, the settings file, the first start
+and claiming the workshop, the daily restart and pulling the parent's
+changes, hosting on their own Neon, Render and Vercel, a troubleshooting
+table and a glossary. The README's guide list links it and
+`local-development.md` points to it.
+
+**Where.** `brain/docs/setup-guide.md` (new), `README.md`,
+`brain/docs/local-development.md`, this entry,
+`chat-history/2026-10-20-setup-guide.md`, the build log, the decision log.
+
+**Why.** Rick asked for it after the same guide was written for SpaceLife
+earlier today, so his daughter can run BookLife on her own computer from her
+own fork. Fork rather than clone because her pushes then stay in her
+repository and Render, Vercel and GitHub Actions can only attach to a
+repository she owns; the repository is private, so the collaborator
+invitation comes first.
+
+**Functional impact.** None for the app. For a second person: every command
+and setting in the guide is read from the code as it stands (the npm
+scripts, `docker-compose.yml`, `.env.example`, `env.ts`, `vite.config.ts`,
+`vercel.json`, `ci.yml`, the thirteen migrations), and the two files a fork
+must change before hosting are named: `frontend/vercel.json` and the test in
+`frontend/src/test/security.test.ts` that pins its Render address.
+
+**Tested.** Every command checked against the script or file it comes from;
+the repository's visibility checked with an unauthenticated GitHub API call
+(404, so private); the age rules read from GitHub's, Render's and Vercel's
+terms pages and Neon's, Docker's licence page and nodejs.org's release list,
+all on 2026-10-20. Not done: the guide was not followed on a fresh machine,
+and no account was created anywhere.
 
 ## 2026-10-19 · The Nine Frontend Updates, Checked
 

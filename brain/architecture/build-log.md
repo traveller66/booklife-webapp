@@ -3687,3 +3687,38 @@ get more room on this PC (`asyncUtilTimeout`, a `maxWorkers`) is Rick's
 call; the decision log has the way a load-bound failure is judged. Not run:
 Firefox and WebKit in Docker (no journey changed). The session note:
 `chat-history/2026-10-19-nine-frontend-updates-checked.md`.
+
+### A Setup Guide for a Second Person
+
+Written 2026-10-20 at Rick's request, after the same guide was written for
+SpaceLife the same day: `brain/docs/setup-guide.md`, also the Claude doc
+"BookLife Setup Guide". Twelve sections take someone new to terminals from
+an empty PC to BookLife running at home with accounts of their own, then
+optionally to a copy on the internet on their own Neon, Render and Vercel.
+No code changed; the README's guide list and `local-development.md` link
+it. The pieces as the guide draws them, and where each runs:
+
+```mermaid
+flowchart LR
+    subgraph PC["Her computer (sections 3 to 9)"]
+        B["Her browser<br/>localhost:5174"] -- "pages" --> F["Frontend<br/>React + Vite, port 5174"]
+        F -- "/api" --> K["Backend<br/>Next.js, port 8457"]
+        K -- "SQL" --> D["Database<br/>Postgres 17 in Docker, port 5434"]
+    end
+    subgraph NET["On the internet, only if she does section 10"]
+        G["GitHub<br/>her fork of traveller66/booklife-webapp"] -- "deploys" --> V["Vercel<br/>her website"]
+        G -- "deploys" --> R["Render<br/>her API"]
+        V -- "/api, by the rewrite in vercel.json" --> R
+        R -- "SQL" --> N["Neon<br/>her database, migrated with Flyway"]
+    end
+    B -. "the live site, from any phone" .-> V
+```
+
+What a fork must change before hosting: `frontend/vercel.json` (the `/api`
+rewrite's Render address) and `frontend/src/test/security.test.ts` (the
+test that pins it, two lines). Everything else is a setting in a dashboard,
+and the settings file at home has no secret in it at all. Every command and
+setting was checked against the file it comes from, and every outside fact
+(age rules, Docker's licence, Node's release lines) against the page that
+states it, on 2026-10-20; the guide was not followed on a fresh machine.
+The session note: `chat-history/2026-10-20-setup-guide.md`.
