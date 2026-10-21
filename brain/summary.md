@@ -11,11 +11,40 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `b9895ff` on `dev` (the setup guide and its notes, plus the notes commit that adds this hash), after `f04a4ee` (the notes of the nine frontend updates); `main` is at `6c78a95` (Rick's merge of `dev`, pull request #27, 2026-10-19 22:26) |
-| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub, `b9895ff` and its hash note pushed by their session on 2026-10-20; `main` deployed on Rick's merge: Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. `dev` is five commits ahead of `main` (PR #28's nine frontend updates and four notes commits, the setup guide among them); the frontend's check and the Chromium journeys were green on the bump's tree, and the guide changes no code |
-| **Live** | `main` through step 33, the three Dependabot bumps of 2026-10-14, the close-button names, and Rick's PR #25 (`6c78a95`, PR #27); Neon at **V13** |
+| **Last commit** | `89a3182` on `dev` (the setup guide, `b9895ff`, and its hash note) plus the notes commit for this entry; `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
+| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub; `main` deployed on the merge: Vercel serves `index-CjvF2VNv.js`, the same name as a local build of the merged tree (PR #27's bundle was `index-DmDQ3jpi.js`, step 33's `index-BVIURl4O.js`), and the API's cheap health check answers 200 in 0.2 s, the deep one at V13. `dev` is one notes commit ahead of `main` (this entry) |
+| **Live** | `main` through step 33, every Dependabot bump to date (the three of 2026-10-14, Rick's PR #25, PR #28's nine frontend updates), the close-button names and the setup guide (`5d690d7`); Neon at **V13** |
 | **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | Merge `dev` into `main` when Rick wants (no migration; `dev` carries PR #28's nine frontend updates, checked here, two notes commits and the setup guide); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; Rick's call on giving the unit tests more room on this PC, since the full-width run misses three or four fetch-then-render tests at Testing Library's one-second wait when memory is tight, on the old versions as on the new (`asyncUtilTimeout` in `src/test/setup.ts`, or a `maxWorkers` in `vite.config.ts`, or rerun on fewer workers as tonight); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Open items** | The setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; Rick's call on giving the unit tests more room on this PC, since the full-width run misses three or four fetch-then-render tests at Testing Library's one-second wait when memory is tight, on the old versions as on the new (`asyncUtilTimeout` in `src/test/setup.ts`, or a `maxWorkers` in `vite.config.ts`, or rerun on fewer workers as tonight); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-10-20 · The Nine Frontend Updates and the Setup Guide Are Live
+
+**What changed.** Nothing new was written; what was on `dev` went live.
+On Rick's "push merge and deploy" (the evening of 2026-10-20), `dev` was
+merged into `main` from this PC (`5d690d7`, a merge commit, pushed at
+00:44 UTC on the 21st) and the hosts redeployed from it.
+
+**Where.** `main` on GitHub; the website on Vercel and the API on Render,
+which both redeploy from `main`. Neon untouched: no migration was on `dev`.
+
+**Why.** `dev` had been five commits ahead of `main` (PR #28's nine
+frontend updates, checked here on 2026-10-19, and four notes commits, the
+setup guide among them), with nothing waiting on Neon, so the merge was
+only a push away. The first attempt was refused as non-fast-forward: the
+local `main` was still at `21da2ce`, two of Rick's GitHub merges behind; it
+was reset to `origin/main` and merged again. Nothing was lost (the stale
+merge commit was never pushed). Lesson for the notes: reset local `main` to
+`origin/main` before every merge made here, since Rick merges on GitHub.
+
+**Functional impact.** The live site now runs on React 19.3.1 and the other
+eight updates; nothing a writer sees changes. The setup guide is in `main`
+for anyone who clones it.
+
+**Tested.** At 00:45 UTC, a minute after the push, Vercel served
+`index-CjvF2VNv.js`, the same name as a local build of the merged tree
+(PR #27's bundle was `index-DmDQ3jpi.js`); the live API's cheap health
+check answered 200 in 0.18 s and the deep one 200 with `schemaVersion` 13.
+Not done: a signed-in click through the live Characters page, still Rick's.
 
 ## 2026-10-20 · A Setup Guide for a Second Person
 

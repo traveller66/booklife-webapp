@@ -30,6 +30,16 @@ the same thing for BookLife, in a new session.
 - **Notes:** this file; the summary's entry and state block; a build-log
   subsection; a decision-log entry.
 
+- **Later, on Rick's "push merge and deploy":** `dev` merged into `main`
+  from this PC (`5d690d7`) and pushed; Vercel served `index-CjvF2VNv.js`,
+  the name of a local build of the merged tree, a minute after the push;
+  the API's health answered 200 at V13. The first merge was refused as
+  non-fast-forward (local `main` was two of Rick's GitHub merges behind,
+  at `21da2ce`): reset to `origin/main`, merged again, nothing lost. Rick
+  then asked for a list of what changed in the Characters section (steps
+  31 and 32), given in chat from the build log, and "save for the night":
+  this commit.
+
 ## Decided
 
 - Fork, then clone the fork, as for SpaceLife: her pushes stay in her
@@ -90,4 +100,6 @@ the same thing for BookLife, in a new session.
   hand her the doc or the file.
 - When she reaches section 10, the Render service name she picks goes into
   the two files the guide names; nothing else in the code changes.
-- Merge `dev` into `main` when Rick wants (no migration on `dev`).
+- `dev` is one notes commit ahead of `main`; nothing waits on Neon.
+- Before any merge made from this PC: `git reset --hard origin/main` on
+  `main` first, since Rick merges on GitHub and the local branch lags.
