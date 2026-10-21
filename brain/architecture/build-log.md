@@ -3658,3 +3658,67 @@ it closed PR #23 for a twelve-update frontend group (React 19.3.1,
 @axe-core/playwright 4.14, Playwright 1.64.1 and the rest), the next bump to
 take. The checkout merged his `dev` in (`290b551`); the backend's build and
 check on that tip: green (`next build` on 16.4.2, 1150 tests in 109 files, coverage 99.95 / 99.35 / 100 / 100, unchanged).
+
+### Dependabot's Nine Frontend Updates · Checked
+
+Dependabot's twelve-update frontend group (PR #26) could not follow the push
+of `dev` that carried six of its twelve: three minutes after the push it
+closed #26 and opened PR #28 from a new branch (`frontend-bd3c3ca83d`) cut
+from the new tip, with the other nine (React and react-dom 19.3.1,
+@axe-core/playwright 4.14.0, Playwright 1.64.1, Vitest and its coverage
+5.0.5, jsdom 30.1.3, marked 18.1.1, typescript-eslint 8.71.2). Rick merged
+it into `dev` on GitHub at 22:26 CDT (`d44494a`), with PR #27 (`dev` into
+`main`, `6c78a95`) in the same minute, so the check ran on his tip rather
+than before a merge here.
+
+| Check | Result |
+| --- | --- |
+| `npm ci`, `playwright install chromium` | 378 packages, no vulnerabilities; Chromium 156 serves 1.64.1 as it did 1.64.0 |
+| Typecheck, lint | green |
+| Unit tests, full width (27 workers, 4.7 GB of 16 GB free) | 3 then 4 fetch-then-render tests past Testing Library's 1 s wait; the same with Vitest 5.0.3, React 19.3.0 and jsdom 30.1.2 put back, so the machine, not the bump |
+| Unit tests, `--maxWorkers=8` | 982 in 86 files, coverage 97.74 / 92.33 / 97.69 / 98.79, no test over 1 s |
+| Chromium journeys, 14 workers | 80 of 122 lost to timeouts and dead browser contexts in 18 minutes, no accessibility violation reported |
+| Chromium journeys, 4 workers, same build | 118 passed, 4 skipped by design, 3.0 minutes; both drag journeys and every axe 4.14 check among them |
+
+No file of the app or its tests changed. React 19.3.1's one change is the
+Server Components transport, which BookLife does not use; Vitest 5.0.4 and
+5.0.5 are fixes with nothing on pools or timeouts. Whether the tests should
+get more room on this PC (`asyncUtilTimeout`, a `maxWorkers`) is Rick's
+call; the decision log has the way a load-bound failure is judged. Not run:
+Firefox and WebKit in Docker (no journey changed). The session note:
+`chat-history/2026-10-19-nine-frontend-updates-checked.md`.
+
+### A Setup Guide for a Second Person
+
+Written 2026-10-20 at Rick's request, after the same guide was written for
+SpaceLife the same day: `brain/docs/setup-guide.md`, also the Claude doc
+"BookLife Setup Guide". Twelve sections take someone new to terminals from
+an empty PC to BookLife running at home with accounts of their own, then
+optionally to a copy on the internet on their own Neon, Render and Vercel.
+No code changed; the README's guide list and `local-development.md` link
+it. The pieces as the guide draws them, and where each runs:
+
+```mermaid
+flowchart LR
+    subgraph PC["Her computer (sections 3 to 9)"]
+        B["Her browser<br/>localhost:5174"] -- "pages" --> F["Frontend<br/>React + Vite, port 5174"]
+        F -- "/api" --> K["Backend<br/>Next.js, port 8457"]
+        K -- "SQL" --> D["Database<br/>Postgres 17 in Docker, port 5434"]
+    end
+    subgraph NET["On the internet, only if she does section 10"]
+        G["GitHub<br/>her fork of traveller66/booklife-webapp"] -- "deploys" --> V["Vercel<br/>her website"]
+        G -- "deploys" --> R["Render<br/>her API"]
+        V -- "/api, by the rewrite in vercel.json" --> R
+        R -- "SQL" --> N["Neon<br/>her database, migrated with Flyway"]
+    end
+    B -. "the live site, from any phone" .-> V
+```
+
+What a fork must change before hosting: `frontend/vercel.json` (the `/api`
+rewrite's Render address) and `frontend/src/test/security.test.ts` (the
+test that pins it, two lines). Everything else is a setting in a dashboard,
+and the settings file at home has no secret in it at all. Every command and
+setting was checked against the file it comes from, and every outside fact
+(age rules, Docker's licence, Node's release lines) against the page that
+states it, on 2026-10-20; the guide was not followed on a fresh machine.
+The session note: `chat-history/2026-10-20-setup-guide.md`.

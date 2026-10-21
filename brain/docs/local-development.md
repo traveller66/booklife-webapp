@@ -4,6 +4,10 @@ How to run BookLife on your own computer: the website, the API and the
 database. All commands are for **PowerShell on Windows**, run from the repo
 folder (`C:\workspace\booklife-webapp`) unless it says otherwise.
 
+Starting from nothing on a new PC, with accounts of your own?
+[setup-guide.md](setup-guide.md) is the long version, written for a second
+person running their own fork.
+
 ---
 
 ## What you're running
