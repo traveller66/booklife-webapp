@@ -107,10 +107,10 @@ the go, and "when done save for the night" the close.
 1. Rick: merge `dev` into `main` when he wants the nine updates live (no
    migration; `dev` is three commits ahead: `d44494a`, `86f11be`, the notes
    commit of this file).
-2. Rick's call: give the unit tests more room on this PC, either Testing
-   Library's `asyncUtilTimeout` in `src/test/setup.ts` (one second today) or
-   a `maxWorkers` in `vite.config.ts`, or leave it and rerun on fewer
-   workers when memory is tight.
+2. Done on 2026-10-20 on Rick's answer ("Yes: raise Testing Library's
+   asyncUtilTimeout…"): five seconds in `src/test/setup.ts`, the full-width
+   check green under a game's load; see
+   `2026-10-20-more-room-for-the-unit-tests.md`.
 3. From before: the live Characters page signed in; Neon's compute hours
    around 2026-10-25 (needs Rick's words); ESLint 10 and the other majors
    one at a time, by hand; Firefox on a real desktop; pictures out of

@@ -923,3 +923,21 @@ origin and the CSP unchanged); a script that edits the two files for her
 (two lines in an editor, and `npm run check` proves them); a repository
 `docs/` folder for the guide (the brief's name for it; `brain/docs/` is
 where BookLife's guides live, decision of 2026-10-03).
+
+## 2026-10-20 · The unit tests wait five seconds for what they look for
+
+Testing Library's `findBy*` and `waitFor` wait up to five seconds in the
+frontend's unit tests (`configure({ asyncUtilTimeout: 5000 })` in
+`src/test/setup.ts`), where the default is one. The one-second wait was
+failing three or four fetch-then-render tests at random whenever the whole
+suite ran at full width on a PC short of memory, on old and new package
+versions alike (2026-10-19); the tests were right and the page was merely
+late. Five seconds is the patience the browser journeys' `expect()` already
+has, inside Vitest's fifteen-second test budget, so the project gains no new
+number; a test that truly fails waits five seconds before saying so, and
+that is the whole cost. Rick's choice of the three options offered.
+**Rejected:** a `maxWorkers` cap in `vite.config.ts` (slows every run, quiet
+machine and CI alike, and leaves the wait too short for the next loaded
+evening); per-test waits on the tests that failed (the set changed each
+run); rerunning on fewer workers when memory is tight (works, but makes a
+red check ambiguous).

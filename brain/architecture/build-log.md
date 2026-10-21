@@ -3722,3 +3722,26 @@ setting was checked against the file it comes from, and every outside fact
 (age rules, Docker's licence, Node's release lines) against the page that
 states it, on 2026-10-20; the guide was not followed on a fresh machine.
 The session note: `chat-history/2026-10-20-setup-guide.md`.
+
+### More Room for the Unit Tests
+
+`frontend/src/test/setup.ts` now calls `configure({ asyncUtilTimeout: 5000 })`
+from `@testing-library/react`: `findBy*` and `waitFor` wait up to five
+seconds where they gave up after one. The night before, the full-width run
+(Vitest's default of 27 forked jsdom workers) missed three or four
+fetch-then-render tests at the one-second wait whenever the PC was short of
+memory, a different set each run, on the previous package versions as on
+the new; the files passed alone and the suite passed on eight workers. Rick
+chose the wait over a worker cap: the cap would slow every run, quiet
+machine and CI alike, while the wait costs nothing when things are quick
+and five seconds when a test truly fails. Five is the patience the browser
+journeys' `expect()` has; Vitest's own test budget stays at fifteen.
+
+**Verified:** `npm run check` at the default worker count while a game
+(AION2, about 3 GB) had the PC at 57 percent CPU and 2.4 GB of 16 GB free:
+typecheck and lint green, 982 tests in 86 files, coverage
+97.74 / 92.33 / 97.69 / 98.79, 91 s with the jsdom environment 59 percent of
+it. **Not verified:** how long the once-failing tests actually waited
+(Vitest prints single tests only for failing files); the Chromium journeys,
+which Playwright times on its own and which did not change. The session
+note: `chat-history/2026-10-20-more-room-for-the-unit-tests.md`.

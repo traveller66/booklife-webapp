@@ -11,11 +11,46 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `89a3182` on `dev` (the setup guide, `b9895ff`, and its hash note) plus the notes commit for this entry; `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
-| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub; `main` deployed on the merge: Vercel serves `index-CjvF2VNv.js`, the same name as a local build of the merged tree (PR #27's bundle was `index-DmDQ3jpi.js`, step 33's `index-BVIURl4O.js`), and the API's cheap health check answers 200 in 0.2 s, the deep one at V13. `dev` is one notes commit ahead of `main` (this entry) |
+| **Last commit** | `a309ca7` on `dev` (the notes of the merge into `main`) plus the commit for this entry (`frontend/src/test/setup.ts` and these notes); `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
+| **Pushed?** | **Partly.** `main`, and `dev` to `a309ca7`, are on GitHub; `main` deployed on the merge: Vercel serves `index-CjvF2VNv.js`, the same name as a local build of the merged tree (PR #27's bundle was `index-DmDQ3jpi.js`, step 33's `index-BVIURl4O.js`), and the API's cheap health check answers 200 in 0.2 s, the deep one at V13. The commit for this entry (the five-second wait) is on this PC only, waiting for Rick's word; with it, `dev` is two commits ahead of `main` |
 | **Live** | `main` through step 33, every Dependabot bump to date (the three of 2026-10-14, Rick's PR #25, PR #28's nine frontend updates), the close-button names and the setup guide (`5d690d7`); Neon at **V13** |
 | **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | The setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; Rick's call on giving the unit tests more room on this PC, since the full-width run misses three or four fetch-then-render tests at Testing Library's one-second wait when memory is tight, on the old versions as on the new (`asyncUtilTimeout` in `src/test/setup.ts`, or a `maxWorkers` in `vite.config.ts`, or rerun on fewer workers as tonight); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Open items** | Push `dev` (the five-second wait) on Rick's word, then merge `dev` into `main` when he wants (no migration; it changes only the tests' set-up); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-10-20 · More Room for the Unit Tests
+
+**What changed.** One setting in the frontend's test set-up: Testing
+Library's `findBy*` and `waitFor` now wait up to five seconds for what they
+look for, where they gave up after one. Nothing the writer sees; nothing in
+the app.
+
+**Where.** `frontend/src/test/setup.ts` (`configure({ asyncUtilTimeout:
+5000 })`, with the reason beside it); this entry,
+`chat-history/2026-10-20-more-room-for-the-unit-tests.md`, the build log,
+the decision log.
+
+**Why.** The night before, the full-width unit run missed three or four
+fetch-then-render tests at the one-second wait whenever the PC was short of
+memory, on the old package versions as on the new, while the same files
+passed alone and the suite passed on eight workers. Rick chose, of the three
+options offered, to raise the wait. Five seconds is the patience the browser
+journeys' `expect()` already has, and well inside Vitest's fifteen-second
+test budget; a test that truly fails now waits five seconds before saying
+so, and no longer.
+
+**Functional impact.** None for the app or the live site. For the work:
+`npm run check` holds at full width on this PC again, so a red check means a
+real failure rather than a busy evening.
+
+**Tested.** `npm run check` in `frontend/` at the default worker count while
+a game (AION2, about 3 GB) had the PC at 57 percent CPU with 2.4 GB of 16 GB
+free: typecheck and lint green, 982 tests in 86 files passed, coverage
+97.74 / 92.33 / 97.69 / 98.79, 91 s with jsdom set-up 59 percent of it, no
+React warning. The same kind of evening failed three or four tests at one
+second the night before. Not done: the Chromium journeys (Playwright times
+them on its own; nothing of theirs changed), and a reading of how long the
+once-failing tests actually waited (Vitest prints single tests only for
+failing files).
 
 ## 2026-10-20 · The Nine Frontend Updates and the Setup Guide Are Live
 
