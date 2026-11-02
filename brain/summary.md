@@ -11,11 +11,56 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `a309ca7` on `dev` (the notes of the merge into `main`) plus the commit for this entry (`frontend/src/test/setup.ts` and these notes); `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
-| **Pushed?** | **Partly.** `main`, and `dev` to `a309ca7`, are on GitHub; `main` deployed on the merge: Vercel serves `index-CjvF2VNv.js`, the same name as a local build of the merged tree (PR #27's bundle was `index-DmDQ3jpi.js`, step 33's `index-BVIURl4O.js`), and the API's cheap health check answers 200 in 0.2 s, the deep one at V13. The commit for this entry (the five-second wait) is on this PC only, waiting for Rick's word; with it, `dev` is two commits ahead of `main` |
+| **Last commit** | `9f960fc` on `dev` (the five-second wait for the unit tests, 2026-10-20) plus the commit for this entry (step 34, the export, on Rick's "Commit the working tree changes", 2026-11-01); `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
+| **Pushed?** | **Partly.** `main`, and `dev` to `a309ca7`, are on GitHub; `main` deployed on the merge: Vercel serves `index-CjvF2VNv.js`, the same name as a local build of the merged tree, and the API's cheap health check answers 200, the deep one at V13. `9f960fc` and this entry's commit are on this PC only, waiting for Rick's word; with them, `dev` is three commits ahead of `main` |
 | **Live** | `main` through step 33, every Dependabot bump to date (the three of 2026-10-14, Rick's PR #25, PR #28's nine frontend updates), the close-button names and the setup guide (`5d690d7`); Neon at **V13** |
-| **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | Push `dev` (the five-second wait) on Rick's word, then merge `dev` into `main` when he wants (no migration; it changes only the tests' set-up); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Migrations waiting for Neon** | None. Step 34 adds no migration; V12 and V13 were applied on 2026-10-19 at 17:55 UTC |
+| **Open items** | Push `dev` (the five-second wait and the export) on Rick's word, then merge `dev` into `main` when he wants (no migration); an import that reads `booklife.json` back, if ever wanted (the pictures' bytes are not wanted: Rick, 2026-11-01, "dont worry about pictures"); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); read Neon's compute hours to see the health-check change land (planned for around 2026-10-25, not yet done); ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-11-01 · Export: Your Work as Files You Keep
+
+**What changed.** A seventh tool, Export, at `/export`: one story as a
+folder of files (the book as one file, every scene with its outline above
+the prose, the cast, the ties, the beat sheet, the notes, a list of the
+pictures, the world and its entries), every story (put-away ones in their
+own folder, only the worlds a story is set in), one character as one file,
+everyone (sketches in one folder, a folder per story's cast), or the whole
+workshop (stories, sketches, every world, the notebook, the pictures
+listed, the goals). Every zip, whatever it is of, also carries the notes
+tied to no story under `Notebook/`, on Rick's rule that any and all jots
+and notes are exported. Plain text or Markdown; a zip that opens as a
+folder, made in the browser; `About This Export.txt` at the top and
+`booklife.json`, the data itself, at the bottom of every one. A story's
+overview ends in "Keep a Copy", and a profile's header has "Export this
+character"; both arrive on the page with that item chosen.
+
+**Where.** Backend: a new feature `export` (`GET /api/export?target=…`)
+that reads every table in one request, no page limit. Frontend:
+`lib/export.ts`, `lib/export-files.ts`, `lib/zip.ts` (fflate 0.8.3, MIT,
+no dependencies), `pages/ExportPage.tsx`, the tool and its words in
+`content/site.ts`, the two links, the fake API, two Chromium journeys.
+Notes: build log step 34 with the flow and the folder tree, the decision
+log, the overview, `references/fflate.md`,
+`chat-history/2026-11-01-export-overhaul.md`.
+
+**Why.** Rick asked for it on 2026-11-01: until now the only export was the
+manuscript download, one story's prose as one file, and everything else a
+story holds stayed in BookLife. One request for the whole bundle keeps a
+sleeping Render and Neon to one round trip and no list cut at a page.
+
+**Functional impact.** Any writer can take their work out of BookLife
+whole, as files any computer opens, and keep a backup of everything with
+the data alongside for a future import. Nothing changes for the existing
+pages beyond the two links and the seventh card. Pictures are listed, not
+included.
+
+**Tested.** Backend `npm run check` against the Docker Postgres: 1,197
+tests, coverage 99.95 / 99.38 / 100 / 100. Frontend `npm run check`: 1,025
+tests, coverage 97.66 / 92.29 / 97.6 / 98.72. Chromium, phone and desktop:
+the export journeys (a story's zip really saved and unzipped to the six
+files promised, axe clean; a character's `.md`) and the home journey at
+seven cards, 22 passed, 2 skipped by design. Not run: the rest of the
+Chromium suite, Firefox, WebKit, the live site (nothing pushed).
 
 ## 2026-10-20 · More Room for the Unit Tests
 

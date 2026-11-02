@@ -87,3 +87,19 @@
   margin-top: 0.15rem;
   accent-color: var(--blue-600);
 }
+
+/* The way to the Export page with this story chosen (step 34). */
+.keep {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: clamp(1rem, 0.8rem + 1vw, 1.5rem);
+}
+
+.keep h2 {
+  font-size: var(--step-1);
+}
+
+.keep p {
+  max-width: 40rem;
+}

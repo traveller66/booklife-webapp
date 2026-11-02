@@ -57,3 +57,20 @@ describe('saveFile', () => {
     expect(document.querySelector('img')).toBeNull();
   });
 });
+
+describe('saveFile with bytes', () => {
+  it('hands the browser a zip’s bytes as they are', async () => {
+    const created: Blob[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      created.push(blob);
+      return 'blob:http://localhost/zip-1';
+    });
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    saveFile('Mist.zip', 'application/zip', new Uint8Array([0x50, 0x4b, 3, 4]));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(created[0]!.type).toBe('application/zip');
+    expect([...new Uint8Array(await created[0]!.arrayBuffer())]).toEqual([0x50, 0x4b, 3, 4]);
+    vi.restoreAllMocks();
+  });
+});

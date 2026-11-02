@@ -12,6 +12,7 @@ import {
 } from '../lib/art';
 import type { StoryBeat } from '../lib/beats';
 import type { Character, CharacterSummary } from '../lib/characters';
+import { isExportTarget, type ExportBundle, type StoryBundle, type WorldBundle } from '../lib/export';
 import type { Goals, WordsOnDay } from '../lib/goals';
 import { cleanTag, type Note } from '../lib/notes';
 import type { Chapter, ManuscriptChapter, ProseChapter, Scene, SceneSummary } from '../lib/manuscript';
@@ -1431,6 +1432,112 @@ export function fakeApi(
     return problem(405, 'Method not allowed.');
   };
 
+  /** GET /api/export?target=…&id=…: one bundle, assembled as the real service assembles it. */
+  const handleExport = (method: string, query: URLSearchParams): Response => {
+    if (method !== 'GET') return problem(404, 'No such route.');
+    const target = query.get('target') ?? '';
+    const id = query.get('id') ?? undefined;
+    const one = target === 'story' || target === 'character';
+    if (!isExportTarget(target) || (one ? id === undefined : id !== undefined))
+      return problem(400, 'That is not an export BookLife can make.', [
+        { path: one ? 'id' : 'target', message: 'Not an export.' },
+      ]);
+    const byTitle = (a: Story, b: Story) =>
+      Number(a.archivedAt !== null) - Number(b.archivedAt !== null) ||
+      a.title.localeCompare(b.title) ||
+      a.id.localeCompare(b.id);
+    const withTitle = <T extends { storyId: string | null }>(item: T): T & { storyTitle: string | null } => ({
+      ...item,
+      storyTitle: state.stories.find((s) => s.id === item.storyId)?.title ?? null,
+    });
+    const bundleOf = (story: Story): StoryBundle => ({
+      story: withCounts(story),
+      chapters: state.chapters
+        .filter((c) => c.storyId === story.id)
+        .sort(byPosition)
+        .map((chapter) => ({
+          ...chapter,
+          scenes: state.scenes.filter((s) => s.chapterId === chapter.id).sort(byPosition),
+        })),
+      characters: state.characters
+        .filter((c) => c.storyId === story.id)
+        .sort(byName)
+        .map(withTitle),
+      relationships: state.relationships.filter((r) => r.storyId === story.id),
+      beats: state.beats.filter((b) => b.storyId === story.id),
+      notes: state.notes.filter((n) => n.storyId === story.id).map(withTitle),
+      pictures: state.pictures.filter((p) => p.storyId === story.id),
+    });
+    const worldBundle = (world: World): WorldBundle => ({
+      world,
+      entries: state.entries.filter((e) => e.worldId === world.id),
+    });
+    const nothing: ExportBundle = {
+      target,
+      stories: [],
+      characters: [],
+      relationships: [],
+      pictures: [],
+      worlds: [],
+      // Every export carries the notes tied to no story, so no jot is ever left behind.
+      notes: state.notes.filter((n) => n.storyId === null),
+      goals: null,
+    };
+    switch (target) {
+      case 'story': {
+        const story = state.stories.find((s) => s.id === id);
+        if (!story) return problem(404, 'No such story.');
+        const worlds = state.worlds.filter((w) => w.id === story.worldId).map(worldBundle);
+        return json({ bundle: { ...nothing, stories: [bundleOf(story)], worlds } });
+      }
+      case 'stories': {
+        const stories = [...state.stories].sort(byTitle);
+        const placed = new Set(stories.map((s) => s.worldId));
+        const worlds = state.worlds.filter((w) => placed.has(w.id)).map(worldBundle);
+        return json({ bundle: { ...nothing, stories: stories.map(bundleOf), worlds } });
+      }
+      case 'character': {
+        const character = state.characters.find((c) => c.id === id);
+        if (!character) return problem(404, 'No such character.');
+        const involves = (r: Relationship) =>
+          r.characterA.id === character.id || r.characterB.id === character.id;
+        return json({
+          bundle: {
+            ...nothing,
+            characters: [withTitle(character)],
+            relationships: state.relationships.filter((r) => r.storyId === character.storyId && involves(r)),
+            pictures: state.pictures.filter((p) => p.characterId === character.id),
+          },
+        });
+      }
+      case 'characters':
+        return json({
+          bundle: {
+            ...nothing,
+            characters: [...state.characters].sort(byName).map(withTitle),
+            relationships: [...state.relationships],
+            pictures: state.pictures.filter((p) => p.characterId !== null),
+          },
+        });
+      case 'everything': {
+        const stories = [...state.stories].sort(byTitle);
+        const { timeZone, dailyTarget, weeklyTarget, days } = state.goals;
+        return json({
+          bundle: {
+            target,
+            stories: stories.map(bundleOf),
+            characters: state.characters.filter((c) => c.storyId === null).sort(byName),
+            relationships: [],
+            pictures: state.pictures.filter((p) => p.storyId === null),
+            worlds: state.worlds.map(worldBundle),
+            notes: state.notes.filter((n) => n.storyId === null),
+            goals: { timeZone, dailyTarget, weeklyTarget, days },
+          },
+        });
+      }
+    }
+  };
+
   const handle = async (method: string, url: string, body: unknown): Promise<Response> => {
     const parsed = new URL(url, 'http://test.local');
     const path = parsed.pathname;
@@ -1449,6 +1556,7 @@ export function fakeApi(
     if (path === '/api/notes') return handleNotes(method, parsed.searchParams, body);
     if (path === '/api/art') return handleArt(method, parsed.searchParams, body);
     if (path === '/api/characters') return handleCharacters(method, body);
+    if (path === '/api/export') return handleExport(method, parsed.searchParams);
     const id = (match: RegExpExecArray) => decodeURIComponent(match[1]!);
     let m: RegExpExecArray | null;
     if ((m = /^\/api\/notes\/([^/]+)$/.exec(path))) return handleNote(method, id(m), body);

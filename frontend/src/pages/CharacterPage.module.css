@@ -154,3 +154,13 @@
 .sketch textarea.prompt {
   min-height: 5.5rem;
 }
+
+/* The way to the Export page with this character chosen (step 34). */
+.exportLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--blue-700);
+  font-size: var(--step--1);
+  font-weight: 600;
+}

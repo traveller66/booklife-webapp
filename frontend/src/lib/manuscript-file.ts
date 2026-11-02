@@ -111,19 +111,29 @@ export function escapeMarkdownLine(line: string): string {
   return escaped.replace(/^(\d{1,9})([.)])(?=\s|$)/, '$1\\$2');
 }
 
-/**
- * A file name for the story that every system accepts: the title as the
- * editor shows it, without the characters Windows, macOS or Linux refuse
- * in a name or path, or the direction marks that can make a name show a
- * different extension from its real one; at most 100 characters, and never
- * empty or one of Windows' reserved device names.
- */
+/** A file name for the story: its title made safe (see `safeFileName`), with the format's extension. */
 export function manuscriptFileName(title: string, format: FileFormat): string {
-  const cleaned = [...titleCase(title).normalize('NFC')].map((ch) => (unsafeInName(ch) ? ' ' : ch)).join('');
+  return `${safeFileName(title, 'Manuscript')}.${FILE_KINDS[format].extension}`;
+}
+
+/**
+ * A file or folder name that every system accepts: the title as the editor
+ * shows it, without the characters Windows, macOS or Linux refuse in a name
+ * or path, or the direction marks that can make a name show a different
+ * extension from its real one; at most 100 characters, and never empty or
+ * one of Windows' reserved device names. `fallback` stands in for an empty
+ * title and is added to a reserved one.
+ */
+export function safeFileName(title: string, fallback: string): string {
+  return cleanFileName(titleCase(title), fallback);
+}
+
+/** The same, for a name kept as typed (a person, a place, a note): nothing is re-cased. */
+export function cleanFileName(text: string, fallback: string): string {
+  const cleaned = [...text.normalize('NFC')].map((ch) => (unsafeInName(ch) ? ' ' : ch)).join('');
   const trimmed = (name: string) => name.replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '');
   const name = trimmed(trimmed(cleaned).slice(0, 100));
-  const safe = name === '' ? 'Manuscript' : RESERVED.test(name) ? `${name} Manuscript` : name;
-  return `${safe}.${FILE_KINDS[format].extension}`;
+  return name === '' ? fallback : RESERVED.test(name) ? `${name} ${fallback}` : name;
 }
 
 const RESERVED = /^(?:con|prn|aux|nul|com\d|lpt\d)$/i;

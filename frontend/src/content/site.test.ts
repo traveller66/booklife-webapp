@@ -30,9 +30,9 @@ describe('site content', () => {
     expect(about.roadmapIntro).toMatch(/^Twenty-two tools/);
   });
 
-  it('has six tools in the workshop, as the home page says', () => {
-    expect(tools).toHaveLength(6);
-    expect(home.toolsIntro).toMatch(/^Six tools/);
+  it('has seven tools in the workshop, as the home page says', () => {
+    expect(tools).toHaveLength(7);
+    expect(home.toolsIntro).toMatch(/^Seven tools/);
   });
 
   it('no longer has a Rhyme Helper anywhere (Rick, 2026-10-05)', () => {

@@ -6,6 +6,7 @@ import { ArtPage } from './pages/ArtPage';
 import { CharacterPage } from './pages/CharacterPage';
 import { CharactersPage } from './pages/CharactersPage';
 import { EntryPage } from './pages/EntryPage';
+import { ExportPage } from './pages/ExportPage';
 import { FamilyPage } from './pages/FamilyPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { BeatsView } from './pages/editor/BeatsView';
@@ -89,6 +90,8 @@ export const routes: RouteObject[] = [
           { path: 'art', Component: ArtPage },
           { path: 'art/:id', Component: PicturePage },
           { path: 'family', Component: FamilyPage },
+          // The writer's work as files they keep (step 34).
+          { path: 'export', Component: ExportPage },
         ],
       },
       { path: ':slug', Component: ToolPage },
