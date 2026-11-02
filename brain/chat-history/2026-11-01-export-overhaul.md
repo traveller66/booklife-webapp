@@ -33,7 +33,8 @@ Rick said "Go".
   `references/fflate.md` and its row in the references README.
 - One commit on `dev` for the whole step, code and notes together, on
   Rick's "Commit the working tree changes with a sensible message" at the
-  end of the session. Not pushed.
+  end of the session; then `08585c7` (a test count) and `31873ba` (the
+  state block) as notes. Pushed on Rick's "Push dev": `a309ca7..31873ba`.
 
 ## Decided
 
@@ -116,8 +117,9 @@ Rick said "Go".
 
 ## Open / next
 
-- Push `dev` on Rick's word, and `dev` into `main` when he wants (no
-  migration; nothing waits on Neon).
+- `dev` into `main` when Rick wants (no migration; nothing waits on Neon);
+  he usually merges on GitHub himself. Then the live site: the Export tool
+  on Vercel and the new route on Render.
 - Follow-ups if wanted: the pictures' bytes in the zip (the API door would
   need a blob mode, and the zip could reach tens of MB); an import that
   reads `booklife.json` back; the manuscript download card could offer the
