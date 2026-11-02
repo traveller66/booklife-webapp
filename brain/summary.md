@@ -55,7 +55,7 @@ pages beyond the two links and the seventh card. Pictures are listed, not
 included.
 
 **Tested.** Backend `npm run check` against the Docker Postgres: 1,197
-tests, coverage 99.95 / 99.38 / 100 / 100. Frontend `npm run check`: 1,025
+tests, coverage 99.95 / 99.38 / 100 / 100. Frontend `npm run check`: 1,026
 tests, coverage 97.66 / 92.29 / 97.6 / 98.72. Chromium, phone and desktop:
 the export journeys (a story's zip really saved and unzipped to the six
 files promised, axe clean; a character's `.md`) and the home journey at
