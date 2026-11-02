@@ -923,3 +923,52 @@ origin and the CSP unchanged); a script that edits the two files for her
 (two lines in an editor, and `npm run check` proves them); a repository
 `docs/` folder for the guide (the brief's name for it; `brain/docs/` is
 where BookLife's guides live, decision of 2026-10-03).
+
+## 2026-10-20 · The unit tests wait five seconds for what they look for
+
+Testing Library's `findBy*` and `waitFor` wait up to five seconds in the
+frontend's unit tests (`configure({ asyncUtilTimeout: 5000 })` in
+`src/test/setup.ts`), where the default is one. The one-second wait was
+failing three or four fetch-then-render tests at random whenever the whole
+suite ran at full width on a PC short of memory, on old and new package
+versions alike (2026-10-19); the tests were right and the page was merely
+late. Five seconds is the patience the browser journeys' `expect()` already
+has, inside Vitest's fifteen-second test budget, so the project gains no new
+number; a test that truly fails waits five seconds before saying so, and
+that is the whole cost. Rick's choice of the three options offered.
+**Rejected:** a `maxWorkers` cap in `vite.config.ts` (slows every run, quiet
+machine and CI alike, and leaves the wait too short for the next loaded
+evening); per-test waits on the tests that failed (the set changed each
+run); rerunning on fewer workers when memory is tight (works, but makes a
+red check ambiguous).
+
+## 2026-11-01 · Export: one bundle from the API, the files made on the page
+
+An export (step 34) is one `GET /api/export?target=…&id=…` that answers
+with everything the target holds as JSON (a story with its chapters, scenes
+and prose, cast, ties, beats, notes, pictures without their bytes, and its
+world; every story; one character; everyone; or the whole workshop with its
+worlds, notebook and goals), read by a feature of its own with one static,
+parameterised query per table and no page limit. The website turns the
+bundle into plain-text or Markdown files (`lib/export-files.ts`, pure), one
+per scene, character, note and entry, with the book as one file and
+`booklife.json` holding the bundle itself, and packs them as a zip on the
+page with fflate (MIT, no dependencies; `references/fflate.md`), handed to
+the browser as the manuscript download is. One character is one file, not a
+zip. File and folder names come from one cleaner (`safeFileName` for titles,
+which are shown in title case, `cleanFileName` for names kept as typed) and
+are made unique within their folder without regard to case. Every zip,
+whatever it is of, also carries the notes tied to no story under
+`Notebook/` (Rick, the same evening: "any and all jots or notes exported";
+a jot made outside a story is the easiest thing to lose), and pictures stay
+a list rather than files ("dont worry about pictures").
+**Rejected:** the page assembling an export from the existing routes (a
+dozen to hundreds of requests to a sleeping Render and Neon, and the
+notebook's 200-note page would cut a dump short); the API writing the zip
+(the API stays JSON-only, and step 27 settled that a file is made in the
+browser and nothing leaves the site but one request); a hand-written
+store-only zip writer (about a hundred lines to maintain for no
+compression); the pictures' bytes in the zip for now (the API door returns
+JSON only, a picture can be 10 MB, and a list of them is in the export; a
+follow-up if wanted); a transaction around the dozen reads (one writer at a
+keyboard cannot change a story between two of them; the README says so).

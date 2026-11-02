@@ -29,7 +29,10 @@ deleted story asks about its cast; migrations V12 and V13) and step 33
 first, then `dev` merged into `main` from Rick's PC (`21da2ce`). Dependabot's
 bumps of 2026-10-14 followed on 2026-10-19: Prettier 3.9.10 and Next 16.4 are
 live (PRs #21, #22, #24); the frontend's (Playwright 1.64, Vite 7.3.7,
-axe-core 4.14) is on `dev` with the close buttons it made axe name properly. The
+axe-core 4.14) went live in PR #27 with the close buttons it made axe name
+properly, and Dependabot's nine frontend updates of 2026-10-19 (PR #28)
+followed on 2026-10-21, merged into `main` from this PC (`5d690d7`) together
+with the setup guide. The
 running summary for Rick is [../summary.md](../summary.md).
 
 ---

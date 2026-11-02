@@ -1,7 +1,15 @@
 // Runs before every test file: adds matchers like toBeInTheDocument().
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
+
+// findBy* and waitFor give up after 1 s by default. With the whole suite in
+// parallel on a loaded PC (27 forked jsdom workers, a few GB of memory free),
+// a page's first render after a fake fetch can take longer than that, and
+// three or four tests then fail at random (2026-10-19, on the old and the new
+// package versions alike). Five seconds is the patience the browser journeys'
+// expect() has; a test that truly fails waits that long and no longer.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no showModal/close on <dialog>; AppShell calls them.
 if (typeof HTMLDialogElement !== 'undefined') {

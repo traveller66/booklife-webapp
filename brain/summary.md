@@ -11,11 +11,120 @@ is corrected in place; the entries are only added to.
 | | |
 | --- | --- |
 | **Branch** | `dev` |
-| **Last commit** | `b9895ff` on `dev` (the setup guide and its notes, plus the notes commit that adds this hash), after `f04a4ee` (the notes of the nine frontend updates); `main` is at `6c78a95` (Rick's merge of `dev`, pull request #27, 2026-10-19 22:26) |
-| **Pushed?** | **Yes.** `dev` and `main` are both on GitHub, `b9895ff` and its hash note pushed by their session on 2026-10-20; `main` deployed on Rick's merge: Vercel serves a new bundle (`index-DmDQ3jpi.js`, where the step 33 one was `index-BVIURl4O.js`) that carries the menu sheet's `aria-label`, and the API's cheap health check answers 200 in 0.2 s. `dev` is five commits ahead of `main` (PR #28's nine frontend updates and four notes commits, the setup guide among them); the frontend's check and the Chromium journeys were green on the bump's tree, and the guide changes no code |
-| **Live** | `main` through step 33, the three Dependabot bumps of 2026-10-14, the close-button names, and Rick's PR #25 (`6c78a95`, PR #27); Neon at **V13** |
-| **Migrations waiting for Neon** | None. V12 and V13 were applied on 2026-10-19 at 17:55 UTC, five minutes before the merge was pushed |
-| **Open items** | Merge `dev` into `main` when Rick wants (no migration; `dev` carries PR #28's nine frontend updates, checked here, two notes commits and the setup guide); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; Rick's call on giving the unit tests more room on this PC, since the full-width run misses three or four fetch-then-render tests at Testing Library's one-second wait when memory is tight, on the old versions as on the new (`asyncUtilTimeout` in `src/test/setup.ts`, or a `maxWorkers` in `vite.config.ts`, or rerun on fewer workers as tonight); click through the live Characters page signed in (a sketch, a move between stories); around 2026-10-25, read Neon's compute hours to see the health-check change land; ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Last commit** | `08585c7` on `dev` (step 34, the export, is `ecb5551`; `08585c7` its test-count note; then the note of this push); `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
+| **Pushed?** | **Yes.** `dev` pushed to GitHub on Rick's "Push dev" (2026-11-01 evening): `9f960fc` (the five-second wait), `ecb5551`, `08585c7` and this note. `main` unchanged, still deployed from `5d690d7` (Vercel `index-CjvF2VNv.js`, API at V13); `dev` is four commits ahead of it, waiting for Rick's merge (no migration) |
+| **Live** | `main` through step 33, every Dependabot bump to date (the three of 2026-10-14, Rick's PR #25, PR #28's nine frontend updates), the close-button names and the setup guide (`5d690d7`); Neon at **V13** |
+| **Migrations waiting for Neon** | None. Step 34 adds no migration; V12 and V13 were applied on 2026-10-19 at 17:55 UTC |
+| **Open items** | Push `dev` (the five-second wait and the export) on Rick's word, then merge `dev` into `main` when he wants (no migration); an import that reads `booklife.json` back, if ever wanted (the pictures' bytes are not wanted: Rick, 2026-11-01, "dont worry about pictures"); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); read Neon's compute hours to see the health-check change land (planned for around 2026-10-25, not yet done); ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-11-01 · Export: Your Work as Files You Keep
+
+**What changed.** A seventh tool, Export, at `/export`: one story as a
+folder of files (the book as one file, every scene with its outline above
+the prose, the cast, the ties, the beat sheet, the notes, a list of the
+pictures, the world and its entries), every story (put-away ones in their
+own folder, only the worlds a story is set in), one character as one file,
+everyone (sketches in one folder, a folder per story's cast), or the whole
+workshop (stories, sketches, every world, the notebook, the pictures
+listed, the goals). Every zip, whatever it is of, also carries the notes
+tied to no story under `Notebook/`, on Rick's rule that any and all jots
+and notes are exported. Plain text or Markdown; a zip that opens as a
+folder, made in the browser; `About This Export.txt` at the top and
+`booklife.json`, the data itself, at the bottom of every one. A story's
+overview ends in "Keep a Copy", and a profile's header has "Export this
+character"; both arrive on the page with that item chosen.
+
+**Where.** Backend: a new feature `export` (`GET /api/export?target=…`)
+that reads every table in one request, no page limit. Frontend:
+`lib/export.ts`, `lib/export-files.ts`, `lib/zip.ts` (fflate 0.8.3, MIT,
+no dependencies), `pages/ExportPage.tsx`, the tool and its words in
+`content/site.ts`, the two links, the fake API, two Chromium journeys.
+Notes: build log step 34 with the flow and the folder tree, the decision
+log, the overview, `references/fflate.md`,
+`chat-history/2026-11-01-export-overhaul.md`.
+
+**Why.** Rick asked for it on 2026-11-01: until now the only export was the
+manuscript download, one story's prose as one file, and everything else a
+story holds stayed in BookLife. One request for the whole bundle keeps a
+sleeping Render and Neon to one round trip and no list cut at a page.
+
+**Functional impact.** Any writer can take their work out of BookLife
+whole, as files any computer opens, and keep a backup of everything with
+the data alongside for a future import. Nothing changes for the existing
+pages beyond the two links and the seventh card. Pictures are listed, not
+included.
+
+**Tested.** Backend `npm run check` against the Docker Postgres: 1,197
+tests, coverage 99.95 / 99.38 / 100 / 100. Frontend `npm run check`: 1,026
+tests, coverage 97.66 / 92.29 / 97.6 / 98.72. Chromium, phone and desktop:
+the export journeys (a story's zip really saved and unzipped to the six
+files promised, axe clean; a character's `.md`) and the home journey at
+seven cards, 22 passed, 2 skipped by design. Not run: the rest of the
+Chromium suite, Firefox, WebKit, the live site (nothing pushed).
+
+## 2026-10-20 · More Room for the Unit Tests
+
+**What changed.** One setting in the frontend's test set-up: Testing
+Library's `findBy*` and `waitFor` now wait up to five seconds for what they
+look for, where they gave up after one. Nothing the writer sees; nothing in
+the app.
+
+**Where.** `frontend/src/test/setup.ts` (`configure({ asyncUtilTimeout:
+5000 })`, with the reason beside it); this entry,
+`chat-history/2026-10-20-more-room-for-the-unit-tests.md`, the build log,
+the decision log.
+
+**Why.** The night before, the full-width unit run missed three or four
+fetch-then-render tests at the one-second wait whenever the PC was short of
+memory, on the old package versions as on the new, while the same files
+passed alone and the suite passed on eight workers. Rick chose, of the three
+options offered, to raise the wait. Five seconds is the patience the browser
+journeys' `expect()` already has, and well inside Vitest's fifteen-second
+test budget; a test that truly fails now waits five seconds before saying
+so, and no longer.
+
+**Functional impact.** None for the app or the live site. For the work:
+`npm run check` holds at full width on this PC again, so a red check means a
+real failure rather than a busy evening.
+
+**Tested.** `npm run check` in `frontend/` at the default worker count while
+a game (AION2, about 3 GB) had the PC at 57 percent CPU with 2.4 GB of 16 GB
+free: typecheck and lint green, 982 tests in 86 files passed, coverage
+97.74 / 92.33 / 97.69 / 98.79, 91 s with jsdom set-up 59 percent of it, no
+React warning. The same kind of evening failed three or four tests at one
+second the night before. Not done: the Chromium journeys (Playwright times
+them on its own; nothing of theirs changed), and a reading of how long the
+once-failing tests actually waited (Vitest prints single tests only for
+failing files).
+
+## 2026-10-20 · The Nine Frontend Updates and the Setup Guide Are Live
+
+**What changed.** Nothing new was written; what was on `dev` went live.
+On Rick's "push merge and deploy" (the evening of 2026-10-20), `dev` was
+merged into `main` from this PC (`5d690d7`, a merge commit, pushed at
+00:44 UTC on the 21st) and the hosts redeployed from it.
+
+**Where.** `main` on GitHub; the website on Vercel and the API on Render,
+which both redeploy from `main`. Neon untouched: no migration was on `dev`.
+
+**Why.** `dev` had been five commits ahead of `main` (PR #28's nine
+frontend updates, checked here on 2026-10-19, and four notes commits, the
+setup guide among them), with nothing waiting on Neon, so the merge was
+only a push away. The first attempt was refused as non-fast-forward: the
+local `main` was still at `21da2ce`, two of Rick's GitHub merges behind; it
+was reset to `origin/main` and merged again. Nothing was lost (the stale
+merge commit was never pushed). Lesson for the notes: reset local `main` to
+`origin/main` before every merge made here, since Rick merges on GitHub.
+
+**Functional impact.** The live site now runs on React 19.3.1 and the other
+eight updates; nothing a writer sees changes. The setup guide is in `main`
+for anyone who clones it.
+
+**Tested.** At 00:45 UTC, a minute after the push, Vercel served
+`index-CjvF2VNv.js`, the same name as a local build of the merged tree
+(PR #27's bundle was `index-DmDQ3jpi.js`); the live API's cheap health
+check answered 200 in 0.18 s and the deep one 200 with `schemaVersion` 13.
+Not done: a signed-in click through the live Characters page, still Rick's.
 
 ## 2026-10-20 · A Setup Guide for a Second Person
 

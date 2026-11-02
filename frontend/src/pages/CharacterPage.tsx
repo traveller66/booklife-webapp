@@ -255,6 +255,10 @@ function CharacterEditor({
           <time dateTime={character.updatedAt} className={styles.edited}>
             Edited {timeAgo(character.updatedAt)}
           </time>
+          <Link to={`/export?character=${encodeURIComponent(character.id)}`} className={styles.exportLink}>
+            <Icon name="download" size={16} />
+            {copy.profile.export}
+          </Link>
         </p>
       </header>
 

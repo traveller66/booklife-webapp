@@ -41,6 +41,7 @@ describe('routes', () => {
       'art',
       'art/:id',
       'family',
+      'export',
       ':slug',
       '*',
     ]);
@@ -63,6 +64,7 @@ describe('routes', () => {
       'art',
       'art/:id',
       'family',
+      'export',
     ]);
     expect(top.filter((route) => route !== guard).map(pathOf)).toEqual([
       '(index)',

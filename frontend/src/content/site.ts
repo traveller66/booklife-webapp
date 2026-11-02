@@ -159,6 +159,22 @@ export const tools: Tool[] = [
     stage: 'ideation',
     status: 'live',
   },
+  {
+    slug: 'export',
+    name: 'Export',
+    icon: 'download',
+    tagline: 'Your work as files you keep',
+    summary:
+      'Everything in BookLife as plain text or Markdown files on your own computer: one story with all it holds, every story, one character, everyone, or the whole workshop. The files are made in your browser; nothing is sent anywhere.',
+    features: [
+      'One story as a folder: the book, every scene with its outline, the cast, the ties, the beat sheet, the notes and the world',
+      'Every story at once, put-away ones included',
+      'One character, or everyone with the sketches',
+      'The whole workshop in one file, with a copy of the data for a future import',
+    ],
+    stage: 'submission',
+    status: 'live',
+  },
 ];
 
 export function findTool(slug: string): Tool | undefined {
@@ -248,6 +264,12 @@ export const stories = {
     unarchive: 'Back on the shelf',
     archivedNote: 'This story is put away: kept, but off the shelf.',
     delete: 'Delete this story',
+    /** Step 34: the way to the Export page with this story chosen. */
+    export: {
+      heading: 'Keep a Copy',
+      text: 'The whole story as a folder of files on your own computer: the book, every scene, the cast, the beat sheet, the notes and the world.',
+      link: 'Export this story',
+    },
     confirm: {
       heading: 'Delete This Story for Good?',
       text: 'This removes the story and everything written in it: chapters, scenes, beats and pictures. If you only want it out of the way, put it away instead; that keeps it.',
@@ -361,6 +383,8 @@ export const characters = {
     saved: 'Saved.',
     nothingToSave: 'Nothing has changed.',
     delete: 'Delete this character',
+    /** Step 34: the way to the Export page with this character chosen. */
+    export: 'Export this character',
     confirm: {
       heading: 'Delete This Character for Good?',
       text: 'This removes the profile and the sketch. A story keeps everything else.',
@@ -833,6 +857,46 @@ export const art = {
 /* ------------------------------------------------------------------ Tesni, the cat (step 25) */
 
 /** The button that brings Tesni onto the home page's Workshop cards, or sends her off. */
+/* ------------------------------------------------------------------ Export (live) */
+
+/** Every word on the Export page (step 34). */
+export const exports = {
+  eyebrow: 'Export',
+  heading: 'Your Work as Files',
+  intro:
+    'Choose what to export and BookLife makes the files in your browser, then saves them with your other downloads. A story or the whole workshop comes as a zip that opens as a folder; one character comes as one file. Nothing is sent anywhere.',
+  loading: 'Looking at what there is to export…',
+  what: {
+    legend: 'What to Export',
+    story: 'One story',
+    storyLabel: 'Which story',
+    stories: 'Every story',
+    storiesHint: 'Put-away stories included, in a folder of their own, and every loose note under Notebook.',
+    character: 'One character',
+    characterLabel: 'Who',
+    characters: 'Everyone',
+    charactersHint: 'Every character, the sketches too, and every loose note under Notebook.',
+    everything: 'The whole workshop',
+    everythingHint:
+      'Every story, everyone, every world, the notebook, the goals, and a list of the pictures.',
+    noStories: 'There is no story to export yet.',
+    noCharacters: 'There is no character to export yet.',
+    putAway: 'put away',
+    sketch: 'a sketch',
+  },
+  format: {
+    legend: 'Format',
+    text: 'Plain text (.txt)',
+    textHint: 'Opens anywhere: Notepad, Word, a phone.',
+    markdown: 'Markdown (.md)',
+    markdownHint: 'For Obsidian, Scrivener and other tools that read it.',
+  },
+  make: 'Make the file',
+  making: 'Gathering…',
+  made: 'is ready in your downloads.',
+  pictures: 'Pictures are listed in the export, not included: their files stay in BookLife.',
+};
+
 export const tesni = {
   /** While she is away. */
   call: 'Call Tesni',
@@ -1308,7 +1372,9 @@ export const roadmap: RoadmapStage[] = [
       },
       {
         name: 'Export & Submission Assistant',
-        blurb: 'Manuscript formatting, query letters and submission guidelines in one place.',
+        blurb:
+          'Your work as files you keep, now; manuscript formatting, query letters and submission guidelines later.',
+        slug: 'export',
       },
     ],
   },
@@ -1323,7 +1389,7 @@ export const home = {
   primaryCta: { to: '/stories', label: 'Open your stories' },
   secondaryCta: { to: '/about', label: 'See how it works' },
   toolsHeading: 'The Workshop',
-  toolsIntro: 'Six tools to start with. Each one is a small, honest helper, not a ghostwriter.',
+  toolsIntro: 'Seven tools to start with. Each one is a small, honest helper, not a ghostwriter.',
   journeyHeading: 'From Seed to Book',
   journey: [
     {

@@ -141,7 +141,12 @@ read by `http/write-guards.ts`'s `guardUpload`, opened by sharp in
 `art.images.ts` and kept as sharp writes it (WebP, 2000 px at most, a
 thumbnail), the picture and its bytes saved in one statement; the bytes
 come back from `/api/art/:id/image` and `/thumbnail` through
-`http/responses.ts`'s `picture()`, kept privately by the browser. Every feature's error extends
+`http/responses.ts`'s `picture()`, kept privately by the browser. `export`
+(step 34) is the one feature that reads every table and writes none: one
+`GET /api/export?target=…` answers with a bundle of everything the target
+holds (one story, every story, one character, everyone, or the whole
+workshop), one static query per table with no page limit, each piece mapped
+by its own feature's mapper; the website turns the bundle into files. Every feature's error extends
 `features/feature-error.ts`, which is all the HTTP layer knows about. The contract and the planned list are in
 [`backend/src/server/features/README.md`](../../backend/src/server/features/README.md).
 
@@ -153,7 +158,9 @@ the view the address names through React Router's outlet context
 (`pages/editor/context.ts`): the overview (the story form, the world it is
 set in, and the cast),
 the manuscript (chapters and scenes, and since step 27 the whole book
-downloaded as one .txt or .md file, made in the browser), a scene to write
+downloaded as one .txt or .md file, made in the browser; since step 34 the
+overview also leads to `/export` with the story chosen, where the whole
+story becomes a folder of files, zipped on the page by `lib/zip.ts`), a scene to write
 (`/stories/:id/write/:sceneId`), a chapter read as one (step 29b,
 `/stories/:id/chapters/:chapterId`: every scene of the chapter on one page,
 each in its own box, saving itself with the same hook as the writing page,

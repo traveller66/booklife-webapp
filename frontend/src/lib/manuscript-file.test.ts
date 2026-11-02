@@ -6,6 +6,8 @@ import {
   FILE_KINDS,
   manuscriptFile,
   manuscriptFileName,
+  cleanFileName,
+  safeFileName,
   manuscriptMarkdown,
   manuscriptText,
   paragraphs,
@@ -292,5 +294,18 @@ describe('the file name', () => {
     expect(manuscriptFileName('con', 'txt')).toBe('Con Manuscript.txt');
     expect(manuscriptFileName('LPT1', 'md')).toBe('LPT1 Manuscript.md');
     expect(manuscriptFileName('Console', 'md')).toBe('Console.md');
+  });
+});
+
+describe('safeFileName', () => {
+  it('cleans a title the same way as the manuscript name, with the fallback given', () => {
+    expect(safeFileName('the lane in the mist', 'Story')).toBe('The Lane in the Mist');
+    expect(safeFileName('', 'Story')).toBe('Story');
+    expect(safeFileName('   ...  ', 'Character')).toBe('Character');
+    expect(safeFileName('con', 'Story')).toBe('Con Story');
+    expect(safeFileName('../../etc/passwd: <x>|"y"?*', 'Story')).toBe('Etc passwd X y');
+    expect(cleanFileName('the lane', 'Story')).toBe('the lane');
+    expect(safeFileName('a'.repeat(200), 'Story')).toHaveLength(100);
+    expect(manuscriptFileName('con', 'txt')).toBe('Con Manuscript.txt');
   });
 });

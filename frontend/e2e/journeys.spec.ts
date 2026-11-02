@@ -8,7 +8,7 @@ import { expectClean, expectForestPhoto, expectNoHorizontalScroll, isPhone, watc
  */
 
 test.describe('home', () => {
-  test('loads with the headline, six tool cards, and the right forest photo', async ({
+  test('loads with the headline, seven tool cards, and the right forest photo', async ({
     page,
     baseURL,
   }, info) => {
@@ -17,7 +17,7 @@ test.describe('home', () => {
     await expect(page).toHaveTitle('BookLife');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Grow a Story from a Seed.');
     const workshop = page.getByRole('region', { name: 'The Workshop' });
-    await expect(workshop.getByRole('link')).toHaveCount(6);
+    await expect(workshop.getByRole('link')).toHaveCount(7);
     await expectForestPhoto(page, isPhone(info) ? 'phone' : 'desktop');
     await expectNoHorizontalScroll(page);
     expectClean(w, baseURL!);

@@ -3000,7 +3000,7 @@ adding one never repaints the others; the rows follow the cast's order
 
 **Verified**
 
-- Frontend `npm run check`: 912 tests (83 files), coverage 97.66 / 92.26 /
+- Frontend `npm run check`: 912 tests (83 files), coverage 97.66 / 92.29 /
   97.62 / 98.76: the binder (tree, current scene kept in view, closing,
   adding a scene and a chapter, a refusal, the states, the drawer, hostile
   titles, axe), the corkboard's pure logic (14 tests), the view (cards,
@@ -3722,3 +3722,158 @@ setting was checked against the file it comes from, and every outside fact
 (age rules, Docker's licence, Node's release lines) against the page that
 states it, on 2026-10-20; the guide was not followed on a fresh machine.
 The session note: `chat-history/2026-10-20-setup-guide.md`.
+
+### More Room for the Unit Tests
+
+`frontend/src/test/setup.ts` now calls `configure({ asyncUtilTimeout: 5000 })`
+from `@testing-library/react`: `findBy*` and `waitFor` wait up to five
+seconds where they gave up after one. The night before, the full-width run
+(Vitest's default of 27 forked jsdom workers) missed three or four
+fetch-then-render tests at the one-second wait whenever the PC was short of
+memory, a different set each run, on the previous package versions as on
+the new; the files passed alone and the suite passed on eight workers. Rick
+chose the wait over a worker cap: the cap would slow every run, quiet
+machine and CI alike, while the wait costs nothing when things are quick
+and five seconds when a test truly fails. Five is the patience the browser
+journeys' `expect()` has; Vitest's own test budget stays at fifteen.
+
+**Verified:** `npm run check` at the default worker count while a game
+(AION2, about 3 GB) had the PC at 57 percent CPU and 2.4 GB of 16 GB free:
+typecheck and lint green, 982 tests in 86 files, coverage
+97.74 / 92.33 / 97.69 / 98.79, 91 s with the jsdom environment 59 percent of
+it. **Not verified:** how long the once-failing tests actually waited
+(Vitest prints single tests only for failing files); the Chromium journeys,
+which Playwright times on its own and which did not change. The session
+note: `chat-history/2026-10-20-more-room-for-the-unit-tests.md`.
+
+## Step 34 · Export: your work as files you keep
+
+Rick's request (2026-11-01): an overhaul of the export. Any item should
+export as a folder of text files with everything in it: one story with its
+characters, scenes and the rest, or every story; one character or everyone;
+targeted exports, and a dump that saves everything. Until now the only
+export was the manuscript download (step 27): one story's prose as one
+.txt or .md file.
+
+### What changed
+
+| Path | What |
+| --- | --- |
+| `backend/src/server/features/export/` | **new feature:** `export.schemas.ts` (a target: `story`, `stories`, `character`, `characters`, `everything`, and for the first and third its id), `export.repository.ts` (one static, parameterised read per table, for the whole account or one story or world, no page limit, each row mapped by the owning feature's own mapper; the goals as the targets and every writing day), `export.service.ts` (reads what the target needs and hangs each piece under its story or world; `bundleStories` and `assembleChapters` are pure), `export.errors.ts`, `README.md` |
+| `backend/src/app/api/export/route.ts` | **new:** `GET /api/export?target=…&id=…` → `200 { bundle }`; 400 with issues for a query that is not one of the five; 404 for a story or character that is not this account's |
+| `backend/src/server/features/README.md` | the `export` row |
+| `frontend/src/lib/export.ts` | **new:** the API function and the bundle's types, mirroring the backend's; `choiceFromSearch` reads `?story=…` or `?character=…` from a link |
+| `frontend/src/lib/export-files.ts` | **new, pure:** a bundle as documents (`Doc`: fields, headings, text, lists, a rule) written as plain text (with a byte-order mark) or Markdown (every line escaped as the manuscript download escapes it); the folders of each target; `Folder` keeps every name unique without regard to case; `numbered()` for chapters and scenes; `About This Export` and `booklife.json` in every zip |
+| `frontend/src/lib/zip.ts` | **new:** the one call to fflate; every file stamped with the export's own time, so the same export twice is the same bytes |
+| `frontend/src/lib/manuscript-file.ts` | `safeFileName(title, fallback)` (title-cased, for stories) and `cleanFileName(text, fallback)` (as typed, for people, places and notes) split out of `manuscriptFileName`, same rules |
+| `frontend/src/lib/save-file.ts` | takes bytes as well as text |
+| `frontend/src/pages/ExportPage.tsx`, `.module.css` | **new page** at `/export`: reads the shelf, what is put away and everyone; five choices, the story or character to pick from a list, the format; one button; the file named in a status line |
+| `frontend/src/content/site.ts` | the `Export` tool (seventh in the menu and on the home page: "Seven tools to start with"), its words (`exports`), the "Keep a Copy" card's words on a story, the profile's link, the roadmap's "Export & Submission Assistant" now linked |
+| `frontend/src/router.tsx` | `/export` behind sign-in |
+| `frontend/src/pages/editor/OverviewView.tsx` | "Keep a Copy": a card at the foot of the story's overview leading to `/export?story=…` |
+| `frontend/src/pages/CharacterPage.tsx` | "Export this character" in the profile's header, leading to `/export?character=…` |
+| `frontend/src/test/fake-api.ts` | answers `/api/export` as the service does |
+| `frontend/e2e/export.spec.ts` | **new:** two journeys (see Verified); `journeys.spec.ts` counts seven tool cards |
+| `frontend/package.json` | `fflate` 0.8.3 (MIT, no dependencies; `brain/references/fflate.md`) |
+
+### How an export is made
+
+```mermaid
+flowchart LR
+  P["/export<br/>what · which · format"] -->|"GET /api/export?target=…&id=…"| R[route.ts]
+  R --> S["export.service<br/>one read per table"]
+  S --> DB[("Postgres<br/>at most 12 reads")]
+  S -->|"{ bundle }"| F["lib/export-files.ts<br/>documents and folders"]
+  F -->|a story, every story,<br/>everyone, everything| Z["lib/zip.ts (fflate)"]
+  Z --> D["Title.zip in the downloads"]
+  F -->|one character| T["Name.txt or .md"]
+  L1["a story's overview:<br/>Keep a Copy"] -.->|"?story=…"| P
+  L2["a profile:<br/>Export this character"] -.->|"?character=…"| P
+```
+
+Three things the picture settles:
+
+1. **One request, however much there is.** The bundle is read on the
+   server, one query per table, so a workshop of a thousand notes costs a
+   dozen queries and one round trip to a sleeping Render and Neon, not
+   hundreds; and no list is a page that stops at 200.
+2. **The files are made on the page.** As the manuscript download does
+   (step 27), the browser turns the bundle into files and zips them;
+   nothing leaves the site but the one `GET`, and the API stays JSON-only.
+3. **Nothing is lost to the formatting.** Every zip carries
+   `booklife.json`, the bundle as data with when and for whom it was made,
+   so a future BookLife can read an export back whatever the text files
+   say.
+
+### What a story's folder holds
+
+```
+The Lane in the Mist/
+  About This Export.txt            made by, when, for whom, what, and what it holds
+  Story.txt                        kind, status, world, length, target, dates, synopsis
+  The Lane in the Mist.txt         the book, as the manuscript download makes it
+  Manuscript/
+    01 The Turning/
+      Chapter.txt                  only when the chapter has a summary
+      01 The Mist Comes Down.txt   chapter, status, tension, point of view, location, words; summary; goal; * * *; the prose
+      02 Scene 2.txt
+  Characters/
+    Mara Vale.txt                  role, story, the line, the six sketch prompts, traits, backstory, arc, notes, ties, pictures
+  Relationships.txt                every tie, both names, the kind, the note
+  Beat Sheet.txt                   the acts; under each, the beats filled, with the scene each happens in
+  Notes/
+    Why the lane is empty.txt      tags, source, story, date, the body
+  Pictures.txt                     listed, not included: title, kind, size, who it shows
+  World/
+    Caer Mist.txt                  description and rules
+    Entries/
+      Place · The Lane.txt         kind, what it sits within, summary, write-up
+  booklife.json
+```
+
+Every story becomes `BookLife Stories <day>/`, with the put-away ones under
+`Put Away/` and only the worlds a story is set in under `Worlds/`. Everyone
+becomes `BookLife Characters <day>/` with `Sketches/` and a folder per
+story's cast. The whole workshop becomes `BookLife Export <day>/` with
+`Stories/`, `Characters/Sketches/`, `Worlds/`, `Pictures.txt` (the pictures
+kept with none) and `Goals.txt` (the targets and every day written). One
+character is one file. **Every zip, whatever it is of, also holds
+`Notebook/`: the notes tied to no story**, the loose jots, beside the notes
+hung under their stories. Rick's rule, 2026-11-01: "any and all jots or
+notes exported", so a backup never leaves an idea behind; and, the same
+day, pictures stay a list ("dont worry about pictures").
+
+**Security built in with the step**
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A target or id that is not one | a strict zod schema: five targets, a UUID or none, no other key; 400 with the issue named | `export.schemas.test.ts`, `export.service.test.ts`, `route.test.ts` |
+| Another account's story, character, world or note in an export | every query names the account; a stranger's rows never appear; a story or character of another account is 404 | `export.repository.integration.test.ts` (a stranger's workshop beside the writer's), `route.test.ts` |
+| Injection through the filters | numbered parameters only; the hostile strings are stored and read back unchanged | `export.repository.integration.test.ts`, `sql-hygiene.test.ts` |
+| A title that is a path (`../../etc/passwd`, `CON`, a direction mark) | names are cleaned (no separators, no reserved names, no direction marks, 100 characters at most) and made unique in their folder; a zip path is built from cleaned parts only, never from input with `/` in it | `manuscript-file.test.ts`, `export-files.test.ts` (no `..` or forbidden character in any path) |
+| Prose that reads as Markdown (a heading, a script tag, a link) | every line escaped as the manuscript download escapes it | `export-files.test.ts` |
+| A signed-out request | 401 before anything is read | `signed-out.test.ts` walks the route |
+| Anything leaving the site | one `GET` to the site's own API; the files are made and saved on the page | `security.test.ts` (fetch in `lib/api.ts` only; every address `/api/…`), the journeys' request watch |
+
+**Verified**
+
+- Backend `npm run check` against the Docker Postgres at V13: 1,197 tests
+  (114 files), coverage 99.95 / 99.38 / 100 / 100; the eight repository
+  tests against Postgres build a whole workshop for a writer made inside
+  the transaction, beside a stranger's, and read the injection strings
+  back unchanged.
+- Frontend `npm run check`: 1,026 tests (90 files), coverage
+  97.66 / 92.29 / 97.6 / 98.72. The story folder is checked file by file
+  in both formats; the page's zip is read back with fflate's own unzip.
+- Chromium journeys on the production build, phone and desktop:
+  `export.spec.ts` (a story from a link becomes `The Lane in the Mist.zip`,
+  saved by the browser and unzipped in the test to the six files promised,
+  axe clean; a character becomes `Mara Vale.md`) and `journeys.spec.ts`
+  (seven tool cards): 22 passed, 2 skipped by design.
+- `npm run format:check` clean.
+
+**Not verified**
+
+- The rest of the Chromium suite, Firefox and WebKit; the live site
+  (nothing pushed); a zip of pictures' size (pictures are listed, not
+  included). No migration: nothing waits on Neon.

@@ -1,4 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { CastSection } from '../../components/CastSection';
 import { Icon } from '../../components/Icon';
 import { PicturesStrip } from '../../components/PicturesStrip';
@@ -51,6 +52,14 @@ export function OverviewView() {
         query={`story=${encodeURIComponent(story.id)}`}
       />
       <CastSection storyId={story.id} />
+      <section className={`card ${styles.keep}`} aria-labelledby="keep-heading">
+        <h2 id="keep-heading">{copy.story.export.heading}</h2>
+        <p>{copy.story.export.text}</p>
+        <Link to={`/export?story=${encodeURIComponent(story.id)}`} className="btn btn-secondary">
+          <Icon name="download" size={18} />
+          {copy.story.export.link}
+        </Link>
+      </section>
     </>
   );
 }
