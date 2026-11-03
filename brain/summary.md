@@ -10,12 +10,12 @@ is corrected in place; the entries are only added to.
 
 | | |
 | --- | --- |
-| **Branch** | `dev`, with **step 35 (the birthday greeting) in the working tree, not yet committed**: waiting for Rick's word |
-| **Last commit** | `c39cbca` on `dev` (Dependabot's PRs #29 and #30 merged by Rick on GitHub after step 34's push; step 34, the export, is `ecb5551`); `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
-| **Pushed?** | Everything committed is: `dev` and `origin/dev` are level at `c39cbca`. Step 35 is not committed. `main` unchanged, still deployed from `5d690d7` (Vercel `index-CjvF2VNv.js`, API at V13); `dev` is ahead of it by step 34, the five-second wait and two Dependabot merges, waiting for Rick's merge (no migration) |
-| **Live** | `main` through step 33, every Dependabot bump to date (the three of 2026-10-14, Rick's PR #25, PR #28's nine frontend updates), the close-button names and the setup guide (`5d690d7`); Neon at **V13**. Neither the export (step 34) nor the birthday greeting (step 35) is live yet |
+| **Branch** | `dev` |
+| **Last commit** | `8e3a8d9` on `dev` (step 35, the birthday greeting, code and notes in one), then this note; `main` is at `0750200` (`dev` merged in from this PC on Rick's "push" and "deploy it", 2026-11-03, on top of `c1fc43d`, his PR #31 of the same day that took step 34 to `main`) |
+| **Pushed?** | **Yes.** `dev` pushed on Rick's "push" (`c39cbca..8e3a8d9`), `main` on "deploy it" (`c1fc43d..0750200`). Vercel after the push: serves `index-Cbnd2QSQ.js` within a few minutes, the same bundle the local build made, with the fingerprint in it and no address. `dev` is level with `main` but for this note |
+| **Live** | `main` through step 35: the export (step 34, Rick's PR #31, served as `index-BCOOlZem.js` before this merge) and the birthday greeting (`0750200`; Vercel serves `index-Cbnd2QSQ.js` within a few minutes, the same bundle the local build made, with the fingerprint in it and no address); API at V13, Neon at **V13** |
 | **Migrations waiting for Neon** | None. Steps 34 and 35 add no migration; V12 and V13 were applied on 2026-10-19 at 17:55 UTC |
-| **Open items** | Commit step 35 on Rick's word, push `dev`, then merge `dev` into `main` when he wants (no migration): **today is Natahlia's birthday, and the greeting reaches her only once `main` is deployed**; an import that reads `booklife.json` back, if ever wanted (the pictures' bytes are not wanted: Rick, 2026-11-01, "dont worry about pictures"); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); read Neon's compute hours to see the health-check change land (planned for around 2026-10-25, not yet done); ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Open items** | Hear the greeting's sound on a real device (no session can); the live greeting is Natahlia's to see today; Dependabot's new frontend branch (`frontend-ab033961ed`, seen on the fetch) when Rick wants; an import that reads `booklife.json` back, if ever wanted (the pictures' bytes are not wanted: Rick, 2026-11-01, "dont worry about pictures"); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); read Neon's compute hours to see the health-check change land (planned for around 2026-10-25, not yet done); ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
 
 ## 2026-11-03 · A Birthday Greeting for Natahlia
 
@@ -111,7 +111,7 @@ tests, coverage 97.66 / 92.29 / 97.6 / 98.72. Chromium, phone and desktop:
 the export journeys (a story's zip really saved and unzipped to the six
 files promised, axe clean; a character's `.md`) and the home journey at
 seven cards, 22 passed, 2 skipped by design. Not run: the rest of the
-Chromium suite, Firefox, WebKit, the live site (nothing pushed).
+Chromium suite, Firefox, WebKit, the live site by hand (deployed on "deploy it": Vercel serves `index-Cbnd2QSQ.js` within a few minutes, the same bundle the local build made, with the fingerprint in it and no address).
 
 ## 2026-10-20 · More Room for the Unit Tests
 

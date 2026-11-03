@@ -3987,5 +3987,4 @@ Four things the picture settles:
   the live policy with no error, and the autoplay rule is held by the
   component test; whether the pop and the tune sound right is for Rick.
 - The half-hour return against a real clock (the tests fake it), the
-  overnight case, Firefox and WebKit, a real phone; the live site (nothing
-  committed or pushed).
+  overnight case, Firefox and WebKit, a real phone; the live site by hand (deployed on 2026-11-03 on Rick's "deploy it", `0750200` on `main`; Vercel serves `index-Cbnd2QSQ.js` within a few minutes, the same bundle the local build made, with the fingerprint in it and no address).

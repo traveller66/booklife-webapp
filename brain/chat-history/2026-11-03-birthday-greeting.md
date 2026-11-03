@@ -35,7 +35,7 @@ presented first and Rick said "Go".
 - **Notes:** build log step 35 with the flow and the security table, the
   decision log, the summary's entry and state block, the overview's line,
   `references/happy-birthday.md` and its row, this file.
-- Nothing committed: the working tree holds the step for Rick's word.
+- Committed on Rick's "Commit the working tree changes with a sensible message": `8e3a8d9` on `dev`, code and notes together. Pushed on his "push" (`c39cbca..8e3a8d9`). On "deploy it", `main` was reset to Rick's `c1fc43d` (his PR #31 of earlier today, `dev` with step 34, which local `main` had lagged), `dev` merged in (`0750200`) and pushed. Vercel after the push: serves `index-Cbnd2QSQ.js` within a few minutes, the same bundle the local build made, with the fingerprint in it and no address. Then this note's update as a notes commit on `dev`.
 
 ## Decided
 
@@ -82,7 +82,7 @@ presented first and Rick said "Go".
   else at the first) is tested on the component; how it sounds is for Rick.
 - The half-hour return against a real clock (the tests fake it); a tab
   left open over midnight into the 3rd; Firefox and WebKit; a real phone;
-  the live site (nothing committed or pushed).
+  the live site by hand, signed in (deployed: Vercel serves `index-Cbnd2QSQ.js` within a few minutes, the same bundle the local build made, with the fingerprint in it and no address; the API's shallow health answered 200 in a quarter of a second after the merge).
 - Natahlia's own browser: the fingerprint was computed from the address
   Rick gave; the journey and the browser check both used that address and
   matched, so a typo would have shown.
