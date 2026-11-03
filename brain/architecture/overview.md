@@ -195,7 +195,13 @@ so the guard sends the writer to /sign-in and back. The session cookie is
 the API's and `HttpOnly`: the page never sees it. A picture is the one request that is not JSON: `api(path, { form })`
 sends a `FormData` (the browser writes its type), and the answer is JSON
 as always. Pictures are shown by `<img>` from `/api/art/:id/...` on the
-same origin, through `lib/art.ts`'s `pictureSrc`.
+same origin, through `lib/art.ts`'s `pictureSrc`. The shell also holds the
+birthday greeting (step 35, `components/BirthdayGreeting.tsx`): on the
+day, for the account whose email matches a fingerprint in
+`content/site.ts`'s `celebrations`, a card over everything with confetti
+(`lib/confetti.ts`, drawn on a canvas) and the tune (`lib/fanfare.ts`,
+made by the Web Audio API), at sign-in and every half hour; the content
+holds a SHA-256 of the address, never the address.
 
 ## The database today
 

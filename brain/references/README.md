@@ -9,6 +9,7 @@ Neon, Unsplash or a library's licence, not by this repo.
 | [images.md](images.md) | The forest photographs: licence, credits, how they are prepared |
 | [scrivener.md](scrivener.md) | What the editor borrowed from Scrivener: the binder, the corkboard, arranging by point of view |
 | [fflate.md](fflate.md) | The zip library behind an export: version, licence, size, where it runs, why it was chosen |
+| [happy-birthday.md](happy-birthday.md) | The tune the birthday greeting plays: public domain, where and since when, and how that was checked |
 
 ## The one rule
 

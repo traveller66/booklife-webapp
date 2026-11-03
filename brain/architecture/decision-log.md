@@ -972,3 +972,31 @@ compression); the pictures' bytes in the zip for now (the API door returns
 JSON only, a picture can be 10 MB, and a list of them is in the export; a
 follow-up if wanted); a transaction around the dozen reads (one writer at a
 keyboard cannot change a story between two of them; the README says so).
+
+## 2026-11-03 · A birthday greeting: whose by a fingerprint, confetti by hand, the tune from oscillators
+
+Natahlia's birthday greeting (step 35) is a card over everything, confetti
+and the tune, for the account whose email the content names, on 3 November
+by the device's own clock, when she signs in or arrives signed in and every
+half hour while she stays. The content holds a SHA-256 of her address, not
+the address: the site's JavaScript is public on Vercel, and the page can
+hash whoever is signed in and compare. The confetti is a hundred lines of
+pure logic (`lib/confetti.ts`) drawn on a canvas, the way Tesni is done; the
+sound is the Web Audio API making a pop from noise and Happy Birthday from
+triangle oscillators (`lib/fanfare.ts`), the melody public domain
+(`references/happy-birthday.md`). A browser plays Web Audio only after a
+click or a key, so the greeting plays at once after signing in and at the
+first click or key otherwise, the Hooray button included.
+**Rejected:** canvas-confetti (it makes a worker from a `blob:` address,
+which the site's policy refuses and would log on every showing; a
+dependency for a hundred lines); an audio file (bytes to ship, and nothing
+free to make it with); the address in plain in the content (public
+JavaScript); matching by account id (it would take a read of Neon on Rick's
+word to learn it, and an email is what Rick knows); a birthday column on
+`accounts` with a form on the Family page (a migration and a form for one
+birthday; the content list can hold the family's, and the column is the
+step to take if birthdays should become the owner's to set); the tune
+stopping when Hooray is pressed (if the browser held the sound back, Hooray
+would be the click that starts it); a time step unclamped at 50 ms a frame
+(a tab back from the background would jump, and a frame-count test would
+pass a whole volley in one frame).
