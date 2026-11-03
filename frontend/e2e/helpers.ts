@@ -55,15 +55,15 @@ export function expectClean(w: Watch, baseURL: string, allowConsole: RegExp[] = 
 
 /**
  * Answers /api/account and /api/auth/session from inside the browser: the
- * writer signed in (the owner), with the name given, renamed by a PATCH as
- * the real route does.
+ * writer signed in (the owner), with the name and email given, renamed by a
+ * PATCH as the real route does.
  */
-export async function answerAccount(page: Page, displayName = 'Local writer') {
+export async function answerAccount(page: Page, displayName = 'Local writer', email = 'writer@example.com') {
   let account = {
     id: '00000000-0000-4000-8000-000000000001',
     displayName,
     timeZone: 'UTC',
-    email: 'writer@example.com',
+    email,
     isOwner: true,
     createdAt: '2026-10-01T10:00:00.000Z',
     updatedAt: '2026-10-01T10:00:00.000Z',

@@ -3877,3 +3877,115 @@ day, pictures stay a list ("dont worry about pictures").
 - The rest of the Chromium suite, Firefox and WebKit; the live site
   (nothing pushed); a zip of pictures' size (pictures are listed, not
   included). No migration: nothing waits on Neon.
+
+## Step 35 · A birthday greeting
+
+Rick's request (2026-11-03, Natahlia's birthday): "a big pop up that says
+'happy birthday Natahlia! your parents love you!!!' with screen confetti and
+noise", for her only, on 3 November every year, every time she logs in and
+every 30 minutes while she is logged in. The plan was presented and Rick
+said "Go".
+
+### What changed
+
+| Path | What |
+| --- | --- |
+| `frontend/src/content/site.ts` | `celebrations`: whose (a SHA-256 of the sign-in email, as hex), the month and day, the heading and the line; `greeting`: the Hooray! button. The list can hold the rest of the family's |
+| `frontend/src/lib/celebrations.ts` | **new:** `fingerprint(email)` (WebCrypto SHA-256 of the address trimmed and lower-cased, as sign-in keeps it; null where the browser has no WebCrypto), `celebrationOn(print, now)` (the device's own date), `REPEAT_EVERY` (30 minutes) |
+| `frontend/src/lib/confetti.ts` | **new, pure:** `cannons` (two, in the bottom corners, firing up and inwards), `burstSize` (forty pieces a cannon on a phone, up to 140 on a desktop), `fire`, `step` (gravity, air, spin; a piece past the floor is gone), `draw` on a `Paper` (the least a canvas context needs, so a recorder stands in for it) |
+| `frontend/src/lib/fanfare.ts` | **new:** `HAPPY_BIRTHDAY` as notes (semitones from A4 and beats), `frequency`, `seconds`, `duration`; `playFanfare(context)` builds the whole thing on the Web Audio API at once: a tenth of a second of noise through a low-pass filter for the pop, then a triangle oscillator a note with a quick rise and a soft fall, through one master gain; returns a stop |
+| `frontend/src/components/BirthdayGreeting.tsx`, `.module.css` | **new:** in the shell. Looks up the signed-in account at sign-in and every half hour; each showing is a fresh full-screen `<dialog>` (transparent, the card in the middle, the canvas behind it covering the window) with a volley from both cannons at once and a smaller one every second and a half; the sound now, or at the first click or key when the browser holds it back; signing out ends it |
+| `frontend/src/components/AppShell.tsx` | holds it, beside the menu sheet |
+| `frontend/src/content/headings.test.ts` | the heading is held to title case with the rest |
+| `frontend/e2e/helpers.ts` | `answerAccount(page, name, email)` |
+| `frontend/e2e/birthday.spec.ts` | **new:** two journeys, the clock faked (see Verified) |
+| `brain/references/happy-birthday.md` | the melody's standing: public domain |
+
+### How the greeting decides
+
+```mermaid
+flowchart LR
+  S["signed in<br/>(signing in, or arriving signed in)"] --> F["SHA-256 of the account’s email,<br/>in the browser"]
+  F --> L{"in content/site.ts’s list,<br/>for today by the device’s clock?"}
+  L -->|no| Q["nothing"]
+  L -->|yes| C["the card over everything<br/>Hooray! closes it"]
+  C --> K["lib/confetti.ts on a canvas:<br/>two cannons, a volley every 1.5 s"]
+  C --> T["lib/fanfare.ts:<br/>the pop, then Happy Birthday"]
+  C -.->|"every 30 minutes<br/>while signed in"| L
+  O["sign out"] --> Q
+```
+
+Four things the picture settles:
+
+1. **Whose, without the address.** The site's JavaScript is public on
+   Vercel, so the content carries a fingerprint of Natahlia's email, not
+   the email. The page hashes whoever is signed in and compares; a test
+   holds the list to never containing an `@`.
+2. **When, by her own clock.** The day is read from the device's date
+   (`getMonth`, `getDate`), the same today the goals count. Signing in on
+   the day shows it at once; a tab left open overnight into the 3rd meets
+   it at the next half-hour look; after midnight the looks find nothing.
+3. **Nothing fetched, nothing inline.** The confetti is drawn by script on
+   a canvas sized by attributes; the sound is made by oscillators; the card
+   is a CSS module. The journey runs under the live site's policy and would
+   fail on a refusal.
+4. **Sound the browser allows.** A browser plays Web Audio only once the
+   person has clicked or typed on the page. After signing in they have, so
+   it plays at once; arriving signed in, the first click or key starts it,
+   the Hooray button included, and the listeners are let go after one.
+
+### Security built in with the step
+
+| Threat | Defence | Tested in |
+| --- | --- | --- |
+| A family member's address in the public JavaScript | the content holds a SHA-256 fingerprint; the page hashes the signed-in email and compares; the list never contains `@` | `celebrations.test.ts` |
+| A greeting for the wrong person or day | the fingerprint and the device's date both must match; signed out it goes and does not come back; anyone else's account never matches | `BirthdayGreeting.test.tsx`, `birthday.spec.ts` |
+| Something the site's policy refuses (an inline style, a worker from a blob, a file from elsewhere) | no library: the canvas is drawn by script, the sound is synthesised, the styles are a module | `birthday.spec.ts` under `underLivePolicy` |
+| Sound forced on the browser | `resume()` is asked only inside the first click or key, once; a refusal leaves the party quiet | `BirthdayGreeting.test.tsx` |
+| A hash the browser cannot make (plain http off localhost) | `fingerprint` answers null and no one is greeted; nothing throws | `celebrations.test.ts`, `BirthdayGreeting.test.tsx` |
+
+**Verified**
+
+- Frontend `npm run check`: typecheck, lint, 1,080 tests in 94 files,
+  coverage 97.74 / 92.39 / 97.52 / 98.77 (`src/lib` 99.59 / 97.4 / 100 /
+  99.57, `src/components` 98.28 / 93.23 / 97.73 / 99.14), no React
+  warning. The new: `celebrations.test.ts` (the published SHA-256 vector
+  for "abc", trimming and lower-casing, null without WebCrypto, the day by
+  the device's date, the site's own list with no `@` in it),
+  `confetti.test.ts` (the cannons, a deterministic volley for a fixed
+  random, gravity and air, the floor, a steady fall, the drawing
+  recorded), `fanfare.test.ts` (the notes' count and beats, the pop's
+  buffer and filter, one oscillator a note each starting where the last
+  stopped, the envelope, a rest, the master gain, the stop),
+  `BirthdayGreeting.test.tsx` (seventeen: the card and Hooray!, the
+  fanfare at once or at the first click or key and only once, quiet without
+  Web Audio, no one else, no other day, signed out, back after thirty
+  minutes and not at twenty-nine, gone after midnight, sign-out ends it,
+  the speakers let go, the canvas sized and drawn, a volley at 1.5 s with
+  frames clamped at 50 ms, the loop cancelled on close, reduced motion, no
+  canvas context, axe clean), the headings test over the new heading.
+- Chromium journeys on the production build, phone and desktop:
+  `birthday.spec.ts` (the card for Natahlia's address on 3 November under
+  the live policy, the canvas the window's size, axe clean, Hooray! closes
+  it, back after thirty minutes and not at twenty-nine; no card for Rick,
+  nor for her on the 4th) with `journeys.spec.ts` and `auth.spec.ts`:
+  32 passed, 3 skipped by design, 1 failed, the failure the journey's own
+  (on a phone Sign out is in the menu sheet; it now waits for Jot) and 4 of
+  4 on the rerun. The rest of the suite was not run.
+- By hand, in the browser pane: a backend on 8457 against a throwaway
+  database (`booklife_smoke`, migrated to V13, dropped after) and a
+  frontend on 5175; the set-up form registered a test Natahlia with her
+  address, and on arriving at the shelf, today being 3 November, the card
+  came up with the words and confetti falling across the screen, with no
+  console error; Hooray! closed it; the home page, arrived at signed in,
+  showed it again. Rick's own servers and database were not touched.
+
+**Not verified**
+
+- The sound by ear: the browser pane has no speakers a session can hear.
+  The graph is proved by `fanfare.test.ts`, the journey builds it under
+  the live policy with no error, and the autoplay rule is held by the
+  component test; whether the pop and the tune sound right is for Rick.
+- The half-hour return against a real clock (the tests fake it), the
+  overnight case, Firefox and WebKit, a real phone; the live site (nothing
+  committed or pushed).

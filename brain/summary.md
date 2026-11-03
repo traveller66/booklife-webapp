@@ -10,12 +10,63 @@ is corrected in place; the entries are only added to.
 
 | | |
 | --- | --- |
-| **Branch** | `dev` |
-| **Last commit** | `08585c7` on `dev` (step 34, the export, is `ecb5551`; `08585c7` its test-count note; then the note of this push); `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
-| **Pushed?** | **Yes.** `dev` pushed to GitHub on Rick's "Push dev" (2026-11-01 evening): `9f960fc` (the five-second wait), `ecb5551`, `08585c7` and this note. `main` unchanged, still deployed from `5d690d7` (Vercel `index-CjvF2VNv.js`, API at V13); `dev` is four commits ahead of it, waiting for Rick's merge (no migration) |
-| **Live** | `main` through step 33, every Dependabot bump to date (the three of 2026-10-14, Rick's PR #25, PR #28's nine frontend updates), the close-button names and the setup guide (`5d690d7`); Neon at **V13** |
-| **Migrations waiting for Neon** | None. Step 34 adds no migration; V12 and V13 were applied on 2026-10-19 at 17:55 UTC |
-| **Open items** | Push `dev` (the five-second wait and the export) on Rick's word, then merge `dev` into `main` when he wants (no migration); an import that reads `booklife.json` back, if ever wanted (the pictures' bytes are not wanted: Rick, 2026-11-01, "dont worry about pictures"); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); read Neon's compute hours to see the health-check change land (planned for around 2026-10-25, not yet done); ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+| **Branch** | `dev`, with **step 35 (the birthday greeting) in the working tree, not yet committed**: waiting for Rick's word |
+| **Last commit** | `c39cbca` on `dev` (Dependabot's PRs #29 and #30 merged by Rick on GitHub after step 34's push; step 34, the export, is `ecb5551`); `main` is at `5d690d7` (`dev` merged in from this PC on Rick's "push merge and deploy", 2026-10-20 evening, 00:44 UTC on the 21st) |
+| **Pushed?** | Everything committed is: `dev` and `origin/dev` are level at `c39cbca`. Step 35 is not committed. `main` unchanged, still deployed from `5d690d7` (Vercel `index-CjvF2VNv.js`, API at V13); `dev` is ahead of it by step 34, the five-second wait and two Dependabot merges, waiting for Rick's merge (no migration) |
+| **Live** | `main` through step 33, every Dependabot bump to date (the three of 2026-10-14, Rick's PR #25, PR #28's nine frontend updates), the close-button names and the setup guide (`5d690d7`); Neon at **V13**. Neither the export (step 34) nor the birthday greeting (step 35) is live yet |
+| **Migrations waiting for Neon** | None. Steps 34 and 35 add no migration; V12 and V13 were applied on 2026-10-19 at 17:55 UTC |
+| **Open items** | Commit step 35 on Rick's word, push `dev`, then merge `dev` into `main` when he wants (no migration): **today is Natahlia's birthday, and the greeting reaches her only once `main` is deployed**; an import that reads `booklife.json` back, if ever wanted (the pictures' bytes are not wanted: Rick, 2026-11-01, "dont worry about pictures"); the setup guide's first real test is Rick's daughter following it on her own PC, which no session can do; click through the live Characters page signed in (a sketch, a move between stories); read Neon's compute hours to see the health-check change land (planned for around 2026-10-25, not yet done); ESLint 9 is end-of-life by npm's warning, so ESLint 10 and the other majors one at a time, by hand; pictures out of Postgres if storage nears 0.5 GB; Firefox on a real desktop |
+
+## 2026-11-03 · A Birthday Greeting for Natahlia
+
+**What changed.** On 3 November, when Natahlia signs in or opens the site
+already signed in, a card comes up over everything: "Happy Birthday,
+Natahlia!" and "Your parents love you!!!", confetti fired from both bottom
+corners of the screen and falling across it, a party-popper pop and then
+Happy Birthday played on a soft synthesised tone. "Hooray!" closes the
+card; the tune finishes on its own. It comes back every half hour while she
+stays signed in, and goes if she signs out. Nobody else ever sees it, and
+on any other day neither does she. With reduced motion there is no
+confetti; the card and the tune stay.
+
+**Where.** Frontend only. `content/site.ts` holds the birthday list
+(`celebrations`: whose, as a SHA-256 fingerprint of the sign-in email so
+the public JavaScript carries no address; the month and day; the words)
+and the Hooray! button. `lib/celebrations.ts` (the fingerprint and the
+look-up by the device's date), `lib/confetti.ts` (the pieces, gravity,
+air, the drawing), `lib/fanfare.ts` (the tune as notes and the Web Audio
+graph), `components/BirthdayGreeting.tsx` in the shell. Two Chromium
+journeys with the clock on 3 November. Notes: build log step 35, the
+decision log, the overview, `references/happy-birthday.md` (the melody is
+public domain), `chat-history/2026-11-03-birthday-greeting.md`.
+
+**Why.** Rick asked for it on the day, 2026-11-03: "a big pop up that says
+'happy birthday Natahlia! your parents love you!!!' with screen confetti
+and noise", for her alone, every 3 November, at sign-in and every 30
+minutes. No library and no audio file: the confetti is a hundred lines of
+the site's own logic on a canvas, the way Tesni is done, and the sound is
+made by the browser, so nothing is fetched and nothing the site's strict
+policy refuses. A browser plays sound only after a click or a key, so after
+signing in it plays at once; arriving already signed in, her first click or
+key starts it, the Hooray button included.
+
+**Functional impact.** Nothing changes for anyone but Natahlia, and for
+her only on the day. The list can hold the rest of the family's birthdays
+as more entries. The greeting is not live until `dev` is merged into
+`main` and Vercel deploys: today is the day, so that merge is the thing to
+do.
+
+**Tested.** Frontend `npm run check`: 1,080 tests in 94 files,
+coverage 97.74 / 92.39 / 97.52 / 98.77. Chromium, phone and desktop: the
+two birthday journeys (the card on 3 November for her address, under the
+live policy, axe clean, back after thirty minutes; nothing for anyone else
+or on the 4th), with the home and sign-in journeys: 36 of 36 after one
+journey-only fix. By hand on a real backend and a throwaway database:
+registered as a test Natahlia, the card, confetti and words came up at
+once, today being the day, and Hooray! closed it. Not heard: the sound
+(the pane has no speakers a session can hear; the graph is tested, and
+the live policy refuses nothing). Not run: the rest of the Chromium suite,
+Firefox, WebKit, the backend's check (untouched).
 
 ## 2026-11-01 · Export: Your Work as Files You Keep
 

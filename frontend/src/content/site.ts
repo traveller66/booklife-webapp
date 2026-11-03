@@ -904,6 +904,39 @@ export const tesni = {
   spray: 'Spray Tesni',
 };
 
+/* ------------------------------------------------------------------ Birthdays (step 35) */
+
+/** A birthday the site celebrates: whose, when, and with what words. */
+export interface Celebration {
+  /**
+   * Whose: the SHA-256 of their sign-in email (trimmed, lower-case), as hex.
+   * The site's JavaScript is public, so it carries no address.
+   */
+  emailFingerprint: string;
+  /** The day, by the clock of the device they open the site on: 1 to 12, 1 to 31. */
+  month: number;
+  day: number;
+  heading: string;
+  text: string;
+}
+
+/** Natahlia, 3 November (Rick, 2026-11-03: "your parents love you!!!"). */
+export const celebrations: Celebration[] = [
+  {
+    emailFingerprint: '41dae2bea696173e8c3e131a4ecfaffa99331c6b1aebaeddf9d87288161a21aa',
+    month: 11,
+    day: 3,
+    heading: 'Happy Birthday, Natahlia!',
+    text: 'Your parents love you!!!',
+  },
+];
+
+/** The greeting's other words. */
+export const greeting = {
+  /** The button that closes the card; the tune plays on. */
+  close: 'Hooray!',
+};
+
 /* ------------------------------------------------------------------ Sign-in and the family (step 23) */
 
 /** Every word on Sign In, Join, Reset and the owner's Family page, and in the header. */

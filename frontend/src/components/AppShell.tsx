@@ -4,6 +4,7 @@ import { auth, primaryNav, site, tools } from '../content/site';
 import { signOut } from '../lib/auth';
 import { useAccount, useToolName } from './account-context';
 import { AccountProvider } from './AccountProvider';
+import { BirthdayGreeting } from './BirthdayGreeting';
 import { BrandMark } from './BrandMark';
 import { ForestBackdrop } from './ForestBackdrop';
 import { Icon } from './Icon';
@@ -234,6 +235,9 @@ function Shell() {
           </nav>
         </div>
       </dialog>
+
+      {/* On the day, for the one it is for: a card over everything, confetti and the tune (step 35). */}
+      <BirthdayGreeting />
 
       <main id="main" className={styles.main}>
         <Outlet />
